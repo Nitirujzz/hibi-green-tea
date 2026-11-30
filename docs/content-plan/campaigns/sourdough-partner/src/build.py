@@ -6,6 +6,7 @@ mark=open(f"{D}/../../brand/logo/hibi_mark.svg").read()
 F="".join(f"@font-face{{font-family:P;font-weight:{w};src:url('file:///root/.fonts/Prompt-{w}-{s}.woff2');unicode-range:{r}}}" for w in (500,600,700) for s,r in (("thai","U+0E00-0E7F"),("latin","U+0000-0DFF,U+0E80-FFFF")))
 F+=open("/root/.fonts/extra/cormorant_local.css").read()
 CH1=["🥖 ซาวโดว์หั่นชิ้นพร้อมเสิร์ฟ","📦 ส่งได้สม่ำเสมอ","🤝 คุยรายละเอียดกันได้"]
+CH3=["📏 ชิ้นเท่ากันทุกชิ้น","🫒 เสิร์ฟคู่เนย Extra Virgin Olive Oil สูตรพิเศษ"]
 CH2=["📏 ชิ้นเท่ากันทุกชิ้น","🧈🫒 คู่เนย & น้ำมันมะกอกสูตรพิเศษ","📦 ส่งได้สม่ำเสมอ"]
 def build(name,bg,chips=CH1):
     G="#243e1b"
@@ -36,4 +37,6 @@ build("sourdough_partner_A_photo","bg_photo.png")
 build("sourdough_partner_B_hibi_capy","bg_chars.png")
 build("sourdough_partner_C_butter_oil","bg_butter_oil.png",CH2)
 build("sourdough_partner_D_dip","bg_dip.png",CH2)
+build("sourdough_partner_E_hibi_capy_spread","bg_hc_spread.png",CH3)
+build("sourdough_partner_F_hibi_capy_cheers","bg_hc_cheers.png",CH3)
 print("ok")
