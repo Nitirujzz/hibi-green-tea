@@ -34,3 +34,8 @@
 - Signature ที่ต้องคงไว้ทุกช็อต: Hibi = ผมชมพู + กิ๊บหูกระต่าย + ผ้าพันคอใบชา; Capy = ผ้ากันเปื้อน sage + ส้มในกระเป๋า + หน้านิ่ง
 - ล็อกหน้า: ใช้ h1/h2 เป็น image_references ทุกช็อต (รอบแรกหน้า Capy ใน h3 ยังไม่ตรงกับ h2)
 - ใช้เฉพาะซีรีส์ parody นี้ แบรนด์หลักยังใช้มาสคอตตามชีตเดิม; แต่งตัวเซ็กซี่แบบแฟชั่น ไม่โป๊
+
+## Characters v4 — In-engine game model look (ล็อกหน้าจาก h1/h2)
+- Higgsfield media: Hibi ref a22c1045-5c2f-47d3-991e-60f9157a682b · Capy ref d8e7edef-1112-4fc9-9f73-810f28ff7b8b (ใช้เป็น image_references ทุกช็อต)
+- `characters-v4-ingame/g1_hibi.png`, `g2_capy.png`, `g3_cutscene.png`, `g4_gameplay.png`, `contact_sheet.jpg`
+- ไม่ใช้หน้า/ตัวละคร/ชื่อจากเกมจริง (ลิขสิทธิ์ + ห้ามใช้หน้าคนจริง) — ใช้แค่ "ลุคกราฟิกเกมโอเพนเวิลด์" + ตัวละครออริจินัลของร้าน
