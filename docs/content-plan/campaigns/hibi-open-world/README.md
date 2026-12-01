@@ -16,3 +16,9 @@
 ระดับความอยากมัทฉะ 🍃🍃🍃▫️▫️ … รีบไปก่อนพระอาทิตย์ตก 🌇
 ถ้าเป็นภารกิจของคุณ จะสั่งสูตรไหน? คอมเมนต์มาเลย 👇
 #HibiMatchaCafe #MatchaCity #มัทฉะ #KireiYuzu
+
+## Storyboard v2 — "MATCHA CITY: ภารกิจสั่งมัทฉะ" (Reel 28 วิ)
+- PDF: `storyboard/matcha_city_storyboard.pdf` (cover + 9 shots) · build: `python3 src/build_storyboard.py`
+- Frames: `storyboard/frames/g01–g09.png` (Higgsfield gpt_image_2_5, 9:16, ref = Hibi/Capy sheets) — พร้อมใช้เป็น start_image ของ Seedance
+- Look: กราฟิกเกมโอเพนเวิลด์สมจริง + มุกมาดโหดแต่ภารกิจคือสั่งชาเขียว; เมนูพระเอก Kirei Yuzu ฿89
+- HUD/ข้อความออกแบบเองทั้งหมด ห้ามใช้ชื่อ/โลโก้/ฟอนต์/คำของเกมจริง
