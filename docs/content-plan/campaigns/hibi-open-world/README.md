@@ -22,3 +22,8 @@
 - Frames: `storyboard/frames/g01–g09.png` (Higgsfield gpt_image_2_5, 9:16, ref = Hibi/Capy sheets) — พร้อมใช้เป็น start_image ของ Seedance
 - Look: กราฟิกเกมโอเพนเวิลด์สมจริง + มุกมาดโหดแต่ภารกิจคือสั่งชาเขียว; เมนูพระเอก Kirei Yuzu ฿89
 - HUD/ข้อความออกแบบเองทั้งหมด ห้ามใช้ชื่อ/โลโก้/ฟอนต์/คำของเกมจริง
+
+## Characters v2 — Realistic in-game (ทดสอบ)
+- `characters-v2/r1_hibi.png` (Hibi: กระต่ายสัดส่วนผู้ใหญ่ แจ็กเก็ตหนัง ผ้าพันคอใบชา แว่นเอวิเอเตอร์) · `r2_capy.png` (Capy: บาริสต้าร่างหนา ผ้ากันเปื้อน sage ส้มบนหัว หน้านิ่ง)
+- `r3_counter.png` ฉากสั่งที่เคาน์เตอร์ · `r4_keyart.png` คีย์อาร์ตพิงรถ · `contact_sheet.jpg`
+- ยังคง identity: สีขน, ผ้าพันคอใบชา (Hibi), ส้ม + ผ้ากันเปื้อน (Capy) — ไม่ใช้ชื่อ/โลโก้/ฟอนต์ของเกมจริง
