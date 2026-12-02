@@ -39,3 +39,9 @@
 - Higgsfield media: Hibi ref a22c1045-5c2f-47d3-991e-60f9157a682b · Capy ref d8e7edef-1112-4fc9-9f73-810f28ff7b8b (ใช้เป็น image_references ทุกช็อต)
 - `characters-v4-ingame/g1_hibi.png`, `g2_capy.png`, `g3_cutscene.png`, `g4_gameplay.png`, `contact_sheet.jpg`
 - ไม่ใช้หน้า/ตัวละคร/ชื่อจากเกมจริง (ลิขสิทธิ์ + ห้ามใช้หน้าคนจริง) — ใช้แค่ "ลุคกราฟิกเกมโอเพนเวิลด์" + ตัวละครออริจินัลของร้าน
+
+## Video v1 — `video/matcha_city_reel_28s.mp4` (ใช้ตัวละครชุด storyboard/frames เดิม)
+- 9 คลิป Seedance 2.5 (start_image = เฟรม g01–g09, 5 วิ/คลิป) → ตัดแบบ hard cut ใน `video/src/compose.py`
+- HUD ออกแบบเอง (`video/src/hud.js` → `video/hud/*.png`): MATCHA CITY, มินิแมป, นาฬิกา 16:47, เกจใบชา, ภารกิจใหม่, ตัวจับเวลา, ไอเท็ม Kirei Yuzu ฿89, ภารกิจสำเร็จ + CTA
+- เสียง: เพลง Funky Hibi Matcha (2:08–2:36) ลดเสียงช่วงมุก deadpan 7.6–10.4 วิ + SFX สังเคราะห์ (`video/src/sfx.py`) · −14.2 LUFS, peak −2.5 dBFS
+- แก้: คลิป 1 ตัดเริ่ม 1.6 วิ (ให้ดริฟต์อยู่ใน 3 วิแรก) · คลิป 7 ใช้แค่ 0–2.4 วิ (หลัง 2.5 วิมีกระต่ายตัวที่สองโผล่)
