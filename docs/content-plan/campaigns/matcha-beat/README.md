@@ -26,6 +26,7 @@
 
 # v2 — Hibi Xmas Beat (4 ปุ่ม · เพลงคริสต์มาส) ← เวอร์ชันสำหรับแคมเปญคริสต์มาส
 - `xmas4/index.html` (+ hibi.webp, capy.webp) · zip: `hibi-xmas-beat-4key-site.zip` (เช่น xmas.hibimatcha.com)
+- LINE Login (LIFF): ปุ่ม "เข้าสู่ระบบด้วย LINE" จะโผล่เมื่อใส่ `LIFF_ID` — ขั้นตอนตั้งค่าใน `supabase/README.md`
 - 4 ปุ่ม (แตะ / คีย์ D F J K / ลูกศร) — กดโดนแล้ว **ได้ยินโน้ตเพลงจากการกดของเรา** (เสียงระฆัง) ถ้ากดพลาด เพลงขาดหาย
 - ดนตรีประกอบ: กระดิ่งเลื่อน + เบส ตลอดเพลง (ไม่มีช่วงเงียบ) · นับถอยหลังก่อนเริ่ม
 - เพลงสาธารณสมบัติ 3 เพลง: Jingle Bells (ง่าย, 51 โน้ต) · We Wish You a Merry Christmas (กลาง, 30) · Deck the Halls (ยาก, 34)
