@@ -2,16 +2,23 @@
 
 โปรเจกต์: `marketing-os` (ref abogzlkjdwhxjvzxemvd, ap-southeast-1) — เพิ่มเฉพาะตาราง `xb_*` ไม่แตะตารางเดิม
 
+## เพลงประจำวัน + 3 โหมด
+- เพลงเปลี่ยนทุกวันตามวันที่ (เวลาไทย) วน 6 เพลงสาธารณสมบัติ: `jingle` Jingle Bells → `wish` We Wish You → `deck` Deck the Halls → `tree` O Christmas Tree → `joy` Joy to the World → `silent` Silent Night (วอลซ์) · 1, 7, 13, 19, 25, 31 ธ.ค. = Jingle Bells
+- ฟังก์ชัน `xb_song_of(date)` ต้องตรงกับ `songOf()` ในเกม · จำนวนโน้ตแต่ละเพลง/โหมดอยู่ใน `xb_song_notes` (ถ้าแก้โน้ตในเกม ต้องอัปเดตตารางนี้)
+- โหมด ง่าย / ปกติ / ยาก — ทุกโหมดได้แสตมป์ · **อันดับใช้เฉพาะโหมดยาก**
+
 ## ตาราง (RLS เปิด, ไม่มี policy, revoke สิทธิ์ anon → เข้าถึงได้ผ่านฟังก์ชันเท่านั้น)
-- `xb_members` ชื่อเล่น (unique ไม่สนตัวพิมพ์) + PIN 4 หลักเข้ารหัส bcrypt · ผิด 5 ครั้งล็อก 15 นาที
+- `xb_members` ชื่อเล่น + PIN เข้ารหัส bcrypt (ผิด 5 ครั้งล็อก 15 นาที) หรือ `line_user_id`
 - `xb_sessions` token อายุ 60 วัน
-- `xb_scores` เพลง, accuracy, avg_ms, max_combo, day (เวลาไทย)
+- `xb_scores` เพลง, โหมด, accuracy, avg_ms, max_combo, day (เวลาไทย)
 - `xb_rewards` รหัส HB7-XXXXX เมื่อเล่นครบ 7 วัน (ไม่ต้องติดกัน) ระหว่าง 1–31 ธ.ค. 2026
+- `xb_wins` ผู้ชนะรายวัน = อันดับ 1 โหมดยากของเพลงวันนั้น · ชนะครั้งที่ 1 = 5%, ครั้งที่ 2 = 10%, ครั้งที่ 3 ขึ้นไป = 15% · รหัส HBW-XXXXX ใช้ได้ครั้งเดียว
+  - ตัดสินอัตโนมัติหลังเที่ยงคืน (คำนวณตอนมีคนเปิดเกม/ดูอันดับครั้งแรกของวันใหม่ — ไม่ต้องตั้ง cron)
 
 ## ฟังก์ชันที่เว็บเรียก (anon)
-`xb_register(nick,pin)` · `xb_login(nick,pin)` · `xb_me(token)` · `xb_submit(token,song,acc,ms,combo)` · `xb_leaderboard(song,today)`
-- ตรวจคะแนน: เพลงเดียว `jinglehard` (204 โน้ต), 0–100%, avg_ms ≤120, combo ≤204 · ส่งห่างกัน ≥60 วิ · ไม่เกิน 40 ครั้ง/วัน
-- อันดับ: ดีที่สุดของแต่ละคน เรียง % → ms น้อย → ส่งก่อน · top 20 · ทั้งเดือน / วันนี้
+`xb_register(nick,pin)` · `xb_login(nick,pin)` · `xb_me(token)` · `xb_submit(token,song,mode,acc,ms,combo)` · `xb_leaderboard(day)`
+- ตรวจคะแนน: ต้องเป็นเพลงของวันนี้ · combo ไม่เกินจำนวนโน้ตของเพลง/โหมด · 0–100% · avg_ms ≤140 · ส่งห่างกัน ≥25 วิ · ไม่เกิน 40 ครั้ง/วัน
+- อันดับรายวัน: ดีที่สุดของแต่ละคน เรียง % → ms น้อย → ส่งก่อน · top 20 · ย้อนดูวันก่อน ๆ ได้ พร้อมชื่อผู้ชนะ
 
 ## LINE Login (LIFF)
 - Edge Function `xb-line-login` (โค้ด: `functions/xb-line-login/index.ts`) รับ ID token จาก LIFF → ให้ LINE ตรวจกับ Channel ID → สร้าง/หาสมาชิกด้วย `line_user_id` → คืน session token
@@ -27,12 +34,17 @@
 
 ## งานพนักงาน (รันใน Supabase SQL editor)
 ```sql
--- เช็กรหัสรางวัลที่ลูกค้าโชว์
+-- เช็กคูปองผู้ชนะรายวัน (HBW-) ที่ลูกค้าโชว์
+select w.code, m.nickname, w.day, w.pct, w.redeemed_at from xb_wins w join xb_members m on m.id=w.member_id where w.code='HBW-XXXXX';
+-- ใช้คูปองแล้ว
+update xb_wins set redeemed_at=now() where code='HBW-XXXXX' and redeemed_at is null;
+-- รายชื่อผู้ชนะทุกวัน
+select xb_settle(); select w.day, w.song, m.nickname, w.accuracy, w.avg_ms, w.pct, w.code, w.redeemed_at from xb_wins w join xb_members m on m.id=w.member_id order by w.day;
+-- เช็ก/ใช้รางวัลครบ 7 วัน (HB7-)
 select m.nickname, r.code, r.earned_at, r.redeemed_at from xb_rewards r join xb_members m on m.id=r.member_id where r.code='HB7-XXXXX';
--- มอบรางวัลแล้ว
 update xb_rewards set redeemed_at=now() where code='HB7-XXXXX' and redeemed_at is null;
--- ผู้ชนะ (Jingle Bells โหมดยาก)
-select * from json_array_elements(xb_leaderboard('jinglehard'));
+-- อันดับวันใดวันหนึ่ง
+select xb_leaderboard('2026-12-04');
 ```
 
 ## ข้อจำกัด

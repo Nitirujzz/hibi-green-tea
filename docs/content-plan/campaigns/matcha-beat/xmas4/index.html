@@ -74,7 +74,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--l2);outline-off
 button.line{background:#06C755;color:#fff;border:0;width:100%;margin:.4rem 0 .2rem;padding:.85rem;border-radius:14px;font-weight:700;font-size:1.05rem}button.line[hidden]{display:none}.or{text-align:center;opacity:.6;font-size:.8rem;margin:.3rem 0}
 .pin{letter-spacing:8px;text-align:center}
 footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mute);text-align:center;background:var(--deep)}
-@media(prefers-reduced-motion:reduce){.ch,.pad{transition:none}}
+.pose{position:absolute;left:50%;top:56px;width:156px;height:156px;object-fit:contain;transform:translateX(-50%);opacity:0;pointer-events:none;z-index:2;filter:drop-shadow(0 6px 10px #0009)}
+.pose.show{animation:pp 1.4s ease-out}
+@keyframes pp{0%{opacity:0;transform:translateX(-50%) scale(.5)}14%{opacity:1;transform:translateX(-50%) scale(1.1)}24%{transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-14px)}}
+.ch.dance{animation:bob var(--spb,.4s) ease-in-out infinite alternate}.ch.r.dance{animation-direction:alternate-reverse}
+@keyframes bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-8px) rotate(4deg)}}
+.ch.sad{filter:grayscale(.8) brightness(.8);animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.rpose{width:176px;height:176px;object-fit:contain;display:block;margin:-8px auto 0}
+.today{color:var(--l2)!important;font-weight:600;margin:0 0 2px!important}
+.song em.tag{background:var(--l0);color:#fff}
+.coupon{background:linear-gradient(135deg,#ffe28a,#ffb340);color:#1b1b1b;border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:600;text-align:center;font-size:14px}.coupon b{display:block;font-size:22px;letter-spacing:2px}.coupon.used{background:#ffffff14;color:var(--mute)}
+.dnav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px;margin:8px 0}.dnav button{min-height:46px;border:0;border-radius:12px;background:#ffffff14;color:var(--ink);font:700 22px Prompt,sans-serif;cursor:pointer}.dnav button:disabled{opacity:.3}
+.dnav b{display:block;font-size:18px}.dnav small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win{background:#ffb34022;border:2px solid var(--l2);border-radius:12px;padding:8px;font-size:14px;margin:6px 0}
+@media(prefers-reduced-motion:reduce){.ch,.pad{transition:none}.ch.dance,.ch.sad,.pose.show{animation:none}.pose.show{opacity:1}}
 </style>
 </head>
 <body>
@@ -83,6 +96,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
   <canvas id="cv"></canvas>
   <div class="hud"><div class="acc"><span id="acc">100.00%</span></div><div class="cmb">คอมโบ<b id="cmb">0</b></div></div>
   <div class="who"><div class="ch l" id="hibi"></div><div class="ch r" id="capy"></div></div>
+  <img class="pose" id="pose" alt="">
   <div class="pads" id="pads">
     <button class="pad p0" data-l="0" aria-label="ปุ่ม 1"><i></i><small>D</small></button>
     <button class="pad p1" data-l="1" aria-label="ปุ่ม 2"><i></i><small>F</small></button>
@@ -92,14 +106,16 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 
   <div class="ov" id="start">
     <div class="card">
-      <h2>Jingle Bells<br>โหมดยาก 4 ปุ่ม</h2>
+      <p class="today">เพลงของวันนี้ · <span id="tday"></span></p>
+      <h2 id="tsong">Jingle Bells</h2>
       <p>กดปุ่มตอนโน้ตตกถึงปุ่ม ทุกครั้งที่กดโดน จะเป็นเสียงเพลง</p>
       <div class="mem" id="mem"></div>
       <div class="songs" id="songs"></div>
       <ul class="rules">
-        <li>กดตรงเป๊ะ (คลาดไม่เกิน 40 ms) = <b>PERFECT</b> · ท่อนสุดท้ายมี <b>กด 2 ปุ่มพร้อมกัน</b></li>
-        <li>กดผิดปุ่ม หรือกดตอนไม่มีโน้ต = <b>พลาด</b> คะแนนลด</li>
-        <li>% สูงสุดชนะ ถ้าเสมอ ดูค่าคลาดเฉลี่ยที่น้อยกว่า</li>
+        <li>ทุกโหมดได้แสตมป์ · <b>โหมดยาก</b> เท่านั้นที่ขึ้นอันดับประจำวัน</li>
+        <li><b>อันดับ 1 ของวัน</b> (ปิดเที่ยงคืน) รับคูปองส่วนลด: ชนะครั้งแรก <b>5%</b> · ครั้งที่ 2 <b>10%</b> · ครั้งที่ 3 ขึ้นไป <b>15%</b></li>
+        <li>กดผิดปุ่ม หรือกดตอนไม่มีโน้ต = <b>พลาด</b> · % สูงสุดชนะ ถ้าเสมอ ดูค่าคลาดเฉลี่ยที่น้อยกว่า</li>
+        <li>เพลงเปลี่ยนทุกวัน · พรุ่งนี้: <span id="tmr"></span></li>
       </ul>
       <div id="guest"><label for="nm">ชื่อที่จะโชว์บนผลคะแนน (ยังไม่เป็นสมาชิก)</label>
       <input type="text" id="nm" maxlength="20" placeholder="เช่น มะลิ ชอบมัทฉะ" autocomplete="nickname"></div>
@@ -111,6 +127,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 
   <div class="ov" id="res" hidden>
     <div class="card">
+      <img class="rpose" id="rpose" alt="">
       <p id="rname">ผลของคุณ</p>
       <div class="big" id="racc">0%</div>
       <div class="rank" id="rrank">A</div>
@@ -119,8 +136,9 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
       <p>รหัสผล <span class="code" id="rcode">XB-000000</span></p>
       <p class="tip" id="rbest"></p>
       <p class="tip" id="rsave"></p><div id="rrew"></div>
-      <p class="tip">แคปหน้าจอนี้ แล้วคอมเมนต์ใต้โพสต์ของ Hibi Matcha Cafe</p>
-      <div class="row"><button class="alt" id="copy">คัดลอกผล</button><button class="go" id="again">เล่นอีกครั้ง</button></div>
+      <p class="tip">บันทึกรูปแล้วลงสตอรี่ แท็ก Hibi Matcha Cafe ได้เลย</p>
+      <div class="row"><button class="alt" id="shareImg">บันทึกรูปลงสตอรี่</button><button class="go" id="again">เล่นอีกครั้ง</button></div>
+      <button class="alt" id="copy" style="width:100%;margin-top:8px;min-height:44px">คัดลอกผลเป็นข้อความ</button>
     </div>
   </div>
 
@@ -143,9 +161,9 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 
   <div class="ov" id="lb" hidden>
     <div class="card">
-      <h2>อันดับความแม่นยำ</h2>
-      <div class="tabs" id="lbSong"></div>
-      <div class="tabs" id="lbWhen"><button data-w="all" aria-pressed="true">ทั้งเดือน</button><button data-w="today" aria-pressed="false">วันนี้</button></div>
+      <h2>อันดับประจำวัน</h2>
+      <div class="dnav"><button id="lbPrev" aria-label="วันก่อนหน้า">‹</button><div><b id="lbDay"></b><small id="lbSongT"></small></div><button id="lbNext" aria-label="วันถัดไป">›</button></div>
+      <div id="lbWin"></div>
       <ol class="lbl" id="lbList"></ol>
       <p class="tip" id="lbNote"></p>
       <button class="go" id="lbBack">กลับ</button>
@@ -156,29 +174,55 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 
 <script>
 {
-const NAMES=['C3','D3','E3','F3','G3','A3','B3','C4','D4','E4','F4','G4','A4'];
-const HZ=n=>440*Math.pow(2,({C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[n[0]]+12*(+n[1]-4))/12);
+const HZ=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*Math.pow(2,({C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]-4))/12)};
 const seq=s=>s.trim().split(/\s+/).map(t=>{const[n,b]=t.split(':');return[n,+b]});
-// Traditional public-domain melodies (arranged). [note, beats]; bass = one root per bar
-// Jingle Bells (James Lord Pierpont, 1857 — public domain), arranged as one hard chart:
-// verse -> chorus -> FINAL CHORUS (16th runs + two-button chords). [note, beats], chord per 4/4 bar.
-const VERSE=`G3:1 E4:1 D4:1 C4:1 G3:3 G3:0.5 G3:0.5 G3:1 E4:1 D4:1 C4:1 A3:4
+// Six traditional public-domain carols, arranged by Hibi Matcha Cafe. [note, beats]; R = rest; prog = one chord per bar.
+// Song of the day rotates by date (must match xb_song_of() in Supabase). Every song: sections, then the
+// chorus again as FINAL (normal) or FINAL with 16th runs + two-button chords (hard). Easy: on-beat notes only, no FINAL.
+const JB_V=`G3:1 E4:1 D4:1 C4:1 G3:3 G3:0.5 G3:0.5 G3:1 E4:1 D4:1 C4:1 A3:4
   A3:1 F4:1 E4:1 D4:1 B3:4 G4:1 G4:1 F4:1 D4:1 E4:4
   G3:1 E4:1 D4:1 C4:1 G3:4 G3:1 E4:1 D4:1 C4:1 A3:3 A3:1
   A3:1 F4:1 E4:1 D4:1 G4:1 G4:1 G4:1 G4:1 A4:1 G4:1 F4:1 D4:1 C4:2 G4:2`;
-const CHORUS=`E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
+const JB_C=`E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
   F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2
   E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
   F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4`;
-const SONGS=[{id:'jinglehard',t:'Jingle Bells',th:'จิงเกิลเบลล์ · โหมดยาก',lv:'ยาก',bpm:152,bar:4,parts:[
-  {label:'VERSE',hard:false,prog:'C C C F Dm G G C C C C F Dm G G C',n:seq(VERSE)},
-  {label:'CHORUS',hard:false,prog:'C C C C F C D G C C C C F C G C',n:seq(CHORUS)},
-  {label:'FINAL CHORUS · ยากสุด',hard:true,prog:'C C C C F C D G C C C C F C G C',n:seq(CHORUS)}]}];
-SONGS[0].bass=SONGS[0].parts.map(p=>p.prog).join(' ');
+const WW=`R:2 G3:1 C4:1 C4:0.5 D4:0.5 C4:0.5 B3:0.5 A3:1 A3:1 A3:1
+  D4:1 D4:0.5 E4:0.5 D4:0.5 C4:0.5 B3:1 G3:1 G3:1
+  E4:1 E4:0.5 F4:0.5 E4:0.5 D4:0.5 C4:1 A3:1 G3:0.5 G3:0.5
+  A3:1 D4:1 B3:1 C4:3`;
+const DH_A=`G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1
+  D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2`;
+const DH_B=`D4:1.5 E4:0.5 F4:1 D4:1 E4:1.5 F4:0.5 G4:1 D4:1
+  E4:0.5 F#4:0.5 G4:1 A4:0.5 B4:0.5 C5:1 B4:1 A4:1 G4:2
+  G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1
+  A4:0.5 A4:0.5 A4:0.5 A4:0.5 G4:1.5 F4:0.5 E4:1 D4:1 C4:2`;
+const OT=`R:2 G3:1 C4:0.75 C4:0.25 C4:1.5 D4:0.5 E4:0.75 E4:0.25 E4:1.5 E4:0.5 D4:0.5 E4:0.5 F4:1 B3:1 D4:1 C4:1
+  G3:1 C4:0.75 C4:0.25 C4:1.5 D4:0.5 E4:0.75 E4:0.25 E4:1.5 E4:0.5 D4:0.5 E4:0.5 F4:1 B3:1 D4:1 C4:2`;
+const OT_B=`R:2 G4:1 G4:0.75 E4:0.25 A4:1.5 G4:0.5 G4:0.75 F4:0.25 F4:1.5 F4:0.5 F4:0.75 D4:0.25 G4:1.5 F4:0.5 F4:1 E4:1
+  G3:1 C4:0.75 C4:0.25 C4:1.5 D4:0.5 E4:0.75 E4:0.25 E4:1.5 E4:0.5 D4:0.5 E4:0.5 F4:1 B3:1 D4:1 C4:2`;
+const JW_A=`C5:1 B4:0.75 A4:0.25 G4:1.5 F4:0.5 E4:1 D4:1 C4:1.5 G4:0.5 A4:1.5 A4:0.5 B4:1.5 B4:0.5 C5:4`;
+const JW_B=`C5:0.5 C5:0.5 B4:0.5 A4:0.5 G4:0.75 F4:0.25 E4:1 C5:0.5 C5:0.5 B4:0.5 A4:0.5 G4:0.75 F4:0.25 E4:1
+  E4:0.5 E4:0.5 E4:0.5 E4:0.5 E4:0.25 F4:0.25 G4:1.5 F4:0.25 E4:0.25 D4:0.5 D4:0.5 D4:0.5 D4:0.25 E4:0.25 F4:1.5
+  E4:0.5 C5:1 A4:0.5 G4:0.75 F4:0.25 E4:0.5 F4:0.5 E4:1 D4:1 C4:2`;
+const SN=`G4:1.5 A4:0.5 G4:1 E4:3 G4:1.5 A4:0.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3
+  A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3
+  D5:2 D5:1 F5:1.5 D5:0.5 B4:1 C5:3 E5:3 C5:1.5 G4:0.5 E4:1 G4:1.5 F4:0.5 D4:1 C4:6`;
+const sec=(label,prog,n)=>({label,prog,n:seq(n)});
+const SONGS=[
+ {id:'jingle',t:'Jingle Bells',th:'จิงเกิลเบลล์',bpm:152,bar:4,secs:[sec('VERSE','C C C F Dm G G C C C C F Dm G G C',JB_V),sec('CHORUS','C C C C F C D G C C C C F C G C',JB_C)]},
+ {id:'wish',t:'We Wish You a Merry Christmas',th:'วีวิชยูอะเมอร์รี่คริสต์มาส',bpm:168,bar:3,secs:[sec('VERSE 1','G C F D G E Am G C',WW),sec('VERSE 2','G C F D G E Am G C',WW),sec('VERSE 3','G C F D G E Am G C',WW)]},
+ {id:'deck',t:'Deck the Halls',th:'เด็คเดอะฮอลส์',bpm:144,bar:4,secs:[sec('VERSE','C C G C C C G C',DH_A+' '+DH_A),sec('BRIDGE','G G D G C C F C',DH_B)]},
+ {id:'tree',t:'O Christmas Tree',th:'โอ คริสต์มาส ทรี',bpm:150,bar:3,secs:[sec('VERSE','G C C G C C C G C',OT),sec('BRIDGE','C C G G C C C G C',OT_B)]},
+ {id:'joy',t:'Joy to the World',th:'จอยทูเดอะเวิลด์',bpm:138,bar:4,secs:[sec('VERSE','C C G C',JW_A),sec('CHORUS','C C C G F C',JW_B),sec('VERSE','C C G C',JW_A),sec('CHORUS','C C C G F C',JW_B)]},
+ {id:'silent',t:'Silent Night · Waltz Remix',th:'ไซเลนต์ไนท์ (จังหวะวอลซ์)',bpm:176,bar:3,secs:[sec('VERSE','C C C C G G C C F F C C F F C C G G C C G G C C',SN),sec('VERSE 2','C C C C G G C C F F C C F F C C G G C C G G C C',SN)]}];
+const MODES={easy:{t:'ง่าย',d:'โน้ตตรงจังหวะเท่านั้น ไม่มีท่อนสุดท้าย'},normal:{t:'ปกติ',d:'ครบทั้งเพลง + ท่อน FINAL'},hard:{t:'ยาก',d:'FINAL รัว 16th + กด 2 ปุ่มพร้อมกัน · ขึ้นอันดับ'}};
+function bkkDay(){return new Date(Date.now()+7*3600e3).toISOString().slice(0,10)}
+function songOf(day){return SONGS[(+day.slice(8)-1)%6]}
 const W={P:[.04,1],G:[.08,.7],O:[.12,.4]},FALL=1.2,LEAD=2.4;
 const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),cab=$('cab');
 const COL=['#e2453c','#8fcc5a','#ffb340','#f3ead3'];
-let song=SONGS[0],ctx,out,noise,t0=0,lat=0,off=0,running=false,notes=[],st,fx=[],flash=[0,0,0,0],endT=0;
+let song=songOf(bkkDay()),lvl='normal',ctx,out,noise,t0=0,lat=0,off=0,running=false,notes=[],st,fx=[],flash=[0,0,0,0],endT=0;
 
 // build lanes by melodic contour (like piano-tile games): up = move right, down = move left,
 // repeated pitch alternates between two neighbour lanes. Hard parts: long notes become 8th/16th runs
@@ -187,25 +231,31 @@ let SECTIONS=[];
 function chordTones(name){const fs=chord(name);return [...fs.map(f=>f/2),...fs,...fs.map(f=>f*2)].sort((a,b)=>a-b)}
 function above(f,ts){return ts.find(x=>x>f*1.02)||f*2}
 function below(f,ts){return [...ts].reverse().find(x=>x<f*.85)||f/2}
-function build(s){const spb=60/s.bpm;let b=0,l=1,base=1,prev=null,rep=0;const arr=[];SECTIONS=[];
-  for(const part of s.parts){const prog=part.prog.split(' '),p0=b;SECTIONS.push({t:LEAD+b*spb,label:part.label});
-    let ev=[];for(const[n,d]of part.n)ev.push([HZ(n),d]);
-    if(part.hard){const out=[];let pb=0;
-      for(const[f,d]of ev){const ts=chordTones(prog[Math.floor(pb/4)%prog.length]);
-        if(d>=4){const u1=above(f,ts),u2=above(u1,ts),u3=above(u2,ts);out.push([f,.5],[f,.5],[f,.25],[u1,.25],[u2,.25],[u3,.25],[u2,1],[f,1])}
-        else if(d>=2){out.push([f,.5],[f,.5],[above(f,ts),.5],[f,.5])}
-        else out.push([f,d]);pb+=d}
-      ev=out}
-    for(const[f,d]of ev){
-      if(prev!==null){const st=Math.round(12*Math.log2(f/prev));
-        if(st!==0){rep=0;l=st>0?Math.min(3,base+(st>4?2:1)):Math.max(0,base-(st<-4?2:1));base=l}
+// easy: keep notes that start on a beat; the dropped off-beat notes lengthen the previous kept note
+function thin(n){const o=[];let pos=0;for(const[x,d]of n){const on=Math.abs(pos-Math.round(pos))<1e-6;if(on||!o.length)o.push([x,d]);else o[o.length-1][1]+=d;pos+=d}return o}
+function partsFor(s,mode){const ps=s.secs.map(x=>({label:x.label,prog:x.prog,n:mode==='easy'?thin(x.n):x.n,hard:false}));
+  if(mode!=='easy'){const c=s.secs[s.secs.length-1];ps.push({label:mode==='hard'?'FINAL · ยากสุด':'FINAL',prog:c.prog,n:c.n,hard:mode==='hard',fin:true})}return ps}
+// lanes by melodic contour (piano-tile style): up = move right, down = move left, repeats alternate.
+// Hard FINAL: long notes become 8th/16th chord-tone runs, bar downbeats add a second button (chord).
+function build(s,mode){const spb=60/s.bpm,bar=s.bar,parts=partsFor(s,mode);let b=0,l=1,base=1,prev=null,rep=0,finB=1e9;const arr=[],prog=[];SECTIONS=[];
+  for(const part of parts){const pg=part.prog.split(' '),p0=b;if(part.fin)finB=b;SECTIONS.push({t:LEAD+b*spb,label:part.label});
+    let ev=part.n.map(([n,d])=>[n==='R'?0:HZ(n),d]);let bars=Math.round(ev.reduce((a,x)=>a+x[1],0)/bar);for(let i=0;i<bars;i++)prog.push(pg[i%pg.length]);
+    if(part.hard){const o=[];let pb=0;
+      for(const[f,d]of ev){if(!f){o.push([0,d]);pb+=d;continue}const ts=chordTones(pg[Math.floor(pb/bar)%pg.length]);
+        if(d>=4){const u1=above(f,ts),u2=above(u1,ts),u3=above(u2,ts);o.push([f,.5],[f,.5],[f,.25],[u1,.25],[u2,.25],[u3,.25],[u2,1],[f,1]);if(d>4)o.push([f,d-4])}
+        else if(d>=2){o.push([f,.5],[f,.5],[above(f,ts),.5],[f,.5]);if(d>2)o.push([f,d-2])}
+        else o.push([f,d]);pb+=d}
+      ev=o}
+    for(const[f,d]of ev){if(!f){b+=d;continue}
+      if(prev!==null){const k=Math.round(12*Math.log2(f/prev));
+        if(k!==0){rep=0;l=k>0?base+(k>4?2:1):base-(k<-4?2:1);if(l>3)l=base===3?2:3;if(l<0)l=base===0?1:0;base=l}
         else{rep++;l=rep%2?(base>=2?base-1:base+1):base}}
-      const t=LEAD+b*spb,o={t,f,l,j:null};arr.push(o);
+      const t=LEAD+b*spb;arr.push({t,f,l,j:null});
       const pb=b-p0;
-      if(part.hard&&Math.abs(pb%4)<1e-6){const ts=chordTones(prog[Math.floor(pb/4)%prog.length]);arr.push({t,f:below(f,ts),l:l<=1?l+2:l-2,j:null})}
+      if(part.hard&&Math.abs(pb%bar)<1e-6){const ts=chordTones(pg[Math.floor(pb/bar)%pg.length]);arr.push({t,f:below(f,ts),l:l<=1?l+2:l-2,j:null})}
       prev=f;b+=d}}
   arr.sort((x,y)=>x.t-y.t||x.l-y.l);
-  return {arr,spb,len:LEAD+b*spb+1.2}}
+  return {arr,spb,prog,finB,len:LEAD+b*spb+1.2}}
 
 function audio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=.8;
   const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination);
@@ -227,10 +277,10 @@ function thud(at){const o=ctx.createOscillator(),g=ctx.createGain();o.type='squa
 function sparkle(at,up=true){[0,4,7,12,16].forEach((s,i)=>bell(HZ('C4')*2*Math.pow(2,(up?s:16-s)/12),at+i*.05,.12))}
 // chord name -> 3 frequencies around C4
 function chord(name){const m=name.endsWith('m'),r=name[0];const root=HZ(r+'3')*(HZ(r+'3')<HZ('F3')?2:1);return[0,m?3:4,7].map(x=>root*Math.pow(2,x/12))}
-function backing(b){const spb=b.spb,start=t0+LEAD,prog=song.bass.split(' '),bar=song.bar,total=Math.ceil((b.len-LEAD)/spb);
+function backing(b){const spb=b.spb,start=t0+LEAD,prog=b.prog,bar=song.bar,total=Math.ceil((b.len-LEAD)/spb);
   for(let i=-4;i<0;i++){const at=start+i*spb;if(at<t0)continue;jingle(at,.14);bell(HZ('G4')*(i===-1?2:1),at,.06)}
   for(let i=0;i<total;i++){const at=start+i*spb,pos=i%bar,ch=prog[Math.floor(i/bar)%prog.length],fs=chord(ch),r=fs[0]/2;
-    jingle(at,.08);jingle(at+spb/2,.05);if(i>=total-64){jingle(at+spb/4,.035);jingle(at+spb*.75,.035)}   // sleigh bells on 8ths, 16ths in the final chorus
+    jingle(at,.08);jingle(at+spb/2,.05);if(i>=b.finB){jingle(at+spb/4,.035);jingle(at+spb*.75,.035)}   // sleigh bells on 8ths, 16ths in FINAL
     if(bar===3){ if(pos===0){kick(at);bass(r/2,at,spb*.9)} else {stab(fs,at,spb*.45);if(pos===2)clap(at)} }   // waltz: oom-pah-pah
     else{ if(pos%2===0)kick(at); else clap(at);                            // 4/4: kick 1&3, clap 2&4
       bass(r/2,at,spb*.45);bass(r,at+spb/2,spb*.4);                         // bouncy octave bass
@@ -241,26 +291,40 @@ function size(){const r=cab.getBoundingClientRect(),d=devicePixelRatio||1;cv.wid
 const ro=new ResizeObserver(size);ro.observe(cab);
 
 let best={};try{best=JSON.parse(localStorage.getItem('xb_best')||'{}');const v=localStorage.getItem('xb_off');if(v){$('off').value=v;$('offv').textContent=v}const n=localStorage.getItem('xb_nm');if(n)$('nm').value=n}catch(e){}
-function list(){$('songs').innerHTML=SONGS.map(s=>`<button class="song" data-id="${s.id}" aria-pressed="${s===song}"><span>${s.t}<small>${s.th}${best[s.id]?' · ดีที่สุด '+best[s.id]+'%':''}</small></span><em>${s.lv}</em></button>`).join('');
-  $('songname').textContent=song.t}
-$('songs').onclick=e=>{const b=e.target.closest('.song');if(!b)return;song=SONGS.find(s=>s.id===b.dataset.id);list()};list();
+const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const thDay=d=>+d.slice(8)+' '+TH_M[+d.slice(5,7)-1];
+const addDay=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+try{const m=localStorage.getItem('xb_lvl');if(MODES[m])lvl=m}catch(e){}
+function list(){song=songOf(bkkDay());$('tday').textContent=thDay(bkkDay());$('tsong').textContent=song.t;$('tmr').textContent=songOf(addDay(bkkDay(),1)).t;
+  $('songs').innerHTML=Object.entries(MODES).map(([k,m])=>{const bb=best[song.id+'_'+k];return `<button class="song" data-m="${k}" aria-pressed="${k===lvl}"><span>${m.t}<small>${m.d}${bb?' · ดีที่สุด '+bb+'%':''}</small></span>${k==='hard'?'<em class="tag">ชิงอันดับ</em>':''}</button>`}).join('');
+  $('songname').textContent=song.t+' · '+MODES[lvl].t}
+$('songs').onclick=e=>{const b=e.target.closest('.song');if(!b)return;lvl=b.dataset.m;try{localStorage.setItem('xb_lvl',lvl)}catch(e){}list()};list();
 $('off').oninput=e=>$('offv').textContent=e.target.value;
 
 function now(){return ctx.currentTime-t0-lat+off}
 async function start(){try{audio();await ctx.resume()}catch(e){return}
   off=(+$('off').value)/1000;lat=ctx.outputLatency||ctx.baseLatency||0;
   try{localStorage.setItem('xb_off',$('off').value);localStorage.setItem('xb_nm',$('nm').value)}catch(e){}
-  const b=build(song);notes=b.arr;endT=b.len;st={sum:0,stray:0,errs:[],combo:0,max:0,n:{P:0,G:0,O:0,M:0},next:0};fx=[];hud();
+  list();const b=build(song,lvl);notes=b.arr;endT=b.len;st={sum:0,stray:0,errs:[],combo:0,max:0,miss:0,n:{P:0,G:0,O:0,M:0},next:0};fx=[];hud();
+  cab.style.setProperty('--spb',b.spb+'s');mood(0);$('pose').classList.remove('show');lastOops=0;
   t0=ctx.currentTime+.3;backing(b);$('start').hidden=true;$('res').hidden=true;running=true;requestAnimationFrame(loop)}
 $('go').onclick=start;$('again').onclick=()=>{list();memBox();$('res').hidden=true;$('start').hidden=false};
 
+// ---------- Hibi & Capy reactions: dance on combo, pose pop-ups on milestones, oops on miss streaks
+const POSE={dance:'pose-dance.webp',cheer:'pose-cheer.webp',oops:'pose-oops.webp',hug:'pose-hug.webp',thumbs:'pose-thumbs.webp',sleepy:'pose-sleepy.webp'};
+Object.values(POSE).forEach(u=>{const i=new Image();i.src=u});
+const MILE={20:'dance',50:'cheer',100:'hug',150:'cheer',200:'hug',300:'cheer'};let lastOops=0;
+function popPose(k){const el=$('pose');el.src=POSE[k];el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
+function mood(c){for(const el of[$('hibi'),$('capy')])el.classList.toggle('dance',c>=10)}
+function missed(){st.miss++;mood(0);for(const el of[$('hibi'),$('capy')]){el.classList.remove('sad');void el.offsetWidth;el.classList.add('sad')}
+  const n=performance.now();if(st.miss>=3&&n-lastOops>5000){lastOops=n;popPose('oops')}}
 function hud(){const done=st.n.P+st.n.G+st.n.O+st.n.M+st.stray;$('acc').textContent=(done?st.sum/done*100:100).toFixed(2)+'%';$('cmb').textContent=st.combo}
-function judge(o,d,k){o.j=k;st.n[k]++;if(k==='M'){st.combo=0}else{st.sum+=W[k][1];st.combo++;st.max=Math.max(st.max,st.combo);st.errs.push(Math.abs(d));if(st.combo%10===0)sparkle(ctx.currentTime+.05)}fx.push({k,l:o.l,t:performance.now(),d});hud()}
+function judge(o,d,k){o.j=k;st.n[k]++;if(k==='M'){st.combo=0;missed()}else{st.sum+=W[k][1];st.combo++;st.miss=0;st.max=Math.max(st.max,st.combo);st.errs.push(Math.abs(d));if(st.combo%10===0)sparkle(ctx.currentTime+.05);if(MILE[st.combo])popPose(MILE[st.combo]);mood(st.combo)}fx.push({k,l:o.l,t:performance.now(),d});hud()}
 function press(l){flash[l]=performance.now();const p=$('pads').children[l];p.classList.add('on');setTimeout(()=>p.classList.remove('on'),90);
   if(!running)return;const t=now();let hit=null,bd=9;
   for(let i=st.next;i<notes.length&&notes[i].t<t+W.O[0];i++){const o=notes[i];if(o.j||o.l!==l)continue;const d=t-o.t;if(Math.abs(d)<=W.O[0]&&Math.abs(d)<Math.abs(bd)){hit=o;bd=d}}
-  if(!hit){st.stray++;st.combo=0;thud(ctx.currentTime);fx.push({k:'S',l,t:performance.now()});hud();return}
-  bell(hit.f,ctx.currentTime);const a=Math.abs(bd);judge(hit,bd,a<=W.P[0]?'P':a<=W.G[0]?'G':'O');
+  if(!hit){st.stray++;st.combo=0;missed();thud(ctx.currentTime);fx.push({k:'S',l,t:performance.now()});hud();return}
+  bell(hit.f,ctx.currentTime);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}const a=Math.abs(bd);judge(hit,bd,a<=W.P[0]?'P':a<=W.G[0]?'G':'O');
   const el=l<2?$('hibi'):$('capy');el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),90)}
 $('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();press(+b.dataset.l)});
 const KEYS={KeyD:0,KeyF:1,KeyJ:2,KeyK:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};
@@ -300,7 +364,9 @@ function memBox(){const el=$('mem');$('guest').hidden=!!me;
   if(!me){el.innerHTML='<h3>สะสมครบ 7 วัน รับรางวัล<button class="alt" id="joinBtn">สมัคร / เข้าระบบ</button></h3><div class="stamps">'+'<i></i>'.repeat(7)+'</div><p>เล่นวันละครั้งก็นับ 1 วัน (ไม่ต้องติดกัน) ตลอดเดือนธันวาคม</p>';$('joinBtn').onclick=()=>openAuth();return}
   const n=me.days.length;el.innerHTML='<h3>สวัสดี '+esc(me.nickname)+'<button class="alt" id="outBtn">ออกจากระบบ</button></h3><div class="stamps">'+
     [...Array(7)].map((_,i)=>i<n?'<i class="on">'+Number(me.days[i].slice(8))+'</i>':'<i>'+(i+1)+'</i>').join('')+'</div>'+
-    (me.reward?'<div class="reward">ครบ 7 วันแล้ว! โชว์รหัสนี้ที่ร้าน<b>'+esc(me.reward.code)+'</b>'+(me.reward.redeemed?'(รับรางวัลแล้ว)':'')+'</div>':'<p>สะสมแล้ว '+Math.min(n,7)+'/7 วัน'+(me.days.includes(today())?' · วันนี้ได้แสตมป์แล้ว':' · เล่นวันนี้รับแสตมป์')+'</p>');
+    (me.reward?'<div class="reward">ครบ 7 วันแล้ว! โชว์รหัสนี้ที่ร้าน<b>'+esc(me.reward.code)+'</b>'+(me.reward.redeemed?'(รับรางวัลแล้ว)':'')+'</div>':'<p>สะสมแล้ว '+Math.min(n,7)+'/7 วัน'+(me.days.includes(today())?' · วันนี้ได้แสตมป์แล้ว':' · เล่นวันนี้รับแสตมป์')+'</p>')+
+    (me.today_best?'<p>โหมดยากวันนี้ของคุณ: <b>'+Number(me.today_best.accuracy).toFixed(2)+'%</b> · ดูอันดับเพื่อเช็กว่าเป็นที่ 1 ไหม</p>':'')+
+    (me.wins||[]).map(w=>'<div class="coupon'+(w.redeemed?' used':'')+'">อันดับ 1 วันที่ '+thDay(w.day)+' · ส่วนลด '+Number(w.pct)+'%<b>'+esc(w.code)+'</b>'+(w.redeemed?'ใช้แล้ว':'โชว์รหัสนี้ที่ร้าน')+'</div>').join('');
   $('outBtn').onclick=()=>{tok=null;me=null;try{localStorage.removeItem('xb_tok')}catch(e){}try{if(window.liff&&liff.isLoggedIn())liff.logout()}catch(e){}memBox()}}
 function today(){const d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,10)}
 async function loadMe(){if(!tok){memBox();return}try{const r=await rpc('xb_me',{p_token:tok});if(r.error){tok=null;try{localStorage.removeItem('xb_tok')}catch(e){}}else me=r}catch(e){online=false}memBox()}
@@ -326,22 +392,29 @@ $('aGo').onclick=async()=>{const n=$('aNick').value.trim(),p=$('aPin').value.tri
   $('aGo').disabled=true;try{const r=await rpc(mode==='reg'?'xb_register':'xb_login',{p_nick:n,p_pin:p});
     if(r.error){$('aErr').textContent=r.error}else{tok=r.token;try{localStorage.setItem('xb_tok',tok)}catch(e){}$('aPin').value='';$('auth').hidden=true;await loadMe()}}
   catch(e){$('aErr').textContent='เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'}$('aGo').disabled=false};
-let lbSong='jinglehard',lbWhen='all';
-async function showLb(){$('lb').hidden=false;$('lbSong').innerHTML=SONGS.map(x=>`<button data-s="${x.id}" aria-pressed="${x.id===lbSong}">${x.t} · ยาก</button>`).join('');
+let lbDay=bkkDay();const LB0='2026-12-01';
+async function showLb(){$('lb').hidden=false;const td=bkkDay(),lo=td<LB0?td:LB0;if(lbDay>td)lbDay=td;if(lbDay<lo)lbDay=lo;
+  $('lbDay').textContent=(lbDay===td?'วันนี้ · ':'')+thDay(lbDay);$('lbSongT').textContent=songOf(lbDay).t+' · โหมดยาก';
+  $('lbPrev').disabled=lbDay<=lo;$('lbNext').disabled=lbDay>=td;$('lbWin').innerHTML='';
   $('lbList').innerHTML='<li><span>กำลังโหลด…</span></li>';$('lbNote').textContent='';
-  try{const r=await rpc('xb_leaderboard',{p_song:lbSong,p_today:lbWhen==='today'});
-    $('lbList').innerHTML=r.length?r.map((x,i)=>`<li class="${me&&x.nickname===me.nickname?'me':''}"><b>${i+1}</b><span>${esc(x.nickname)}</span><strong>${Number(x.accuracy).toFixed(2)}%</strong><em>${Number(x.avg_ms)} ms</em></li>`).join(''):'<li><span>ยังไม่มีใครเล่นเพลงนี้ เป็นคนแรกเลย!</span></li>';
-    $('lbNote').textContent='เรียงตาม % สูงสุด ถ้าเสมอ ดูค่าคลาดเฉลี่ยน้อยกว่า · สมาชิกเท่านั้น'}
+  try{const r=await rpc('xb_leaderboard',{p_day:lbDay});if(r.error)throw 0;const rows=r.rows||[];
+    $('lbWin').innerHTML=r.winner?'<div class="win">ผู้ชนะ: <b>'+esc(r.winner.nickname)+'</b> · ได้คูปองส่วนลด '+Number(r.winner.pct)+'%</div>':
+      lbDay===td?'<div class="win">อันดับ 1 ตอนเที่ยงคืน รับคูปองส่วนลด 5% / 10% / 15%</div>':'';
+    $('lbList').innerHTML=rows.length?rows.map((x,i)=>`<li class="${me&&x.nickname===me.nickname?'me':''}"><b>${i+1}</b><span>${esc(x.nickname)}</span><strong>${Number(x.accuracy).toFixed(2)}%</strong><em>${Number(x.avg_ms)} ms</em></li>`).join(''):'<li><span>ยังไม่มีใครเล่นโหมดยากวันนี้ เป็นคนแรกเลย!</span></li>';
+    $('lbNote').textContent='เรียงตาม % สูงสุด ถ้าเสมอ ดูค่าคลาดเฉลี่ยน้อยกว่า แล้วดูใครส่งก่อน · สมาชิกเท่านั้น'}
   catch(e){$('lbList').innerHTML='<li><span>อันดับใช้ได้บนเว็บเกมของร้าน</span></li>'}}
-$('lbBtn').onclick=()=>{lbSong=song.id;showLb()};$('lbBack').onclick=()=>$('lb').hidden=true;
-$('lbSong').onclick=e=>{const b=e.target.closest('button');if(b){lbSong=b.dataset.s;showLb()}};
-$('lbWhen').onclick=e=>{const b=e.target.closest('button');if(!b)return;lbWhen=b.dataset.w;[...$('lbWhen').children].forEach(x=>x.setAttribute('aria-pressed',x===b));showLb()};
+$('lbBtn').onclick=()=>{lbDay=bkkDay();showLb()};$('lbBack').onclick=()=>$('lb').hidden=true;
+$('lbPrev').onclick=()=>{lbDay=addDay(lbDay,-1);showLb()};$('lbNext').onclick=()=>{lbDay=addDay(lbDay,1);showLb()};
 async function save(a,ms){$('rrew').innerHTML='';
-  if(!me){$('rsave').innerHTML=online?'สมัครสมาชิกเพื่อขึ้นอันดับและสะสม 7 วัน':'';return}
+  if(!me){$('rsave').innerHTML=online?'สมัครสมาชิกเพื่อสะสมแสตมป์และชิงคูปองส่วนลด':'';return}
   $('rsave').textContent='กำลังบันทึกคะแนน…';
-  try{const had=me.days.length,hadR=!!me.reward,r=await rpc('xb_submit',{p_token:tok,p_song:song.id,p_acc:+a.toFixed(2),p_ms:ms,p_combo:st.max});
+  try{const had=me.days.length,hadR=!!me.reward,r=await rpc('xb_submit',{p_token:tok,p_song:song.id,p_mode:lvl,p_acc:+a.toFixed(2),p_ms:ms,p_combo:st.max});
     if(r.error){$('rsave').textContent=r.error==='session'?'กรุณาเข้าสู่ระบบใหม่':r.error;return}
-    me=r;const n=me.days.length;$('rsave').textContent='บันทึกแล้ว · สะสม '+Math.min(n,7)+'/7 วัน'+(n>had?' (ได้แสตมป์วันนี้!)':'');
+    me=r;const n=me.days.length;let msg='บันทึกแล้ว · สะสม '+Math.min(n,7)+'/7 วัน'+(n>had?' (ได้แสตมป์วันนี้!)':'');
+    if(lvl==='hard'){try{const lb=await rpc('xb_leaderboard',{p_day:bkkDay()}),i=(lb.rows||[]).findIndex(x=>x.nickname===me.nickname);
+      if(i===0)msg+=' · ตอนนี้คุณเป็นที่ 1 ของวัน! รักษาไว้ถึงเที่ยงคืน';else if(i>0)msg+=' · ตอนนี้อันดับ '+(i+1)+' ของวัน'}catch(e){}}
+    else msg+=' · เล่นโหมดยากเพื่อชิงอันดับ';
+    $('rsave').textContent=msg;
     if(me.reward&&!hadR)$('rrew').innerHTML='<div class="reward">ครบ 7 วัน! โชว์รหัสนี้ที่ร้านเพื่อรับรางวัล<b>'+esc(me.reward.code)+'</b></div>';memBox()}
   catch(e){$('rsave').textContent='บันทึกไม่สำเร็จ (ไม่มีอินเทอร์เน็ต)'}}
 loadMe();lineBoot();
@@ -349,13 +422,35 @@ function code(s){let h=5381;for(const ch of s)h=(h*33+ch.charCodeAt(0))>>>0;retu
 function finish(){running=false;
   const a=st.sum/(notes.length+st.stray)*100,ms=st.errs.length?Math.round(st.errs.reduce((p,c)=>p+c,0)/st.errs.length*1000):0;
   const rk=a>=98?'S+':a>=95?'S':a>=88?'A':a>=75?'B':'C',nm=(me&&me.nickname)||$('nm').value.trim()||'ผู้เล่น',d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-  $('rname').textContent=nm+' · '+song.t;$('racc').textContent=a.toFixed(2)+'%';$('rrank').textContent='แรงก์ '+rk;$('rms').textContent=ms;$('rmax').textContent=st.max;
+  $('rname').textContent=nm+' · '+song.t+' · '+MODES[lvl].t;R={nm,a,rk,ms,max:st.max};
+  $('rpose').src=POSE[rk[0]==='S'?'hug':rk==='A'?'thumbs':'sleepy'];$('racc').textContent=a.toFixed(2)+'%';$('rrank').textContent='แรงก์ '+rk;$('rms').textContent=ms;$('rmax').textContent=st.max;
   $('nP').textContent=st.n.P;$('nG').textContent=st.n.G;$('nO').textContent=st.n.O;$('nM').textContent=st.n.M+st.stray;
   const c=code(nm+'|'+song.id+'|'+a.toFixed(2)+'|'+ms+'|'+day);$('rcode').textContent=c;
-  const pb=+(best[song.id]||0);if(a>pb){best[song.id]=a.toFixed(2);try{localStorage.setItem('xb_best',JSON.stringify(best))}catch(e){}}
+  const bk=song.id+'_'+lvl,pb=+(best[bk]||0);if(a>pb){best[bk]=a.toFixed(2);try{localStorage.setItem('xb_best',JSON.stringify(best))}catch(e){}}
   $('rbest').textContent=a>pb?'สถิติใหม่ของคุณ!':'สถิติดีที่สุดของคุณ '+pb.toFixed(2)+'%';
-  window._txt=`Hibi Xmas Beat · ${song.t} · ${nm}: ${a.toFixed(2)}% · แรงก์ ${rk} · คลาดเฉลี่ย ${ms} ms · ${c}`;$('res').hidden=false;save(a,ms)}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(window._txt||'');$('copy').textContent='คัดลอกแล้ว'}catch(e){$('copy').textContent='ใช้แคปจอแทน'}setTimeout(()=>$('copy').textContent='คัดลอกผล',1600)};
+  window._txt=`Hibi Xmas Beat · ${song.t} (${MODES[lvl].t}) · ${nm}: ${a.toFixed(2)}% · แรงก์ ${rk} · คลาดเฉลี่ย ${ms} ms · ${c}`;$('res').hidden=false;save(a,ms)}
+// ---------- 9:16 story card (1080x1920); key content kept inside y 250–1670 for IG/TikTok UI
+let R=null;
+async function card(){await document.fonts.load('700 80px Prompt').catch(()=>{});
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d'),W2=540;
+  const bg=g.createRadialGradient(540,300,50,540,700,1500);bg.addColorStop(0,'#2a6143');bg.addColorStop(.5,'#0d2418');bg.addColorStop(1,'#061009');g.fillStyle=bg;g.fillRect(0,0,1080,1920);
+  g.fillStyle='#fff';for(let i=0;i<90;i++){const x=(i*397)%1080,y=(i*733)%1920,r=2+(i%4)*1.5;g.globalAlpha=.25+(i%3)*.15;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.globalAlpha=1;
+  g.textAlign='center';g.font='700 92px Prompt';const t1='Hibi ',t2='Xmas',t3=' Beat',w1=g.measureText(t1).width,w2=g.measureText(t2).width,w3=g.measureText(t3).width,x0=W2-(w1+w2+w3)/2;
+  g.textAlign='left';g.fillStyle='#fbf8f0';g.fillText(t1,x0,330);g.fillStyle='#e2453c';g.fillText(t2,x0+w1,330);g.fillStyle='#fbf8f0';g.fillText(t3,x0+w1+w2,330);g.textAlign='center';
+  g.font='500 44px Prompt';g.fillStyle='#ffb340';g.fillText(song.t+' · โหมด'+MODES[lvl].t,W2,405,960);
+  const img=$('rpose');if(img.complete&&img.naturalWidth){g.drawImage(img,W2-330,430,660,660)}
+  g.font='700 200px Prompt';g.fillStyle='#8fcc5a';g.fillText(R.a.toFixed(2)+'%',W2,1290);
+  g.font='700 60px Prompt';const rt='แรงก์ '+R.rk,rw=g.measureText(rt).width+60;g.fillStyle='#ffb340';g.beginPath();g.roundRect(W2-rw/2,1325,rw,90,20);g.fill();g.fillStyle='#1b1b1b';g.fillText(rt,W2,1392);
+  g.font='600 58px Prompt';g.fillStyle='#fbf8f0';g.fillText(R.nm,W2,1500,960);
+  g.font='500 38px Prompt';g.fillStyle='#bfd0c2';g.fillText('คลาดเฉลี่ย '+R.ms+' ms · คอมโบสูงสุด '+R.max+' · '+thDay(bkkDay()),W2,1565,980);
+  g.font='600 40px Prompt';g.fillStyle='#fbf8f0';g.fillText('เล่นเกมคริสต์มาสกับ Hibi Matcha Cafe'+(location.protocol.startsWith('http')&&!/claude/.test(location.host)?' · '+location.host:''),W2,1640,1000);
+  return new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(0),'image/png'))}
+$('shareImg').onclick=async()=>{if(!R)return;const b=$('shareImg');b.disabled=true;b.textContent='กำลังสร้างรูป…';
+  try{const blob=await card(),f=new File([blob],'hibi-xmas-beat.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:window._txt}).catch(()=>{})}
+    else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='hibi-xmas-beat.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}
+  catch(e){b.textContent='บันทึกไม่ได้ ใช้แคปจอแทน';b.disabled=false;return}b.disabled=false;b.textContent='บันทึกรูปลงสตอรี่'};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(window._txt||'');$('copy').textContent='คัดลอกแล้ว'}catch(e){$('copy').textContent='ใช้แคปจอแทน'}setTimeout(()=>$('copy').textContent='คัดลอกผลเป็นข้อความ',1600)};
 }
 </script>
 </body>
