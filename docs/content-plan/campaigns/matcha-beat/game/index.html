@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hibi Beat Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: playful arcade, short Thai lines, one clear rule: tap on the beat
+   IDEA: a matcha bar counter where leaves drop into the cup on every beat
+   PICTURE: the falling-leaf lane itself, Hibi on drums left, Capy on whisk right
+   COLOUR and TYPE: deep matcha green ground, cream ink, yuzu orange accent; Prompt
+   LAYOUT: one centred game cabinet, overlays for start and result, stacks on phones */
+:root{color-scheme:dark;--bg:#0f2a1c;--deep:#0a1f14;--ink:#f6f1e3;--mute:#b9c9b2;--leaf:#9fd36a;--yuzu:#ffb340;--miss:#ff6b5e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 0,#1d4a30 0,var(--bg) 55%,var(--deep) 100%);color:var(--ink);font:16px/1.5 Prompt,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;overflow-x:clip}
+header{width:min(460px,100%);padding:14px 16px 8px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:24px;line-height:1.05;font-weight:700}h1 b{color:var(--leaf)}
+header small{color:var(--mute);font-size:13px}
+.cab{position:relative;width:min(460px,100%);flex:1;min-height:520px;max-height:860px;border-radius:22px 22px 0 0;overflow:hidden;background:linear-gradient(#173b27,#0c2216);box-shadow:inset 0 0 0 2px #2c5a3d;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:12px 14px;display:flex;justify-content:space-between;font-weight:600;pointer-events:none}
+.hud .acc{font-size:26px;font-variant-numeric:tabular-nums}.hud .cmb{text-align:right;font-size:14px;color:var(--mute)}.hud .cmb b{display:block;font-size:26px;color:var(--yuzu)}
+.bar{position:absolute;left:14px;right:14px;top:62px;height:6px;border-radius:3px;background:#ffffff1f;pointer-events:none}.bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--leaf)}
+.ch{position:absolute;bottom:18px;width:92px;height:92px;border-radius:50%;background-size:cover;border:4px solid var(--ink);box-shadow:0 6px 0 #0006;transition:transform .08s;pointer-events:none}
+.ch.l{left:14px;background-image:url(hibi.webp)}.ch.r{right:14px;background-image:url(capy.webp)}.ch.pop{transform:translateY(-8px) scale(1.06)}
+.ch span{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--deep);font-size:12px;font-weight:700;padding:0 8px;border-radius:9px;white-space:nowrap}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#0a1f14e8;z-index:3}
+.ov[hidden]{display:none}
+.card{width:100%;max-width:380px;text-align:center}
+.card h2{margin:0 0 6px;font-size:34px;line-height:1.05}.card p{margin:6px 0;color:var(--mute);font-size:15px}
+.rules{margin:14px 0;padding:0;list-style:none;text-align:left;display:grid;gap:6px;font-size:15px}
+.rules li{background:#ffffff10;border-radius:12px;padding:8px 12px}.rules b{color:var(--leaf)}
+label{display:block;text-align:left;font-size:14px;color:var(--mute);margin-top:10px}
+input[type=text]{width:100%;font:16px Prompt,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid #3d6b4c;background:#0c2216;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--leaf);height:36px}
+button{font:600 17px Prompt,sans-serif;min-height:48px;padding:10px 20px;border-radius:14px;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yuzu);outline-offset:2px}
+.go{width:100%;margin-top:14px;background:var(--leaf);color:var(--deep);font-size:20px;box-shadow:0 5px 0 #4f7d2c}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #4f7d2c}
+.row{display:flex;gap:10px;margin-top:12px}.row button{flex:1}.alt{background:#ffffff18;color:var(--ink)}
+.big{font-size:clamp(52px,16vw,72px);font-weight:700;line-height:1;color:var(--leaf);font-variant-numeric:tabular-nums}
+.rank{display:inline-block;margin:8px 0;font-size:22px;font-weight:700;background:var(--yuzu);color:var(--deep);border-radius:10px;padding:0 12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.stats div{background:#ffffff10;border-radius:10px;padding:6px 2px;font-size:12px;color:var(--mute)}.stats b{display:block;font-size:20px;color:var(--ink)}
+.code{font-weight:700;letter-spacing:1px;color:var(--yuzu)}
+.tip{font-size:13px!important}
+footer{width:min(460px,100%);padding:8px 16px 14px;font-size:13px;color:var(--mute);text-align:center;background:var(--deep)}
+@media(prefers-reduced-motion:reduce){.ch{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Hibi <b>Beat</b> Challenge</h1><small>Funky Hibi Matcha · 30 วิ</small></header>
+<div class="cab" id="cab">
+  <canvas id="cv"></canvas>
+  <div class="hud"><div class="acc" id="acc">100.00%</div><div class="cmb">คอมโบ<b id="cmb">0</b></div></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ch l" id="hibi"><span>Hibi</span></div>
+  <div class="ch r" id="capy"><span>Capy</span></div>
+
+  <div class="ov" id="start">
+    <div class="card">
+      <h2>กดให้ตรงจังหวะ</h2>
+      <p>ใบชาจะร่วงลงแก้ว แตะตอนใบชาถึงวงพอดี</p>
+      <ul class="rules">
+        <li><b>แตะจอ</b> หรือกด <b>Space</b> ทุกครั้งที่ใบชาถึงวง</li>
+        <li>คลาดไม่เกิน 45 มิลลิวินาที = <b>PERFECT</b></li>
+        <li>กดมั่ว ๆ ตอนไม่มีใบชา คะแนนลด</li>
+        <li>ใครได้ % สูงสุดชนะ ถ้าเสมอ ดูค่าคลาดเฉลี่ยที่น้อยกว่า</li>
+      </ul>
+      <label for="nm">ชื่อที่จะโชว์บนผลคะแนน</label>
+      <input type="text" id="nm" maxlength="20" placeholder="เช่น มะลิ ชอบมัทฉะ" autocomplete="nickname">
+      <label for="off">ปรับดีเลย์เสียง (ถ้าใส่หูฟังบลูทูธ): <span id="offv">0</span> ms</label>
+      <input type="range" id="off" min="-200" max="200" step="5" value="0">
+      <button class="go" id="go">เริ่มเลย</button>
+      <p class="tip" id="load">กำลังโหลดเพลง…</p>
+    </div>
+  </div>
+
+  <div class="ov" id="res" hidden>
+    <div class="card">
+      <p id="rname">ผลของคุณ</p>
+      <div class="big" id="racc">0%</div>
+      <div class="rank" id="rrank">A</div>
+      <p>คลาดเฉลี่ย <b id="rms">0</b> ms · คอมโบสูงสุด <b id="rmax">0</b></p>
+      <div class="stats">
+        <div><b id="nP">0</b>Perfect</div><div><b id="nG">0</b>Great</div><div><b id="nO">0</b>Good</div><div><b id="nM">0</b>Miss</div>
+      </div>
+      <p>รหัสผล <span class="code" id="rcode">HB-000000</span></p>
+      <p class="tip" id="rbest"></p>
+      <p class="tip">แคปหน้าจอนี้ แล้วคอมเมนต์ใต้โพสต์ของ Hibi Matcha Cafe</p>
+      <div class="row"><button class="alt" id="copy">คัดลอกผล</button><button class="go" id="again" style="margin-top:0">เล่นอีกครั้ง</button></div>
+    </div>
+  </div>
+</div>
+<footer>เพลง Funky Hibi Matcha · Hibi Matcha Cafe</footer>
+
+<script>
+{
+const NOTES=[0.07,0.557,1.022,1.509,1.997,2.508,2.995,3.483,4.017,4.505,4.992,5.503,5.991,6.478,6.989,7.5,7.988,8.475,8.731,8.986,9.242,9.497,9.741,9.985,10.24,10.495,10.751,11.006,11.494,11.738,11.981,12.237,12.492,12.748,13.003,13.491,13.735,13.978,14.234,14.489,14.745,15.0,15.488,15.999,16.486,16.742,16.997,17.485,17.995,18.239,18.483,18.739,18.994,19.482,19.737,19.992,20.236,20.48,20.735,20.991,21.235,21.478,21.734,21.989,22.233,22.477,22.732,22.988,23.243,23.499,23.754,24.009,24.253,24.497,24.752,25.008,25.496,25.739,25.983,26.239,26.494,26.749,27.005,27.249,27.492,27.748,28.003,28.491,28.746,29.002];
+const W={P:[.045,1],G:[.09,.7],O:[.14,.4]}, FALL=1.6, END=30.2;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),cab=$('cab');
+let ctx=null,buf=null,src=null,t0=0,lat=0,off=0,running=false;
+let st,fx=[];
+function reset(){st={j:NOTES.map(()=>null),sum:0,stray:0,errs:[],combo:0,max:0,n:{P:0,G:0,O:0,M:0},next:0}}
+reset();
+try{const v=localStorage.getItem('hb_off');if(v){$('off').value=v;$('offv').textContent=v}const n=localStorage.getItem('hb_nm');if(n)$('nm').value=n}catch(e){}
+$('off').oninput=e=>{$('offv').textContent=e.target.value};
+fetch('song.mp3').then(r=>r.arrayBuffer()).then(a=>{window._raw=a;$('load').textContent='พร้อมแล้ว ใส่หูฟังจะแม่นที่สุด'}).catch(()=>{$('load').textContent='โหลดเพลงไม่สำเร็จ ลองรีเฟรชหน้า'});
+
+function size(){const r=cab.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(size);ro.observe(cab);
+
+function now(){return ctx.currentTime-t0-lat+off}
+async function start(){
+  try{
+    if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+    await ctx.resume();
+    if(!buf){if(!window._raw){$('load').textContent='รอเพลงโหลดสักครู่…';return}buf=await ctx.decodeAudioData(window._raw.slice(0))}
+  }catch(e){$('load').textContent='เปิดเสียงไม่ได้ ลองแตะอีกครั้ง';return}
+  off=(+$('off').value)/1000;lat=ctx.outputLatency||ctx.baseLatency||0;
+  try{localStorage.setItem('hb_off',$('off').value);localStorage.setItem('hb_nm',$('nm').value)}catch(e){}
+  reset();fx=[];upHud();
+  src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+  t0=ctx.currentTime+1.6;src.start(t0);
+  $('start').hidden=true;$('res').hidden=true;running=true;requestAnimationFrame(loop);
+}
+$('go').onclick=start;$('again').onclick=()=>{$('res').hidden=true;$('start').hidden=false};
+
+function judge(i,d,k){st.j[i]=k;const w=k==='M'?0:W[k][1];st.sum+=w;st.n[k]++;
+  if(k==='M'){st.combo=0}else{st.combo++;st.max=Math.max(st.max,st.combo);st.errs.push(Math.abs(d))}
+  fx.push({k,t:performance.now(),d});upHud()}
+function acc(){const den=NOTES.length+st.stray,done=st.n.P+st.n.G+st.n.O+st.n.M;return done+st.stray?st.sum/Math.max(1,done+st.stray)*100:100}
+function finalAcc(){return st.sum/(NOTES.length+st.stray)*100}
+function upHud(){$('acc').textContent=acc().toFixed(2)+'%';$('cmb').textContent=st.combo}
+
+function tap(e){
+  if(!running)return;if(e.type==='keydown'){if(e.code!=='Space'&&e.code!=='KeyJ'&&e.code!=='KeyF')return;if(e.repeat)return;e.preventDefault()}
+  const t=now();let best=-1,bd=9;
+  for(let i=st.next;i<NOTES.length&&NOTES[i]<t+W.O[0];i++){if(st.j[i])continue;const d=t-NOTES[i];if(Math.abs(d)<=W.O[0]&&Math.abs(d)<Math.abs(bd)){best=i;bd=d}}
+  if(best<0){st.stray++;st.combo=0;fx.push({k:'S',t:performance.now()});upHud();return}
+  const a=Math.abs(bd);judge(best,bd,a<=W.P[0]?'P':a<=W.G[0]?'G':'O');
+  const el=best%2?$('capy'):$('hibi');el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),90);
+}
+cab.addEventListener('pointerdown',e=>{if(e.target.closest('.ov'))return;tap(e)});
+addEventListener('keydown',tap);
+
+const LBL={P:['PERFECT','#9fd36a'],G:['GREAT','#d7f08f'],O:['GOOD','#ffb340'],M:['MISS','#ff6b5e'],S:['พลาด!','#ff6b5e']};
+function leaf(x,y,r,a){cx.save();cx.translate(x,y);cx.globalAlpha=a;
+  cx.fillStyle='#000';cx.globalAlpha=a*.25;cx.beginPath();cx.ellipse(3,5,r,r*.62,-.5,0,7);cx.fill();cx.globalAlpha=a;
+  const g=cx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#c9f08c');g.addColorStop(1,'#4f9a35');cx.fillStyle=g;
+  cx.beginPath();cx.ellipse(0,0,r,r*.62,-.5,0,7);cx.fill();cx.strokeStyle='#e9ffd0';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(-r*.8,r*.45);cx.lineTo(r*.8,-r*.45);cx.stroke();cx.restore()}
+function loop(){
+  if(!running)return;
+  const w=cv.clientWidth,h=cv.clientHeight,t=now(),x=w/2,hy=h-170,top=90;
+  for(let i=st.next;i<NOTES.length;i++){if(st.j[i]){if(i===st.next)st.next++;continue}if(t-NOTES[i]>W.O[0])judge(i,0,'M');else break}
+  cx.clearRect(0,0,w,h);
+  cx.fillStyle='#ffffff0d';cx.fillRect(x-46,0,92,h);
+  for(let b=Math.floor(t*2)/2;b<t+FALL;b+=.5){const y=hy-(b-t)/FALL*(hy-top);if(y>top){cx.fillStyle='#ffffff10';cx.fillRect(x-46,y,92,2)}}
+  const ring=Math.max(0,...fx.filter(f=>f.k!=='S'&&f.k!=='M').map(f=>1-(performance.now()-f.t)/180));
+  cx.fillStyle='#e8dcc0';cx.beginPath();cx.moveTo(x-50,hy+18);cx.lineTo(x+50,hy+18);cx.lineTo(x+38,hy+78);cx.lineTo(x-38,hy+78);cx.closePath();cx.fill();
+  cx.fillStyle='#6fae45';cx.fillRect(x-47,hy+18,94,10);
+  cx.lineWidth=5;cx.strokeStyle=ring>0?'#ffb340':'#f6f1e3';cx.beginPath();cx.arc(x,hy,34+ring*8,0,7);cx.stroke();
+  for(let i=st.next;i<NOTES.length;i++){const dt=NOTES[i]-t;if(dt>FALL)break;if(st.j[i])continue;
+    const y=hy-dt/FALL*(hy-top);leaf(x,y,24,Math.min(1,(y-top+40)/60))}
+  const nowp=performance.now();fx=fx.filter(f=>nowp-f.t<550);
+  const f=fx[fx.length-1];if(f){const a=1-(nowp-f.t)/550,[s,c]=LBL[f.k];cx.globalAlpha=a;cx.fillStyle=c;cx.font='700 34px Prompt,sans-serif';cx.textAlign='center';cx.fillText(s,x,hy-70-(1-a)*20);
+    if(f.k!=='M'&&f.k!=='S'){cx.font='500 14px Prompt,sans-serif';cx.fillStyle='#f6f1e3';cx.fillText((f.d>0?'+':'')+Math.round(f.d*1000)+' ms',x,hy-48)}cx.globalAlpha=1}
+  if(t<0){cx.fillStyle='#f6f1e3';cx.font='700 64px Prompt,sans-serif';cx.textAlign='center';cx.fillText(Math.ceil(-t*2),x,h/2-40)}
+  $('prog').style.width=Math.max(0,Math.min(100,t/END*100))+'%';
+  if(t>END){finish();return}
+  requestAnimationFrame(loop);
+}
+function code(s){let h=5381;for(const ch of s)h=(h*33+ch.charCodeAt(0))>>>0;return 'HB-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)}
+function finish(){
+  running=false;try{src.stop()}catch(e){}
+  const a=finalAcc(),ms=st.errs.length?Math.round(st.errs.reduce((p,c)=>p+c,0)/st.errs.length*1000):0;
+  const rk=a>=98?'S+':a>=95?'S':a>=88?'A':a>=75?'B':'C';
+  const nm=$('nm').value.trim()||'ผู้เล่น',d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  $('rname').textContent=nm;$('racc').textContent=a.toFixed(2)+'%';$('rrank').textContent='แรงก์ '+rk;$('rms').textContent=ms;$('rmax').textContent=st.max;
+  $('nP').textContent=st.n.P;$('nG').textContent=st.n.G;$('nO').textContent=st.n.O;$('nM').textContent=st.n.M+st.stray;
+  const c=code(nm+'|'+a.toFixed(2)+'|'+ms+'|'+day);$('rcode').textContent=c;
+  let best=0;try{best=+(localStorage.getItem('hb_best')||0);if(a>best)localStorage.setItem('hb_best',a.toFixed(2))}catch(e){}
+  $('rbest').textContent=a>best?'สถิติใหม่ของคุณ!':'สถิติดีที่สุดของคุณ '+best.toFixed(2)+'%';
+  window._txt=`Hibi Beat Challenge · ${nm}: ${a.toFixed(2)}% · แรงก์ ${rk} · คลาดเฉลี่ย ${ms} ms · ${c}`;
+  $('res').hidden=false;
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(window._txt||'');$('copy').textContent='คัดลอกแล้ว'}catch(e){$('copy').textContent='คัดลอกไม่ได้ ใช้แคปจอแทน'}setTimeout(()=>$('copy').textContent='คัดลอกผล',1600)};
+}
+</script>
+</body>
+</html>
