@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hibi Xmas Beat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: festive arcade, short Thai lines, tap four buttons to play a carol
+   IDEA: a snowy matcha-bar music box; every correct tap rings the next note of the song
+   PICTURE: four falling lanes onto four big bell buttons, Hibi and Capy in Santa hats beside
+   COLOUR and TYPE: pine green night ground, snow white ink, berry red + matcha + yuzu + cream lanes; Prompt
+   LAYOUT: one centred cabinet, start overlay with song list, result overlay, phone first */
+:root{color-scheme:dark;--bg:#0d2418;--deep:#08170f;--ink:#fbf8f0;--mute:#bfd0c2;--l0:#e2453c;--l1:#8fcc5a;--l2:#ffb340;--l3:#f3ead3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 70% at 50% 0,#1f4a32 0,var(--bg) 55%,var(--deep) 100%);color:var(--ink);font:16px/1.5 Prompt,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;overflow-x:clip}
+header{width:min(480px,100%);padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:24px;line-height:1.05;font-weight:700}h1 b{color:var(--l0)}
+header small{color:var(--mute);font-size:13px;text-align:right}
+.cab{position:relative;width:min(480px,100%);flex:1;min-height:560px;max-height:900px;border-radius:22px 22px 0 0;overflow:hidden;background:linear-gradient(#163a26,#0a1d12);box-shadow:inset 0 0 0 2px #2f5c40;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;font-weight:600;pointer-events:none}
+.hud .acc{font-size:24px;font-variant-numeric:tabular-nums}.hud .acc small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.hud .cmb{text-align:right;font-size:13px;color:var(--mute)}.hud .cmb b{display:block;font-size:24px;color:var(--l2)}
+.who{position:absolute;top:74px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none}
+.ch{position:relative;width:52px;height:52px;border-radius:50%;background-size:cover;border:3px solid var(--ink);transition:transform .08s}
+.ch::before{content:"";position:absolute;left:6px;top:-18px;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:24px solid var(--l0);transform:rotate(-14deg)}
+.ch::after{content:"";position:absolute;left:2px;top:1px;width:44px;height:9px;border-radius:6px;background:#fff;transform:rotate(-14deg)}
+.ch.l{background-image:url(hibi.webp)}.ch.r{background-image:url(capy.webp)}.ch.pop{transform:translateY(-6px) scale(1.07)}
+.pads{position:absolute;left:0;right:0;bottom:0;height:118px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 10px 14px;background:linear-gradient(#0000,#08170fcc 30%)}
+.pad{border:0;border-radius:20px;font:700 15px Prompt,sans-serif;color:#1b1b1b;box-shadow:0 7px 0 #0008,inset 0 -6px 0 #0003;min-height:80px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .05s}
+.pad i{display:block;width:26px;height:26px;border-radius:50%;background:#fff8;box-shadow:inset 0 -4px 0 #0002}
+.pad small{font-size:11px;opacity:.7}
+.pad.on{transform:translateY(5px);box-shadow:0 2px 0 #0008,inset 0 -3px 0 #0003;filter:brightness(1.15)}
+.p0{background:var(--l0);color:#fff}.p1{background:var(--l1)}.p2{background:var(--l2)}.p3{background:var(--l3)}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#08170fec;z-index:3;overflow:auto}
+.ov[hidden]{display:none}
+.card{width:100%;max-width:390px;text-align:center;margin:auto}
+.card h2{margin:0 0 4px;font-size:32px;line-height:1.05}.card p{margin:6px 0;color:var(--mute);font-size:15px}
+.songs{display:grid;gap:8px;margin:12px 0}
+.song{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#ffffff10;color:var(--ink);border:2px solid transparent;border-radius:14px;padding:10px 14px;font:500 16px Prompt,sans-serif;min-height:56px;cursor:pointer}
+.song[aria-pressed=true]{border-color:var(--l1);background:#8fcc5a22}
+.song span small{display:block;font-size:12px;color:var(--mute)}.song em{font-style:normal;font-size:12px;background:#ffffff18;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.rules{margin:10px 0;padding:0;list-style:none;text-align:left;display:grid;gap:5px;font-size:14px}.rules li{background:#ffffff0d;border-radius:10px;padding:6px 10px}.rules b{color:var(--l1)}
+label{display:block;text-align:left;font-size:13px;color:var(--mute);margin-top:8px}
+input[type=text]{width:100%;font:16px Prompt,sans-serif;padding:11px 14px;border-radius:12px;border:2px solid #3d6b4c;background:#0b2016;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--l1);height:34px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--l2);outline-offset:2px}
+.go{width:100%;margin-top:12px;min-height:52px;border:0;border-radius:14px;background:var(--l0);color:#fff;font:700 20px Prompt,sans-serif;box-shadow:0 5px 0 #8e2620;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #8e2620}
+.row{display:flex;gap:10px;margin-top:10px}.row button{flex:1;margin-top:0}
+.alt{min-height:52px;border:0;border-radius:14px;background:#ffffff18;color:var(--ink);font:600 16px Prompt,sans-serif;cursor:pointer}
+.big{font-size:clamp(50px,15vw,70px);font-weight:700;line-height:1;color:var(--l1);font-variant-numeric:tabular-nums}
+.rank{display:inline-block;margin:8px 0;font-size:20px;font-weight:700;background:var(--l2);color:#1b1b1b;border-radius:10px;padding:0 12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.stats div{background:#ffffff10;border-radius:10px;padding:6px 2px;font-size:12px;color:var(--mute)}.stats b{display:block;font-size:20px;color:var(--ink)}
+.code{font-weight:700;letter-spacing:1px;color:var(--l2)}
+.tip{font-size:13px!important}
+footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mute);text-align:center;background:var(--deep)}
+@media(prefers-reduced-motion:reduce){.ch,.pad{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Hibi <b>Xmas</b> Beat</h1><small id="songname">เลือกเพลงคริสต์มาส</small></header>
+<div class="cab" id="cab">
+  <canvas id="cv"></canvas>
+  <div class="hud"><div class="acc"><span id="acc">100.00%</span></div><div class="cmb">คอมโบ<b id="cmb">0</b></div></div>
+  <div class="who"><div class="ch l" id="hibi"></div><div class="ch r" id="capy"></div></div>
+  <div class="pads" id="pads">
+    <button class="pad p0" data-l="0" aria-label="ปุ่ม 1"><i></i><small>D</small></button>
+    <button class="pad p1" data-l="1" aria-label="ปุ่ม 2"><i></i><small>F</small></button>
+    <button class="pad p2" data-l="2" aria-label="ปุ่ม 3"><i></i><small>J</small></button>
+    <button class="pad p3" data-l="3" aria-label="ปุ่ม 4"><i></i><small>K</small></button>
+  </div>
+
+  <div class="ov" id="start">
+    <div class="card">
+      <h2>เล่นเพลงคริสต์มาส<br>ด้วย 4 ปุ่ม</h2>
+      <p>กดปุ่มตอนโน้ตตกถึงปุ่ม ทุกครั้งที่กดโดน จะเป็นเสียงเพลง</p>
+      <div class="songs" id="songs"></div>
+      <ul class="rules">
+        <li>กดตรงเป๊ะ (คลาดไม่เกิน 45 ms) = <b>PERFECT</b></li>
+        <li>กดผิดปุ่ม หรือกดตอนไม่มีโน้ต = <b>พลาด</b> คะแนนลด</li>
+        <li>% สูงสุดชนะ ถ้าเสมอ ดูค่าคลาดเฉลี่ยที่น้อยกว่า</li>
+      </ul>
+      <label for="nm">ชื่อที่จะโชว์บนผลคะแนน</label>
+      <input type="text" id="nm" maxlength="20" placeholder="เช่น มะลิ ชอบมัทฉะ" autocomplete="nickname">
+      <label for="off">ปรับดีเลย์เสียง (หูฟังบลูทูธ): <span id="offv">0</span> ms</label>
+      <input type="range" id="off" min="-200" max="200" step="5" value="0">
+      <button class="go" id="go">เริ่มเลย</button>
+    </div>
+  </div>
+
+  <div class="ov" id="res" hidden>
+    <div class="card">
+      <p id="rname">ผลของคุณ</p>
+      <div class="big" id="racc">0%</div>
+      <div class="rank" id="rrank">A</div>
+      <p>คลาดเฉลี่ย <b id="rms">0</b> ms · คอมโบสูงสุด <b id="rmax">0</b></p>
+      <div class="stats"><div><b id="nP">0</b>Perfect</div><div><b id="nG">0</b>Great</div><div><b id="nO">0</b>Good</div><div><b id="nM">0</b>พลาด</div></div>
+      <p>รหัสผล <span class="code" id="rcode">XB-000000</span></p>
+      <p class="tip" id="rbest"></p>
+      <p class="tip">แคปหน้าจอนี้ แล้วคอมเมนต์ใต้โพสต์ของ Hibi Matcha Cafe</p>
+      <div class="row"><button class="alt" id="copy">คัดลอกผล</button><button class="go" id="again">เล่นอีกครั้ง</button></div>
+    </div>
+  </div>
+</div>
+<footer>เพลงคริสต์มาสพื้นบ้าน (สาธารณสมบัติ) · Hibi Matcha Cafe</footer>
+
+<script>
+{
+const NAMES=['C3','D3','E3','F3','G3','A3','B3','C4','D4','E4','F4','G4','A4'];
+const HZ=n=>440*Math.pow(2,({C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[n[0]]+12*(+n[1]-4))/12);
+const seq=s=>s.trim().split(/\s+/).map(t=>{const[n,b]=t.split(':');return[n,+b]});
+// Traditional public-domain melodies (arranged). [note, beats]; bass = one root per bar
+const SONGS=[
+ {id:'jingle',t:'Jingle Bells',th:'จิงเกิลเบลล์',lv:'ง่าย',bpm:112,bar:4,bass:'C C C G C C G C C C C G C C G C',n:seq(`
+  E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
+  F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2
+  E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
+  F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4`)},
+ {id:'wish',t:'We Wish You a Merry Christmas',th:'วีวิชยู',lv:'กลาง',bpm:132,bar:3,pick:1,bass:'G C A D G E C F G C',n:seq(`
+  G3:1 C4:1 C4:0.5 D4:0.5 C4:0.5 B3:0.5 A3:1 A3:1 A3:1
+  D4:1 D4:0.5 E4:0.5 D4:0.5 C4:0.5 B3:1 G3:1 G3:1
+  E4:1 E4:0.5 F4:0.5 E4:0.5 D4:0.5 C4:1 A3:1 G3:0.5 G3:0.5
+  A3:1 D4:1 B3:1 C4:3`)},
+ {id:'deck',t:'Deck the Halls',th:'เด็คเดอะฮอลส์',lv:'ยาก',bpm:126,bar:4,bass:'C C G C C C G C C C G C C C G C',n:seq(`
+  G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1
+  D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
+  G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1
+  D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2`)},
+];
+const W={P:[.045,1],G:[.09,.7],O:[.14,.4]},FALL=1.5,LEAD=2;
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),cab=$('cab');
+const COL=['#e2453c','#8fcc5a','#ffb340','#f3ead3'];
+let song=SONGS[0],ctx,out,noise,t0=0,lat=0,off=0,running=false,notes=[],st,fx=[],flash=[0,0,0,0],endT=0;
+
+// build lanes by melodic contour (like piano-tile games): up = move right, down = move left,
+// repeated pitch alternates between two neighbour lanes so no lane gets a long wall
+function build(s){const spb=60/s.bpm;let b=s.pick?-s.pick:0,l=1,base=1,prev=null,rep=0;const arr=[];
+  for(const[n,d]of s.n){const f=HZ(n);
+    if(prev!==null){const st=Math.round(12*Math.log2(f/prev));
+      if(st!==0){rep=0;l=st>0?Math.min(3,base+(st>4?2:1)):Math.max(0,base-(st<-4?2:1));base=l}
+      else{rep++;l=rep%2?(base>=2?base-1:base+1):base}}
+    arr.push({t:LEAD+b*spb,n,f,l,j:null});prev=f;b+=d}
+  return {arr,spb,len:LEAD+b*spb+1.2}}
+
+function audio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=.8;
+  const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination);
+  noise=ctx.createBuffer(1,ctx.sampleRate*.4,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+function bell(f,at,vol=.34){const g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.005);g.gain.exponentialRampToValueAtTime(.001,at+1.1);
+  [[1,1,'sine'],[2,.35,'sine'],[3.01,.12,'triangle'],[4.2,.05,'sine']].forEach(([m,v,ty])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=v;o.connect(og);og.connect(g);o.start(at);o.stop(at+1.2)})}
+function jingle(at,vol=.07){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=7000;
+  g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+.18);s.connect(f);f.connect(g);g.connect(out);s.start(at);s.stop(at+.2)}
+function bass(f,at,len){const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.16,at+.02);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g);g.connect(out);o.start(at);o.stop(at+len+.05)}
+function thud(at){const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.setValueAtTime(140,at);o.frequency.exponentialRampToValueAtTime(60,at+.12);g.gain.setValueAtTime(.08,at);g.gain.exponentialRampToValueAtTime(.001,at+.14);o.connect(g);g.connect(out);o.start(at);o.stop(at+.15)}
+function backing(b){const spb=b.spb,start=t0+LEAD,roots=song.bass.split(' ');
+  const total=Math.ceil((b.len-LEAD)/spb);
+  for(let i=-4;i<total;i++){const at=start+i*spb;if(at<t0)continue;jingle(at,i<0?.12:(i%2?.05:.08));
+    if(i<0){bell(HZ('G4'),at,.05)}else if(i%song.bar===0){const r=roots[(i/song.bar)%roots.length];bass(HZ(r+'3')/2,at,spb*song.bar*.9)}}}
+
+function size(){const r=cab.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(size);ro.observe(cab);
+
+let best={};try{best=JSON.parse(localStorage.getItem('xb_best')||'{}');const v=localStorage.getItem('xb_off');if(v){$('off').value=v;$('offv').textContent=v}const n=localStorage.getItem('xb_nm');if(n)$('nm').value=n}catch(e){}
+function list(){$('songs').innerHTML=SONGS.map(s=>`<button class="song" data-id="${s.id}" aria-pressed="${s===song}"><span>${s.t}<small>${s.th}${best[s.id]?' · ดีที่สุด '+best[s.id]+'%':''}</small></span><em>${s.lv}</em></button>`).join('');
+  $('songname').textContent=song.t}
+$('songs').onclick=e=>{const b=e.target.closest('.song');if(!b)return;song=SONGS.find(s=>s.id===b.dataset.id);list()};list();
+$('off').oninput=e=>$('offv').textContent=e.target.value;
+
+function now(){return ctx.currentTime-t0-lat+off}
+async function start(){try{audio();await ctx.resume()}catch(e){return}
+  off=(+$('off').value)/1000;lat=ctx.outputLatency||ctx.baseLatency||0;
+  try{localStorage.setItem('xb_off',$('off').value);localStorage.setItem('xb_nm',$('nm').value)}catch(e){}
+  const b=build(song);notes=b.arr;endT=b.len;st={sum:0,stray:0,errs:[],combo:0,max:0,n:{P:0,G:0,O:0,M:0},next:0};fx=[];hud();
+  t0=ctx.currentTime+.3;backing(b);$('start').hidden=true;$('res').hidden=true;running=true;requestAnimationFrame(loop)}
+$('go').onclick=start;$('again').onclick=()=>{list();$('res').hidden=true;$('start').hidden=false};
+
+function hud(){const done=st.n.P+st.n.G+st.n.O+st.n.M+st.stray;$('acc').textContent=(done?st.sum/done*100:100).toFixed(2)+'%';$('cmb').textContent=st.combo}
+function judge(o,d,k){o.j=k;st.n[k]++;if(k==='M'){st.combo=0}else{st.sum+=W[k][1];st.combo++;st.max=Math.max(st.max,st.combo);st.errs.push(Math.abs(d))}fx.push({k,l:o.l,t:performance.now(),d});hud()}
+function press(l){flash[l]=performance.now();const p=$('pads').children[l];p.classList.add('on');setTimeout(()=>p.classList.remove('on'),90);
+  if(!running)return;const t=now();let hit=null,bd=9;
+  for(let i=st.next;i<notes.length&&notes[i].t<t+W.O[0];i++){const o=notes[i];if(o.j||o.l!==l)continue;const d=t-o.t;if(Math.abs(d)<=W.O[0]&&Math.abs(d)<Math.abs(bd)){hit=o;bd=d}}
+  if(!hit){st.stray++;st.combo=0;thud(ctx.currentTime);fx.push({k:'S',l,t:performance.now()});hud();return}
+  bell(hit.f,ctx.currentTime);const a=Math.abs(bd);judge(hit,bd,a<=W.P[0]?'P':a<=W.G[0]?'G':'O');
+  const el=l<2?$('hibi'):$('capy');el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),90)}
+$('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();press(+b.dataset.l)});
+const KEYS={KeyD:0,KeyF:1,KeyJ:2,KeyK:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};
+addEventListener('keydown',e=>{if(e.code in KEYS&&!e.repeat&&!e.target.closest('input')){e.preventDefault();press(KEYS[e.code])}});
+
+const LBL={P:['PERFECT','#8fcc5a'],G:['GREAT','#d9f29a'],O:['GOOD','#ffb340'],M:['MISS','#ff6b5e'],S:['พลาด!','#ff6b5e']};
+const flakes=Array.from({length:40},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.2,s:.02+Math.random()*.04}));
+function gift(x,y,w,c,a){const h=w*.62;cx.globalAlpha=a;cx.fillStyle='#0005';cx.fillRect(x-w/2+3,y-h/2+5,w,h);cx.fillStyle=c;cx.beginPath();cx.roundRect(x-w/2,y-h/2,w,h,10);cx.fill();
+  cx.fillStyle='#fff';cx.globalAlpha=a*.55;cx.fillRect(x-w/2+6,y-h/2+4,w-12,5);cx.globalAlpha=a;cx.fillStyle='#ffffffcc';cx.fillRect(x-4,y-h/2,8,h);cx.globalAlpha=1}
+function loop(){if(!running)return;
+  const w=cv.clientWidth,h=cv.clientHeight,t=now(),lw=(w-20)/4,hy=h-136,top=130,pn=performance.now();
+  for(let i=st.next;i<notes.length;i++){const o=notes[i];if(o.j){if(i===st.next)st.next++;continue}if(t-o.t>W.O[0])judge(o,0,'M');else break}
+  cx.clearRect(0,0,w,h);
+  cx.fillStyle='#fff';for(const f of flakes){f.y+=f.s/60;if(f.y>1)f.y=0;cx.globalAlpha=.5;cx.beginPath();cx.arc(f.x*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
+  for(let l=0;l<4;l++){const x=10+l*lw;cx.fillStyle=l%2?'#ffffff08':'#ffffff0f';cx.fillRect(x+2,top-40,lw-4,hy-top+40);
+    const fl=Math.max(0,1-(pn-flash[l])/160);if(fl){cx.globalAlpha=fl*.35;cx.fillStyle=COL[l];cx.fillRect(x+2,top-40,lw-4,hy-top+40);cx.globalAlpha=1}
+    cx.strokeStyle=COL[l];cx.lineWidth=3;cx.globalAlpha=.8;cx.beginPath();cx.roundRect(x+6,hy-20,lw-12,40,12);cx.stroke();cx.globalAlpha=1}
+  for(let i=st.next;i<notes.length;i++){const o=notes[i],dt=o.t-t;if(dt>FALL)break;if(o.j)continue;const y=hy-dt/FALL*(hy-top);
+    gift(10+o.l*lw+lw/2,y,lw-18,COL[o.l],Math.min(1,(y-top+60)/60))}
+  fx=fx.filter(f=>pn-f.t<500);const f=fx[fx.length-1];
+  if(f){const a=1-(pn-f.t)/500,[s,c]=LBL[f.k];cx.globalAlpha=a;cx.fillStyle=c;cx.font='700 32px Prompt,sans-serif';cx.textAlign='center';cx.fillText(s,w/2,h*.42-(1-a)*16);
+    if(f.d!==undefined&&f.k!=='M'){cx.font='500 14px Prompt,sans-serif';cx.fillStyle='#fbf8f0';cx.fillText((f.d>0?'+':'')+Math.round(f.d*1000)+' ms',w/2,h*.42+22)}cx.globalAlpha=1}
+  if(t<LEAD-.2){cx.fillStyle='#fbf8f0';cx.font='700 56px Prompt,sans-serif';cx.textAlign='center';cx.fillText(Math.max(1,Math.ceil((LEAD-.2-t)/.6)),w/2,h*.36)}
+  cx.fillStyle='#ffffff22';cx.fillRect(14,48,w-28,4);cx.fillStyle='#8fcc5a';cx.fillRect(14,48,(w-28)*Math.max(0,Math.min(1,t/endT)),4);
+  if(t>endT){finish();return}requestAnimationFrame(loop)}
+
+function code(s){let h=5381;for(const ch of s)h=(h*33+ch.charCodeAt(0))>>>0;return 'XB-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)}
+function finish(){running=false;
+  const a=st.sum/(notes.length+st.stray)*100,ms=st.errs.length?Math.round(st.errs.reduce((p,c)=>p+c,0)/st.errs.length*1000):0;
+  const rk=a>=98?'S+':a>=95?'S':a>=88?'A':a>=75?'B':'C',nm=$('nm').value.trim()||'ผู้เล่น',d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  $('rname').textContent=nm+' · '+song.t;$('racc').textContent=a.toFixed(2)+'%';$('rrank').textContent='แรงก์ '+rk;$('rms').textContent=ms;$('rmax').textContent=st.max;
+  $('nP').textContent=st.n.P;$('nG').textContent=st.n.G;$('nO').textContent=st.n.O;$('nM').textContent=st.n.M+st.stray;
+  const c=code(nm+'|'+song.id+'|'+a.toFixed(2)+'|'+ms+'|'+day);$('rcode').textContent=c;
+  const pb=+(best[song.id]||0);if(a>pb){best[song.id]=a.toFixed(2);try{localStorage.setItem('xb_best',JSON.stringify(best))}catch(e){}}
+  $('rbest').textContent=a>pb?'สถิติใหม่ของคุณ!':'สถิติดีที่สุดของคุณ '+pb.toFixed(2)+'%';
+  window._txt=`Hibi Xmas Beat · ${song.t} · ${nm}: ${a.toFixed(2)}% · แรงก์ ${rk} · คลาดเฉลี่ย ${ms} ms · ${c}`;$('res').hidden=false}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(window._txt||'');$('copy').textContent='คัดลอกแล้ว'}catch(e){$('copy').textContent='ใช้แคปจอแทน'}setTimeout(()=>$('copy').textContent='คัดลอกผล',1600)};
+}
+</script>
+</body>
+</html>
