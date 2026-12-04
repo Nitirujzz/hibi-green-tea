@@ -11,7 +11,9 @@
 - `xb_members` ชื่อเล่น + PIN เข้ารหัส bcrypt (ผิด 5 ครั้งล็อก 15 นาที) หรือ `line_user_id`
 - `xb_sessions` token อายุ 60 วัน
 - `xb_scores` เพลง, โหมด, accuracy, avg_ms, max_combo, day (เวลาไทย)
-- `xb_rewards` รหัส HB7-XXXXX เมื่อเล่นครบ 7 วัน (ไม่ต้องติดกัน) ระหว่าง 1–31 ธ.ค. 2026
+- `xb_coupons` คูปองสะสมวันเล่น (1–31 ธ.ค.): เล่นวันไหน `HBD-` 5% ใช้ได้วันนั้น+วันถัดไป · ครบ 3 วัน `HB3-` อัปเกรดนมโอ๊ตฟรี · 5 วัน `HB5-` 10% · 7 วัน `HB7-` 20% (วันไม่ต้องติดกัน)
+- แต้มสะสมทั้งเดือน (`xb_month()`): อันดับรายวันโหมดยาก ที่ 1 = 10 · ที่ 2 = 7 · ที่ 3 = 5 · ที่ 4–10 = 2 · เสมอดูจำนวนครั้งที่ได้ที่ 1 → ที่ 2 → จำนวนวัน → สมัครก่อน
+  - รางวัล: ที่ 1 ชาวัน + ชาเซ็น + เครื่องดื่มฟรี 5 แก้ว · ที่ 2 ชาเซ็น + ฟรี 3 แก้ว · ที่ 3 ฟรี 3 แก้ว · ที่ 4–10 ฟรี 1 แก้ว (ผู้ได้รางวัลต้องมาเล่นยืนยันที่ร้าน)
 - `xb_wins` ผู้ชนะรายวัน = อันดับ 1 โหมดยากของเพลงวันนั้น · ชนะครั้งที่ 1 = 5%, ครั้งที่ 2 = 10%, ครั้งที่ 3 ขึ้นไป = 15% · รหัส HBW-XXXXX ใช้ได้ครั้งเดียว
   - ตัดสินอัตโนมัติหลังเที่ยงคืน (คำนวณตอนมีคนเปิดเกม/ดูอันดับครั้งแรกของวันใหม่ — ไม่ต้องตั้ง cron)
 
@@ -40,9 +42,11 @@ select w.code, m.nickname, w.day, w.pct, w.redeemed_at from xb_wins w join xb_me
 update xb_wins set redeemed_at=now() where code='HBW-XXXXX' and redeemed_at is null;
 -- รายชื่อผู้ชนะทุกวัน
 select xb_settle(); select w.day, w.song, m.nickname, w.accuracy, w.avg_ms, w.pct, w.code, w.redeemed_at from xb_wins w join xb_members m on m.id=w.member_id order by w.day;
--- เช็ก/ใช้รางวัลครบ 7 วัน (HB7-)
-select m.nickname, r.code, r.earned_at, r.redeemed_at from xb_rewards r join xb_members m on m.id=r.member_id where r.code='HB7-XXXXX';
-update xb_rewards set redeemed_at=now() where code='HB7-XXXXX' and redeemed_at is null;
+-- เช็กคูปองสะสมวัน (HBD- / HB3- / HB5- / HB7-) — HBD ต้องไม่เกิน valid_to
+select c.code, m.nickname, c.kind, c.pct, c.perk, c.valid_to, c.redeemed_at from xb_coupons c join xb_members m on m.id=c.member_id where c.code='HBD-XXXXX';
+update xb_coupons set redeemed_at=now() where code='HBD-XXXXX' and redeemed_at is null and (valid_to is null or valid_to >= xb_today());
+-- อันดับแต้มสะสมทั้งเดือน (ผู้ชนะชาวัน)
+select xb_month();
 -- อันดับวันใดวันหนึ่ง
 select xb_leaderboard('2026-12-04');
 ```
