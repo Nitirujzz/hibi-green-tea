@@ -10,7 +10,7 @@
 
 ## ฟังก์ชันที่เว็บเรียก (anon)
 `xb_register(nick,pin)` · `xb_login(nick,pin)` · `xb_me(token)` · `xb_submit(token,song,acc,ms,combo)` · `xb_leaderboard(song,today)`
-- ตรวจคะแนน: 0–100%, avg_ms ≤140, combo ≤ จำนวนโน้ตของเพลง · ส่งห่างกัน ≥15 วิ · ไม่เกิน 40 ครั้ง/วัน
+- ตรวจคะแนน: เพลงเดียว `jinglehard` (204 โน้ต), 0–100%, avg_ms ≤120, combo ≤204 · ส่งห่างกัน ≥60 วิ · ไม่เกิน 40 ครั้ง/วัน
 - อันดับ: ดีที่สุดของแต่ละคน เรียง % → ms น้อย → ส่งก่อน · top 20 · ทั้งเดือน / วันนี้
 
 ## งานพนักงาน (รันใน Supabase SQL editor)
@@ -19,8 +19,8 @@
 select m.nickname, r.code, r.earned_at, r.redeemed_at from xb_rewards r join xb_members m on m.id=r.member_id where r.code='HB7-XXXXX';
 -- มอบรางวัลแล้ว
 update xb_rewards set redeemed_at=now() where code='HB7-XXXXX' and redeemed_at is null;
--- ผู้ชนะ (เช่น Deck the Halls)
-select * from json_array_elements(xb_leaderboard('deck'));
+-- ผู้ชนะ (Jingle Bells โหมดยาก)
+select * from json_array_elements(xb_leaderboard('jinglehard'));
 ```
 
 ## ข้อจำกัด

@@ -91,12 +91,12 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 
   <div class="ov" id="start">
     <div class="card">
-      <h2>เล่นเพลงคริสต์มาส<br>ด้วย 4 ปุ่ม</h2>
+      <h2>Jingle Bells<br>โหมดยาก 4 ปุ่ม</h2>
       <p>กดปุ่มตอนโน้ตตกถึงปุ่ม ทุกครั้งที่กดโดน จะเป็นเสียงเพลง</p>
       <div class="mem" id="mem"></div>
       <div class="songs" id="songs"></div>
       <ul class="rules">
-        <li>กดตรงเป๊ะ (คลาดไม่เกิน 45 ms) = <b>PERFECT</b></li>
+        <li>กดตรงเป๊ะ (คลาดไม่เกิน 40 ms) = <b>PERFECT</b> · ท่อนสุดท้ายมี <b>กด 2 ปุ่มพร้อมกัน</b></li>
         <li>กดผิดปุ่ม หรือกดตอนไม่มีโน้ต = <b>พลาด</b> คะแนนลด</li>
         <li>% สูงสุดชนะ ถ้าเสมอ ดูค่าคลาดเฉลี่ยที่น้อยกว่า</li>
       </ul>
@@ -157,36 +157,51 @@ const NAMES=['C3','D3','E3','F3','G3','A3','B3','C4','D4','E4','F4','G4','A4'];
 const HZ=n=>440*Math.pow(2,({C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[n[0]]+12*(+n[1]-4))/12);
 const seq=s=>s.trim().split(/\s+/).map(t=>{const[n,b]=t.split(':');return[n,+b]});
 // Traditional public-domain melodies (arranged). [note, beats]; bass = one root per bar
-const SONGS=[
- {id:'jingle',t:'Jingle Bells',th:'จิงเกิลเบลล์',lv:'ง่าย',bpm:132,bar:4,bass:'C C C C F C D G C C C C F C G C',n:seq(`
-  E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
+// Jingle Bells (James Lord Pierpont, 1857 — public domain), arranged as one hard chart:
+// verse -> chorus -> FINAL CHORUS (16th runs + two-button chords). [note, beats], chord per 4/4 bar.
+const VERSE=`G3:1 E4:1 D4:1 C4:1 G3:3 G3:0.5 G3:0.5 G3:1 E4:1 D4:1 C4:1 A3:4
+  A3:1 F4:1 E4:1 D4:1 B3:4 G4:1 G4:1 F4:1 D4:1 E4:4
+  G3:1 E4:1 D4:1 C4:1 G3:4 G3:1 E4:1 D4:1 C4:1 A3:3 A3:1
+  A3:1 F4:1 E4:1 D4:1 G4:1 G4:1 G4:1 G4:1 A4:1 G4:1 F4:1 D4:1 C4:2 G4:2`;
+const CHORUS=`E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
   F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2
   E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4
-  F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4`)},
- {id:'wish',t:'We Wish You a Merry Christmas',th:'วีวิชยู',lv:'กลาง',bpm:150,bar:3,pick:1,bass:'C F D G E Am G C',n:seq(`
-  G3:1 C4:1 C4:0.5 D4:0.5 C4:0.5 B3:0.5 A3:1 A3:1 A3:1
-  D4:1 D4:0.5 E4:0.5 D4:0.5 C4:0.5 B3:1 G3:1 G3:1
-  E4:1 E4:0.5 F4:0.5 E4:0.5 D4:0.5 C4:1 A3:1 G3:0.5 G3:0.5
-  A3:1 D4:1 B3:1 C4:3`)},
- {id:'deck',t:'Deck the Halls',th:'เด็คเดอะฮอลส์',lv:'ยาก',bpm:138,bar:4,bass:'C C G C C C G C',n:seq(`
-  G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1
-  D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2
-  G4:1.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1
-  D4:0.5 E4:0.5 F4:0.5 D4:0.5 E4:1.5 D4:0.5 C4:1 B3:1 C4:2`)},
-];
-const W={P:[.045,1],G:[.09,.7],O:[.14,.4]},FALL=1.5,LEAD=2;
+  F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4`;
+const SONGS=[{id:'jinglehard',t:'Jingle Bells',th:'จิงเกิลเบลล์ · โหมดยาก',lv:'ยาก',bpm:152,bar:4,parts:[
+  {label:'VERSE',hard:false,prog:'C C C F Dm G G C C C C F Dm G G C',n:seq(VERSE)},
+  {label:'CHORUS',hard:false,prog:'C C C C F C D G C C C C F C G C',n:seq(CHORUS)},
+  {label:'FINAL CHORUS · ยากสุด',hard:true,prog:'C C C C F C D G C C C C F C G C',n:seq(CHORUS)}]}];
+SONGS[0].bass=SONGS[0].parts.map(p=>p.prog).join(' ');
+const W={P:[.04,1],G:[.08,.7],O:[.12,.4]},FALL=1.2,LEAD=2.4;
 const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),cab=$('cab');
 const COL=['#e2453c','#8fcc5a','#ffb340','#f3ead3'];
 let song=SONGS[0],ctx,out,noise,t0=0,lat=0,off=0,running=false,notes=[],st,fx=[],flash=[0,0,0,0],endT=0;
 
 // build lanes by melodic contour (like piano-tile games): up = move right, down = move left,
-// repeated pitch alternates between two neighbour lanes so no lane gets a long wall
-function build(s){const spb=60/s.bpm;let b=s.pick?-s.pick:0,l=1,base=1,prev=null,rep=0;const arr=[];
-  for(const[n,d]of s.n){const f=HZ(n);
-    if(prev!==null){const st=Math.round(12*Math.log2(f/prev));
-      if(st!==0){rep=0;l=st>0?Math.min(3,base+(st>4?2:1)):Math.max(0,base-(st<-4?2:1));base=l}
-      else{rep++;l=rep%2?(base>=2?base-1:base+1):base}}
-    arr.push({t:LEAD+b*spb,n,f,l,j:null});prev=f;b+=d}
+// repeated pitch alternates between two neighbour lanes. Hard parts: long notes become 8th/16th runs
+// on chord tones, and bar downbeats get a second note (two buttons at once) for a chord.
+let SECTIONS=[];
+function chordTones(name){const fs=chord(name);return [...fs.map(f=>f/2),...fs,...fs.map(f=>f*2)].sort((a,b)=>a-b)}
+function above(f,ts){return ts.find(x=>x>f*1.02)||f*2}
+function below(f,ts){return [...ts].reverse().find(x=>x<f*.85)||f/2}
+function build(s){const spb=60/s.bpm;let b=0,l=1,base=1,prev=null,rep=0;const arr=[];SECTIONS=[];
+  for(const part of s.parts){const prog=part.prog.split(' '),p0=b;SECTIONS.push({t:LEAD+b*spb,label:part.label});
+    let ev=[];for(const[n,d]of part.n)ev.push([HZ(n),d]);
+    if(part.hard){const out=[];let pb=0;
+      for(const[f,d]of ev){const ts=chordTones(prog[Math.floor(pb/4)%prog.length]);
+        if(d>=4){const u1=above(f,ts),u2=above(u1,ts),u3=above(u2,ts);out.push([f,.5],[f,.5],[f,.25],[u1,.25],[u2,.25],[u3,.25],[u2,1],[f,1])}
+        else if(d>=2){out.push([f,.5],[f,.5],[above(f,ts),.5],[f,.5])}
+        else out.push([f,d]);pb+=d}
+      ev=out}
+    for(const[f,d]of ev){
+      if(prev!==null){const st=Math.round(12*Math.log2(f/prev));
+        if(st!==0){rep=0;l=st>0?Math.min(3,base+(st>4?2:1)):Math.max(0,base-(st<-4?2:1));base=l}
+        else{rep++;l=rep%2?(base>=2?base-1:base+1):base}}
+      const t=LEAD+b*spb,o={t,f,l,j:null};arr.push(o);
+      const pb=b-p0;
+      if(part.hard&&Math.abs(pb%4)<1e-6){const ts=chordTones(prog[Math.floor(pb/4)%prog.length]);arr.push({t,f:below(f,ts),l:l<=1?l+2:l-2,j:null})}
+      prev=f;b+=d}}
+  arr.sort((x,y)=>x.t-y.t||x.l-y.l);
   return {arr,spb,len:LEAD+b*spb+1.2}}
 
 function audio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=.8;
@@ -212,7 +227,7 @@ function chord(name){const m=name.endsWith('m'),r=name[0];const root=HZ(r+'3')*(
 function backing(b){const spb=b.spb,start=t0+LEAD,prog=song.bass.split(' '),bar=song.bar,total=Math.ceil((b.len-LEAD)/spb);
   for(let i=-4;i<0;i++){const at=start+i*spb;if(at<t0)continue;jingle(at,.14);bell(HZ('G4')*(i===-1?2:1),at,.06)}
   for(let i=0;i<total;i++){const at=start+i*spb,pos=i%bar,ch=prog[Math.floor(i/bar)%prog.length],fs=chord(ch),r=fs[0]/2;
-    jingle(at,.08);jingle(at+spb/2,.05);                                   // sleigh bells on 8ths
+    jingle(at,.08);jingle(at+spb/2,.05);if(i>=total-64){jingle(at+spb/4,.035);jingle(at+spb*.75,.035)}   // sleigh bells on 8ths, 16ths in the final chorus
     if(bar===3){ if(pos===0){kick(at);bass(r/2,at,spb*.9)} else {stab(fs,at,spb*.45);if(pos===2)clap(at)} }   // waltz: oom-pah-pah
     else{ if(pos%2===0)kick(at); else clap(at);                            // 4/4: kick 1&3, clap 2&4
       bass(r/2,at,spb*.45);bass(r,at+spb/2,spb*.4);                         // bouncy octave bass
@@ -265,6 +280,7 @@ function loop(){if(!running)return;
   fx=fx.filter(f=>pn-f.t<500);const f=fx[fx.length-1];
   if(f){const a=1-(pn-f.t)/500,[s,c]=LBL[f.k];cx.globalAlpha=a;cx.fillStyle=c;cx.font='700 32px Prompt,sans-serif';cx.textAlign='center';cx.fillText(s,w/2,h*.42-(1-a)*16);
     if(f.d!==undefined&&f.k!=='M'){cx.font='500 14px Prompt,sans-serif';cx.fillStyle='#fbf8f0';cx.fillText((f.d>0?'+':'')+Math.round(f.d*1000)+' ms',w/2,h*.42+22)}cx.globalAlpha=1}
+  for(const sec of SECTIONS){const dt=t-sec.t;if(dt>-.2&&dt<1.4){const a=Math.min(1,(1.4-dt)/.5);cx.globalAlpha=a;cx.fillStyle='#ffb340';cx.font='700 22px Prompt,sans-serif';cx.textAlign='center';cx.fillText(sec.label,w/2,108);cx.globalAlpha=1}}
   if(t<LEAD-.2){cx.fillStyle='#fbf8f0';cx.font='700 56px Prompt,sans-serif';cx.textAlign='center';cx.fillText(Math.max(1,Math.ceil((LEAD-.2-t)/.6)),w/2,h*.36)}
   cx.fillStyle='#ffffff22';cx.fillRect(14,48,w-28,4);cx.fillStyle='#8fcc5a';cx.fillRect(14,48,(w-28)*Math.max(0,Math.min(1,t/endT)),4);
   if(t>endT){finish();return}requestAnimationFrame(loop)}
@@ -292,8 +308,8 @@ $('aGo').onclick=async()=>{const n=$('aNick').value.trim(),p=$('aPin').value.tri
   $('aGo').disabled=true;try{const r=await rpc(mode==='reg'?'xb_register':'xb_login',{p_nick:n,p_pin:p});
     if(r.error){$('aErr').textContent=r.error}else{tok=r.token;try{localStorage.setItem('xb_tok',tok)}catch(e){}$('aPin').value='';$('auth').hidden=true;await loadMe()}}
   catch(e){$('aErr').textContent='เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'}$('aGo').disabled=false};
-let lbSong='deck',lbWhen='all';
-async function showLb(){$('lb').hidden=false;$('lbSong').innerHTML=SONGS.map(x=>`<button data-s="${x.id}" aria-pressed="${x.id===lbSong}">${x.id==='wish'?'We Wish You':x.t}</button>`).join('');
+let lbSong='jinglehard',lbWhen='all';
+async function showLb(){$('lb').hidden=false;$('lbSong').innerHTML=SONGS.map(x=>`<button data-s="${x.id}" aria-pressed="${x.id===lbSong}">${x.t} · ยาก</button>`).join('');
   $('lbList').innerHTML='<li><span>กำลังโหลด…</span></li>';$('lbNote').textContent='';
   try{const r=await rpc('xb_leaderboard',{p_song:lbSong,p_today:lbWhen==='today'});
     $('lbList').innerHTML=r.length?r.map((x,i)=>`<li class="${me&&x.nickname===me.nickname?'me':''}"><b>${i+1}</b><span>${esc(x.nickname)}</span><strong>${Number(x.accuracy).toFixed(2)}%</strong><em>${Number(x.avg_ms)} ms</em></li>`).join(''):'<li><span>ยังไม่มีใครเล่นเพลงนี้ เป็นคนแรกเลย!</span></li>';

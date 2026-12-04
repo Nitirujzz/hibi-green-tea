@@ -39,3 +39,11 @@
 - เร็วขึ้น: Jingle 132 · We Wish You 150 · Deck 138 BPM · คอร์ดตามเพลงจริง
 - สมาชิก (ชื่อเล่น + PIN), แสตมป์ 7 ช่อง, รหัสรางวัล HB7-XXXXX, อันดับ top 20 ต่อเพลง (ทั้งเดือน/วันนี้) — รายละเอียด `supabase/README.md`
 - ทดสอบ: บอททุกเพลงคะแนนตรงสูตร · flow สมัคร→เล่น→บันทึก→ครบ 7 วัน→อันดับ (mock API) ไม่มี error · SQL test (rollback) ผ่านทุกกรณี · `xmas4_member_screens.jpg`
+
+## v4 — เพลงเดียว: Jingle Bells โหมดยาก (4 ธ.ค.)
+- ท่อน VERSE (Dashing through the snow) → CHORUS → FINAL CHORUS · ยากสุด · 152 BPM · ~78 วิ · 204 โน้ต
+- FINAL CHORUS: โน้ตยาวกลายเป็นรัว 8th/16th บนโน้ตคอร์ด (ห่างสุด 99 ms) + กด 2 ปุ่มพร้อมกันต้นห้อง (16 ครั้ง) + กระดิ่ง 16th
+- โน้ตตกเร็วขึ้น (1.2 วิ) · PERFECT ≤40 ms · GREAT ≤80 · GOOD ≤120 · มีป้ายบอกท่อนขึ้นกลางจอ
+- DB: song id `jinglehard` (204 โน้ต), avg_ms ≤120, ส่งคะแนนห่างกัน ≥60 วิ
+- ทดสอบ: บอทเล่นจบ คอมโบ 204 = 94.71% ไม่มี error · `xmas4_hard_screens.jpg`
+- Jingle Bells แต่งโดย James Lord Pierpont (1857) — สาธารณสมบัติ · ห้ามใช้เพลงที่ยังมีลิขสิทธิ์ (เช่น All I Want for Christmas Is You)
