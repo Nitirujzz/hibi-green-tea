@@ -65,6 +65,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--l2);outline-off
 .stamps i.on{border:0;background:radial-gradient(circle at 35% 35%,#c7f08f,#5e9b37);color:#0b2016;font-weight:700}
 .mem p{font-size:13px!important;margin:4px 0!important}
 .stamps i.ms{border-color:var(--l2);color:var(--l2)}.stamps i.on.ms{background:radial-gradient(circle at 35% 35%,#ffe28a,#ffb340)}
+.mis{background:#8fcc5a1f;border:2px solid var(--l1);border-radius:14px;padding:8px 12px;margin:8px 0;text-align:left;font-size:14px}.mis b{color:var(--l1)}.mis.done{border-color:var(--l2);background:#ffb3401f}.mis.done b{color:var(--l2)}
+.vs{background:#e2453c26;border:2px solid var(--l0);border-radius:14px;padding:8px 12px;margin:8px 0;font-size:14px;text-align:left}
+.tg{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:8px}.tg input{width:20px;height:20px;accent-color:var(--l1)}
+button.lineshare{background:#06C755;color:#fff}
 .prize{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px;text-align:left;font-size:13px}.prize li{background:#ffb34018;border-radius:10px;padding:6px 10px}
 .coupon.small{padding:6px 10px;font-size:13px}.coupon.small b{font-size:18px}
 .reward{background:var(--l2);color:#1b1b1b;border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:600;text-align:center}.reward b{display:block;font-size:24px;letter-spacing:2px}
@@ -112,6 +116,8 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
       <p class="today">เพลงของวันนี้ · <span id="tday"></span></p>
       <h2 id="tsong">Jingle Bells</h2>
       <p>กดปุ่มตอนโน้ตตกถึงปุ่ม ทุกครั้งที่กดโดน จะเป็นเสียงเพลง</p>
+      <div class="vs" id="vs" hidden></div>
+      <div class="mis" id="mis"></div>
       <div class="mem" id="mem"></div>
       <div class="songs" id="songs"></div>
       <ul class="rules">
@@ -119,6 +125,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
         <li><b>โหมดยาก</b> ขึ้นอันดับประจำวัน · ที่ 1 ของวัน (ปิดเที่ยงคืน) รับคูปอง <b>5% → 10% → 15%</b> ตามจำนวนครั้งที่ชนะ</li>
         <li>อันดับรายวันได้แต้มสะสม: ที่ 1 = 10 · ที่ 2 = 7 · ที่ 3 = 5 · ที่ 4–10 = 2 → <b>แต้มรวมสูงสุดเดือนธันวาคม</b> ชิงถ้วยชาวัน + แปรงชาเซ็น</li>
         <li>กดผิดปุ่ม หรือกดตอนไม่มีโน้ต = <b>พลาด</b> · % สูงสุดชนะ ถ้าเสมอ ดูค่าคลาดเฉลี่ยที่น้อยกว่า</li>
+        <li><b>ภารกิจประจำวัน</b> (โหมดปกติ/ยาก) ทำสำเร็จ +3 แต้ม · <b>ท้าเพื่อนใน LINE</b> เพื่อนสมัครแล้วเล่นครั้งแรก คุณได้ +2 แต้ม (สูงสุด 3 คน)</li>
         <li>เพลงเปลี่ยนทุกวัน · พรุ่งนี้: <span id="tmr"></span></li>
       </ul>
       <div id="guest"><label for="nm">ชื่อที่จะโชว์บนผลคะแนน (ยังไม่เป็นสมาชิก)</label>
@@ -141,6 +148,8 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
       <p class="tip" id="rbest"></p>
       <p class="tip" id="rsave"></p><div id="rrew"></div>
       <p class="tip">บันทึกรูปแล้วลงสตอรี่ แท็ก Hibi Matcha Cafe ได้เลย</p>
+      <p class="tip" id="rmis"></p><p class="tip" id="rvs"></p>
+      <button class="alt lineshare" id="dare" style="width:100%;margin-top:6px;min-height:48px">ท้าเพื่อนใน LINE ให้มาแซง</button>
       <div class="row"><button class="alt" id="shareImg">บันทึกรูปลงสตอรี่</button><button class="go" id="again">เล่นอีกครั้ง</button></div>
       <button class="alt" id="copy" style="width:100%;margin-top:8px;min-height:44px">คัดลอกผลเป็นข้อความ</button>
     </div>
@@ -260,7 +269,7 @@ function build(s,mode){const spb=60/s.bpm,bar=s.bar,parts=partsFor(s,mode);let b
       if(part.hard&&Math.abs(pb%bar)<1e-6){const ts=chordTones(pg[Math.floor(pb/bar)%pg.length]);arr.push({t,f:below(f,ts),l:l<=1?l+2:l-2,j:null})}
       prev=f;b+=d}}
   arr.sort((x,y)=>x.t-y.t||x.l-y.l);
-  return {arr,spb,prog,finB,len:LEAD+b*spb+1.2}}
+  return {arr,spb,prog,finB,finT:finB<1e9?LEAD+finB*spb:null,len:LEAD+b*spb+1.2}}
 
 function audio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=.8;
   const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination);
@@ -300,17 +309,36 @@ const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ
 const thDay=d=>+d.slice(8)+' '+TH_M[+d.slice(5,7)-1];
 const addDay=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 try{const m=localStorage.getItem('xb_lvl');if(MODES[m])lvl=m}catch(e){}
+// ---------- daily mission (must match xb_mission_of / xb_submit in Supabase): normal or hard only
+const MIS=['combo','perfect','acc','final','hard85'];
+const missionOf=d=>MIS[((+d.slice(8))*7+3)%5];
+function misText(k,n){return k==='combo'?'คอมโบ '+Math.ceil(n*.5)+' ขึ้นไป':k==='perfect'?'PERFECT '+Math.ceil(n*.6)+' ครั้งขึ้นไป':k==='acc'?'แม่นยำ 92% ขึ้นไป':k==='final'?'ท่อน FINAL ไม่พลาดเลย (และแม่นยำ 70%+)':'เล่นโหมดยาก แม่นยำ 85% ขึ้นไป'}
+function misOk(k,n,a){if(lvl==='easy')return false;return k==='combo'?st.max>=Math.ceil(n*.5):k==='perfect'?st.n.P>=Math.ceil(n*.6):k==='acc'?a>=92:k==='final'?st.finT!==null&&st.fm===0&&a>=70:lvl==='hard'&&a>=85}
+function misBox(){const k=missionOf(bkkDay()),m=lvl==='easy'?'normal':lvl,n=build(song,m).arr.length,done=me&&me.mission_today;
+  $('mis').className='mis'+(done?' done':'');$('mis').innerHTML=(done?'✅ <b>ภารกิจวันนี้สำเร็จแล้ว</b> +3 แต้ม':'🎯 <b>ภารกิจวันนี้:</b> '+misText(k,n)+(lvl==='easy'?' (ในโหมดปกติ)':'')+' · สำเร็จ <b>+3 แต้ม</b>')+(lvl==='easy'?'<br><small>โหมดง่ายไม่นับภารกิจ</small>':'')}
+// ---------- challenge links: ?vs=name&a=acc&d=day&m=mode&r=refcode
+const Q=new URLSearchParams(location.search),VS=Q.get('vs')?{nm:Q.get('vs').slice(0,20),a:+Q.get('a')||0,d:Q.get('d')||'',m:MODES[Q.get('m')]?Q.get('m'):'hard'}:null;
+try{const r=(Q.get('r')||'').toUpperCase();if(/^[0-9A-F]{6}$/.test(r))localStorage.setItem('xb_ref',r)}catch(e){}
+function vsBox(){if(!VS){$('vs').hidden=true;return}$('vs').hidden=false;
+  $('vs').innerHTML=VS.d===bkkDay()?'🔔 <b>'+esc(VS.nm)+'</b> ท้าคุณ! ทำได้ <b>'+VS.a.toFixed(2)+'%</b> (โหมด'+MODES[VS.m].t+') ใน '+esc(song.t)+' · เลือกโหมด'+MODES[VS.m].t+'แล้วแซงให้ได้!':'🔔 <b>'+esc(VS.nm)+'</b> ชวนคุณมาเล่น! คำท้าเป็นของวันก่อน วันนี้เพลงใหม่แล้ว ลองทำคะแนนแล้วท้ากลับเลย'}
+async function useRef(){if(!me||!tok)return;let r=null;try{r=localStorage.getItem('xb_ref')}catch(e){}if(!r||r===me.ref_code)return;
+  try{await rpc('xb_set_ref',{p_token:tok,p_code:r})}catch(e){}try{localStorage.removeItem('xb_ref')}catch(e){}}
+$('dare').onclick=async()=>{if(!R)return;const base=location.protocol.startsWith('http')?location.origin+location.pathname:'';
+  const u=base+'?vs='+encodeURIComponent(R.nm)+'&a='+R.a.toFixed(2)+'&d='+bkkDay()+'&m='+lvl+(me&&me.ref_code?'&r='+me.ref_code:'');
+  const txt='🎄 '+R.nm+' ทำได้ '+R.a.toFixed(2)+'% (โหมด'+MODES[lvl].t+') ใน Hibi Xmas Beat เพลง '+song.t+' วันนี้ แซงได้ไหม?\n'+u;
+  try{if(window.liff&&liff.isApiAvailable&&liff.isApiAvailable('shareTargetPicker')){await liff.shareTargetPicker([{type:'text',text:txt}]);return}}catch(e){}
+  window.open('https://line.me/R/share?text='+encodeURIComponent(txt),'_blank')};
 function list(){song=songOf(bkkDay());$('tday').textContent=thDay(bkkDay());$('tsong').textContent=song.t;$('tmr').textContent=songOf(addDay(bkkDay(),1)).t;
   $('songs').innerHTML=Object.entries(MODES).map(([k,m])=>{const bb=best[song.id+'_'+k];return `<button class="song" data-m="${k}" aria-pressed="${k===lvl}"><span>${m.t}<small>${m.d}${bb?' · ดีที่สุด '+bb+'%':''}</small></span>${k==='hard'?'<em class="tag">ชิงอันดับ</em>':''}</button>`}).join('');
-  $('songname').textContent=song.t+' · '+MODES[lvl].t}
-$('songs').onclick=e=>{const b=e.target.closest('.song');if(!b)return;lvl=b.dataset.m;try{localStorage.setItem('xb_lvl',lvl)}catch(e){}list()};list();
+  $('songname').textContent=song.t+' · '+MODES[lvl].t;misBox();vsBox()}
+$('songs').onclick=e=>{const b=e.target.closest('.song');if(!b)return;lvl=b.dataset.m;try{localStorage.setItem('xb_lvl',lvl)}catch(e){}list()};queueMicrotask(list);
 $('off').oninput=e=>$('offv').textContent=e.target.value;
 
 function now(){return ctx.currentTime-t0-lat+off}
 async function start(){try{audio();await ctx.resume()}catch(e){return}
   off=(+$('off').value)/1000;lat=ctx.outputLatency||ctx.baseLatency||0;
   try{localStorage.setItem('xb_off',$('off').value);localStorage.setItem('xb_nm',$('nm').value)}catch(e){}
-  list();const b=build(song,lvl);notes=b.arr;endT=b.len;st={sum:0,stray:0,errs:[],combo:0,max:0,miss:0,n:{P:0,G:0,O:0,M:0},next:0};fx=[];hud();
+  list();const b=build(song,lvl);notes=b.arr;endT=b.len;st={sum:0,stray:0,errs:[],combo:0,max:0,miss:0,fm:0,finT:b.finT,n:{P:0,G:0,O:0,M:0},next:0};fx=[];hud();
   cab.style.setProperty('--spb',b.spb+'s');mood(0);$('pose').classList.remove('show');lastOops=0;
   t0=ctx.currentTime+.3;backing(b);$('start').hidden=true;$('res').hidden=true;running=true;requestAnimationFrame(loop)}
 $('go').onclick=start;$('again').onclick=()=>{list();memBox();$('res').hidden=true;$('start').hidden=false};
@@ -324,11 +352,11 @@ function mood(c){for(const el of[$('hibi'),$('capy')])el.classList.toggle('dance
 function missed(){st.miss++;mood(0);for(const el of[$('hibi'),$('capy')]){el.classList.remove('sad');void el.offsetWidth;el.classList.add('sad')}
   const n=performance.now();if(st.miss>=3&&n-lastOops>5000){lastOops=n;popPose('oops')}}
 function hud(){const done=st.n.P+st.n.G+st.n.O+st.n.M+st.stray;$('acc').textContent=(done?st.sum/done*100:100).toFixed(2)+'%';$('cmb').textContent=st.combo}
-function judge(o,d,k){o.j=k;st.n[k]++;if(k==='M'){st.combo=0;missed()}else{st.sum+=W[k][1];st.combo++;st.miss=0;st.max=Math.max(st.max,st.combo);st.errs.push(Math.abs(d));if(st.combo%10===0)sparkle(ctx.currentTime+.05);if(MILE[st.combo])popPose(MILE[st.combo]);mood(st.combo)}fx.push({k,l:o.l,t:performance.now(),d});hud()}
+function judge(o,d,k){o.j=k;st.n[k]++;if(k==='M'){st.combo=0;if(st.finT!==null&&o.t>=st.finT)st.fm++;missed()}else{st.sum+=W[k][1];st.combo++;st.miss=0;st.max=Math.max(st.max,st.combo);st.errs.push(Math.abs(d));if(st.combo%10===0)sparkle(ctx.currentTime+.05);if(MILE[st.combo])popPose(MILE[st.combo]);mood(st.combo)}fx.push({k,l:o.l,t:performance.now(),d});hud()}
 function press(l){flash[l]=performance.now();const p=$('pads').children[l];p.classList.add('on');setTimeout(()=>p.classList.remove('on'),90);
   if(!running)return;const t=now();let hit=null,bd=9;
   for(let i=st.next;i<notes.length&&notes[i].t<t+W.O[0];i++){const o=notes[i];if(o.j||o.l!==l)continue;const d=t-o.t;if(Math.abs(d)<=W.O[0]&&Math.abs(d)<Math.abs(bd)){hit=o;bd=d}}
-  if(!hit){st.stray++;st.combo=0;missed();thud(ctx.currentTime);fx.push({k:'S',l,t:performance.now()});hud();return}
+  if(!hit){st.stray++;st.combo=0;if(st.finT!==null&&t>=st.finT)st.fm++;missed();thud(ctx.currentTime);fx.push({k:'S',l,t:performance.now()});hud();return}
   bell(hit.f,ctx.currentTime);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}const a=Math.abs(bd);judge(hit,bd,a<=W.P[0]?'P':a<=W.G[0]?'G':'O');
   const el=l<2?$('hibi'):$('capy');el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),90)}
 $('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();press(+b.dataset.l)});
@@ -375,12 +403,16 @@ function memBox(){const el=$('mem');$('guest').hidden=!!me;
   el.innerHTML='<h3>สวัสดี '+esc(me.nickname)+'<button class="alt" id="outBtn">ออกจากระบบ</button></h3><div class="stamps">'+
     [...Array(7)].map((_,i)=>'<i class="'+(i<n?'on':'')+(MS[i+1]?' ms':'')+'">'+(i<n?Number(me.days[i].slice(8)):i+1)+'</i>').join('')+'</div>'+
     '<p>สะสมแล้ว '+n+' วัน'+(me.days.includes(today())?' · วันนี้ได้คูปองแล้ว':' · เล่นวันนี้รับคูปอง 5%')+(next?' · อีก '+(next-n)+' วันถึงรางวัลขั้นถัดไป':'')+'</p>'+
-    (me.month?'<p>แต้มสะสมเดือนนี้: <b>'+Number(me.month.points)+' แต้ม</b> · อันดับ '+Number(me.month.rank)+' ของเดือน</p>':'<p>เล่นโหมดยากติดอันดับ 1–10 ของวันเพื่อเก็บแต้มชิงชาวัน</p>')+
+    (me.month?'<p>แต้มสะสมเดือนนี้: <b>'+Number(me.month.points)+' แต้ม</b> · อันดับ '+Number(me.month.rank)+' ของเดือน<br><small>อันดับรายวัน '+Number(me.month.rank_pts)+' · ภารกิจ '+Number(me.month.mission_pts)+' · ชวนเพื่อน '+Number(me.month.ref_pts)+'</small></p>':'<p>เก็บแต้มชิงชาวัน: ติดอันดับ 1–10 ของวัน (โหมดยาก) · ทำภารกิจ · ชวนเพื่อน</p>')+
+    '<p>เพื่อนที่ชวนมาเล่นแล้ว: '+Number(me.friends||0)+'/3 คน</p>'+
+    (me.line?'<label class="tg"><input type="checkbox" id="pushT"'+(me.push_ok?' checked':'')+'> รับแจ้งเตือนทาง LINE (ตอนได้แชมป์ และเตือนเพลงประจำวัน)</label>':'')+
     (me.today_best?'<p>โหมดยากวันนี้ของคุณ: <b>'+Number(me.today_best.accuracy).toFixed(2)+'%</b></p>':'')+
     cs.map(c=>couponHtml(c,c.redeemed)).join('');
+  if($('pushT'))$('pushT').onchange=async e=>{try{const r=await rpc('xb_set_push',{p_token:tok,p_on:e.target.checked});if(!r.error){me=r}}catch(x){}};
+  misBox();
   $('outBtn').onclick=()=>{tok=null;me=null;try{localStorage.removeItem('xb_tok')}catch(e){}try{if(window.liff&&liff.isLoggedIn())liff.logout()}catch(e){}memBox()}}
 function today(){const d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,10)}
-async function loadMe(){if(!tok){memBox();return}try{const r=await rpc('xb_me',{p_token:tok});if(r.error){tok=null;try{localStorage.removeItem('xb_tok')}catch(e){}}else me=r}catch(e){online=false}memBox()}
+async function loadMe(){if(!tok){memBox();return}try{const r=await rpc('xb_me',{p_token:tok});if(r.error){tok=null;try{localStorage.removeItem('xb_tok')}catch(e){}}else{me=r;await useRef()}}catch(e){online=false}memBox()}
 // ---------- LINE Login via LIFF. Paste the LIFF ID from LINE Developers; empty = button hidden.
 const LIFF_ID='',LINE_FN='https://abogzlkjdwhxjvzxemvd.supabase.co/functions/v1/xb-line-login';
 let liffReady=null;
@@ -426,7 +458,7 @@ $('lbPrev').onclick=()=>{lbDay=addDay(lbDay,-1);showLb()};$('lbNext').onclick=()
 async function save(a,ms){$('rrew').innerHTML='';
   if(!me){$('rsave').innerHTML=online?'สมัครสมาชิกฟรี รับคูปอง 5% ทุกวันที่เล่น และชิงชาวันปลายเดือน':'';return}
   $('rsave').textContent='กำลังบันทึกคะแนน…';
-  try{const had=new Set((me.coupons||[]).map(c=>c.code)),r=await rpc('xb_submit',{p_token:tok,p_song:song.id,p_mode:lvl,p_acc:+a.toFixed(2),p_ms:ms,p_combo:st.max});
+  try{const had=new Set((me.coupons||[]).map(c=>c.code)),r=await rpc('xb_submit',{p_token:tok,p_song:song.id,p_mode:lvl,p_acc:+a.toFixed(2),p_ms:ms,p_combo:st.max,p_perfect:st.n.P,p_final_miss:st.finT!==null?st.fm:null});
     if(r.error){$('rsave').textContent=r.error==='session'?'กรุณาเข้าสู่ระบบใหม่':r.error;return}
     me=r;let msg='บันทึกแล้ว · สะสม '+me.days.length+' วัน';
     if(lvl==='hard'){try{const lb=await rpc('xb_leaderboard',{p_day:bkkDay()}),i=(lb.rows||[]).findIndex(x=>x.nickname===me.nickname);
@@ -442,6 +474,8 @@ function finish(){running=false;
   const a=st.sum/(notes.length+st.stray)*100,ms=st.errs.length?Math.round(st.errs.reduce((p,c)=>p+c,0)/st.errs.length*1000):0;
   const rk=a>=98?'S+':a>=95?'S':a>=88?'A':a>=75?'B':'C',nm=(me&&me.nickname)||$('nm').value.trim()||'ผู้เล่น',d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
   $('rname').textContent=nm+' · '+song.t+' · '+MODES[lvl].t;R={nm,a,rk,ms,max:st.max};
+  {const k=missionOf(bkkDay()),ok=misOk(k,notes.length,a);$('rmis').innerHTML=lvl==='easy'?'ภารกิจวันนี้นับเฉพาะโหมดปกติ/ยาก':ok?'🎯 <b>ภารกิจสำเร็จ!</b> '+misText(k,notes.length)+(me?' · +3 แต้ม':' · สมัครสมาชิกเพื่อรับแต้ม'):'🎯 ภารกิจ: '+misText(k,notes.length)+' · ยังไม่สำเร็จ ลองอีกครั้ง!';
+    $('rvs').innerHTML=VS&&VS.d===bkkDay()&&VS.m===lvl?(a>VS.a?'🏁 <b>ชนะคำท้าของ '+esc(VS.nm)+'!</b> ท้ากลับเลย':'🏁 ยังตาม '+esc(VS.nm)+' อยู่ '+(VS.a-a).toFixed(2)+'%'):''}
   $('rpose').src=POSE[rk[0]==='S'?'hug':rk==='A'?'thumbs':'sleepy'];$('racc').textContent=a.toFixed(2)+'%';$('rrank').textContent='แรงก์ '+rk;$('rms').textContent=ms;$('rmax').textContent=st.max;
   $('nP').textContent=st.n.P;$('nG').textContent=st.n.G;$('nO').textContent=st.n.O;$('nM').textContent=st.n.M+st.stray;
   const c=code(nm+'|'+song.id+'|'+a.toFixed(2)+'|'+ms+'|'+day);$('rcode').textContent=c;

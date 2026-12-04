@@ -22,6 +22,14 @@
 - ตรวจคะแนน: ต้องเป็นเพลงของวันนี้ · combo ไม่เกินจำนวนโน้ตของเพลง/โหมด · 0–100% · avg_ms ≤140 · ส่งห่างกัน ≥25 วิ · ไม่เกิน 40 ครั้ง/วัน
 - อันดับรายวัน: ดีที่สุดของแต่ละคน เรียง % → ms น้อย → ส่งก่อน · top 20 · ย้อนดูวันก่อน ๆ ได้ พร้อมชื่อผู้ชนะ
 
+## ภารกิจ / ชวนเพื่อน / แจ้งเตือน / แอดมิน (v7)
+- รายละเอียดทั้งหมด + SOP พนักงาน: `../xmas-campaign-plan.md`
+- `xb_mission_of(date)` ภารกิจประจำวัน · `xb_submit(..., p_perfect, p_final_miss)` คำนวณ `mission_ok`
+- `xb_members.ref_code / ref_by / ref_ok` ชวนเพื่อน · `xb_set_ref(token, code)` · `push_ok` + `xb_set_push(token, on)`
+- แต้มสะสม `xb_points_table()` = อันดับรายวัน + ภารกิจ×3 + ชวนเพื่อน×2 (≤3)
+- แจ้งเตือน: pg_cron `xb-push-morning` (09:07) `xb-push-evening` (18:23) → `xb_push_call()` → Edge Function `xb-push` (secret `LINE_CHANNEL_ACCESS_TOKEN`) · log `xb_push_log` · ลิงก์เกม `xb_config.game_url`
+- แอดมิน: `xb_admins`, `xb_admin_sessions`, `xb_admin_log`, `xb_prizes` · ฟังก์ชัน `xb_admin_login / lookup / redeem / overview / member / prize / config` · สร้างบัญชีด้วย `xb_admin_create()` ใน SQL editor เท่านั้น
+
 ## LINE Login (LIFF)
 - Edge Function `xb-line-login` (โค้ด: `functions/xb-line-login/index.ts`) รับ ID token จาก LIFF → ให้ LINE ตรวจกับ Channel ID → สร้าง/หาสมาชิกด้วย `line_user_id` → คืน session token
 - `xb_line_session(sub,name)` เรียกได้เฉพาะ service role (ฟังก์ชันข้างบน) · ชื่อบนอันดับ = ชื่อที่แสดงใน LINE (ซ้ำจะต่อท้าย _1, _2) · บัญชี LINE ใช้ PIN เข้าไม่ได้
