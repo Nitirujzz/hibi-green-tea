@@ -23,6 +23,7 @@ header small{color:var(--mute);font-size:13px;text-align:right;max-width:48%;whi
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;left:0;right:0;top:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;font-weight:600;pointer-events:none}
 .hud .acc{font-size:24px;font-variant-numeric:tabular-nums}.hud .acc small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.quit{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;background:#ffffffd9;color:#2b2b2b;border:0;border-radius:999px;padding:8px 14px;min-height:40px;font-family:inherit;font-weight:600;font-size:14px;box-shadow:0 2px 8px #0003;cursor:pointer}.quit[hidden]{display:none}
 .hud .cmb{text-align:right;font-size:13px;color:var(--mute)}.hud .cmb b{display:block;font-size:24px;color:var(--l2)}
 .who{position:absolute;top:74px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none}
 .ch{position:relative;width:52px;height:52px;border-radius:50%;background-size:cover;border:3px solid var(--ink);transition:transform .08s}
@@ -102,6 +103,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 <div class="cab" id="cab">
   <canvas id="cv"></canvas>
   <div class="hud"><div class="acc"><span id="acc">100.00%</span></div><div class="cmb">คอมโบ<b id="cmb">0</b></div></div>
+  <button class="quit" id="quit" hidden aria-label="หยุดเล่นและกลับเมนูหลัก">‹ เมนูหลัก</button>
   <div class="who"><div class="ch l" id="hibi"></div><div class="ch r" id="capy"></div></div>
   <img class="pose" id="pose" alt="">
   <div class="pads" id="pads">
@@ -150,8 +152,9 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
       <p class="tip">บันทึกรูปแล้วลงสตอรี่ แท็ก Hibi Matcha Cafe ได้เลย</p>
       <p class="tip" id="rmis"></p><p class="tip" id="rvs"></p>
       <button class="alt lineshare" id="dare" style="width:100%;margin-top:6px;min-height:48px">ท้าเพื่อนใน LINE ให้มาแซง</button>
-      <div class="row"><button class="alt" id="shareImg">บันทึกรูปลงสตอรี่</button><button class="go" id="again">เล่นอีกครั้ง</button></div>
+      <button class="alt" id="shareImg" style="width:100%;margin-top:8px;min-height:44px">บันทึกรูปลงสตอรี่</button>
       <button class="alt" id="copy" style="width:100%;margin-top:8px;min-height:44px">คัดลอกผลเป็นข้อความ</button>
+      <div class="row"><button class="alt" id="home">‹ เมนูหลัก</button><button class="go" id="again">เล่นอีกครั้ง</button></div>
     </div>
   </div>
 
@@ -271,8 +274,8 @@ function build(s,mode){const spb=60/s.bpm,bar=s.bar,parts=partsFor(s,mode);let b
   arr.sort((x,y)=>x.t-y.t||x.l-y.l);
   return {arr,spb,prog,finB,finT:finB<1e9?LEAD+finB*spb:null,len:LEAD+b*spb+1.2}}
 
-function audio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=.8;
-  const comp=ctx.createDynamicsCompressor();out.connect(comp);comp.connect(ctx.destination);
+let comp;function newOut(){if(out)try{out.disconnect()}catch(e){}out=ctx.createGain();out.gain.value=.8;out.connect(comp)}
+function audio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();comp=ctx.createDynamicsCompressor();comp.connect(ctx.destination);newOut();
   noise=ctx.createBuffer(1,ctx.sampleRate*.4,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 function bell(f,at,vol=.34){const g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.005);g.gain.exponentialRampToValueAtTime(.001,at+1.1);
   [[1,1,'sine'],[2,.35,'sine'],[3.01,.12,'triangle'],[4.2,.05,'sine']].forEach(([m,v,ty])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=v;o.connect(og);og.connect(g);o.start(at);o.stop(at+1.2)})}
@@ -340,8 +343,9 @@ async function start(){try{audio();await ctx.resume()}catch(e){return}
   try{localStorage.setItem('xb_off',$('off').value);localStorage.setItem('xb_nm',$('nm').value)}catch(e){}
   list();const b=build(song,lvl);notes=b.arr;endT=b.len;st={sum:0,stray:0,errs:[],combo:0,max:0,miss:0,fm:0,finT:b.finT,n:{P:0,G:0,O:0,M:0},next:0};fx=[];hud();
   cab.style.setProperty('--spb',b.spb+'s');mood(0);$('pose').classList.remove('show');lastOops=0;
-  t0=ctx.currentTime+.3;backing(b);$('start').hidden=true;$('res').hidden=true;running=true;requestAnimationFrame(loop)}
-$('go').onclick=start;$('again').onclick=()=>{list();memBox();$('res').hidden=true;$('start').hidden=false};
+  newOut();t0=ctx.currentTime+.3;backing(b);$('start').hidden=true;$('res').hidden=true;$('quit').hidden=false;running=true;requestAnimationFrame(loop)}
+function home(){if(running){running=false;newOut()}$('quit').hidden=true;mood(0);$('pose').classList.remove('show');fx=[];list();memBox();$('res').hidden=true;$('start').hidden=false;$('start').scrollTop=0}
+$('go').onclick=start;$('again').onclick=start;$('home').onclick=home;$('quit').onclick=home;
 
 // ---------- Hibi & Capy reactions: dance on combo, pose pop-ups on milestones, oops on miss streaks
 const POSE={dance:'pose-dance.webp',cheer:'pose-cheer.webp',oops:'pose-oops.webp',hug:'pose-hug.webp',thumbs:'pose-thumbs.webp',sleepy:'pose-sleepy.webp'};
@@ -361,7 +365,7 @@ function press(l){flash[l]=performance.now();const p=$('pads').children[l];p.cla
   const el=l<2?$('hibi'):$('capy');el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),90)}
 $('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();press(+b.dataset.l)});
 const KEYS={KeyD:0,KeyF:1,KeyJ:2,KeyK:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};
-addEventListener('keydown',e=>{if(e.code in KEYS&&!e.repeat&&!e.target.closest('input')){e.preventDefault();press(KEYS[e.code])}});
+addEventListener('keydown',e=>{if(e.code==='Escape'&&running){e.preventDefault();home();return}if(e.code in KEYS&&!e.repeat&&!e.target.closest('input')){e.preventDefault();press(KEYS[e.code])}});
 
 const LBL={P:['PERFECT','#8fcc5a'],G:['GREAT','#d9f29a'],O:['GOOD','#ffb340'],M:['MISS','#ff6b5e'],S:['พลาด!','#ff6b5e']};
 const flakes=Array.from({length:40},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.2,s:.02+Math.random()*.04}));
@@ -470,7 +474,7 @@ async function save(a,ms){$('rrew').innerHTML='';
   catch(e){$('rsave').textContent='บันทึกไม่สำเร็จ (ไม่มีอินเทอร์เน็ต)'}}
 loadMe();lineBoot();
 function code(s){let h=5381;for(const ch of s)h=(h*33+ch.charCodeAt(0))>>>0;return 'XB-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)}
-function finish(){running=false;
+function finish(){running=false;$('quit').hidden=true;
   const a=st.sum/(notes.length+st.stray)*100,ms=st.errs.length?Math.round(st.errs.reduce((p,c)=>p+c,0)/st.errs.length*1000):0;
   const rk=a>=98?'S+':a>=95?'S':a>=88?'A':a>=75?'B':'C',nm=(me&&me.nickname)||$('nm').value.trim()||'ผู้เล่น',d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
   $('rname').textContent=nm+' · '+song.t+' · '+MODES[lvl].t;R={nm,a,rk,ms,max:st.max};
