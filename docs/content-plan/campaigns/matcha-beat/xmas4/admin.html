@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Hibi Xmas Beat · แอดมินร้าน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap">
+<style>
+/* Staff console for the Hibi Xmas Beat campaign: check & redeem coupons, daily champions, monthly prize
+   verification/delivery, player audit, champion announcement image, push log. Phone first (used at the counter). */
+:root{color-scheme:dark;--bg:#0d2418;--deep:#08170f;--card:#ffffff0f;--ink:#fbf8f0;--mute:#bfd0c2;--red:#e2453c;--green:#8fcc5a;--yuzu:#ffb340}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--ink);font:15px/1.5 Prompt,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;box-shadow:0 2px 0 #2f5c40}
+h1{margin:0;font-size:19px}h1 b{color:var(--red)}
+header small{color:var(--mute);font-size:12px}
+main{max-width:760px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--bg);position:sticky;top:50px;z-index:2}
+nav button{flex:none;border:0;border-radius:999px;padding:8px 14px;background:var(--card);color:var(--ink);font:600 14px Prompt,sans-serif;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--green);color:#0b2016}
+section[hidden]{display:none}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+.card h2{margin:0 0 8px;font-size:18px}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
+input[type=text],input[type=password],input[type=date],input[type=url]{width:100%;font:16px Prompt,sans-serif;padding:11px 14px;border-radius:12px;border:2px solid #3d6b4c;background:#0b2016;color:var(--ink)}
+#code{font-size:26px;letter-spacing:3px;text-transform:uppercase;text-align:center;font-weight:700}
+button.go,button.alt{min-height:48px;border:0;border-radius:12px;font:700 16px Prompt,sans-serif;cursor:pointer;padding:0 16px}
+button.go{background:var(--red);color:#fff}button.alt{background:#ffffff1a;color:var(--ink)}button.ok{background:var(--green);color:#0b2016}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yuzu);outline-offset:2px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row>*{flex:1}
+.res{border-radius:14px;padding:14px;margin-top:12px;border:3px solid}
+.res.ok{border-color:var(--green);background:#8fcc5a1a}.res.used{border-color:var(--yuzu);background:#ffb3401a}.res.bad{border-color:var(--red);background:#e2453c1a}
+.res .st{font-size:22px;font-weight:700}.res .lb{font-size:18px;font-weight:600;margin:4px 0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;color:var(--mute)}.kv b{color:var(--ink);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stats div{background:#ffffff0d;border-radius:12px;padding:8px 10px;font-size:12px;color:var(--mute)}.stats b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #ffffff14;vertical-align:top}th{color:var(--mute);font-weight:500;font-size:12px}
+.tw{overflow-x:auto}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600}
+.p-ok{background:var(--green);color:#0b2016}.p-wait{background:#ffffff1f}.p-warn{background:var(--red);color:#fff}.p-y{background:var(--yuzu);color:#1b1b1b}
+.mute{color:var(--mute);font-size:13px}
+.err{color:#ff8c80}
+#login{max-width:380px;margin:12vh auto;padding:0 14px}
+#annImg{width:100%;max-width:360px;border-radius:12px;display:block;margin:10px auto}
+td button{min-height:36px;font-size:13px;padding:0 10px}
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>Hibi <b>Xmas</b> Beat · แอดมินร้าน</h1>
+  <p class="mute">สำหรับพนักงานเท่านั้น</p>
+  <label for="ln">ชื่อพนักงาน</label><input type="text" id="ln" autocomplete="username">
+  <label for="lp">รหัสผ่าน</label><input type="password" id="lp" autocomplete="current-password">
+  <p class="err" id="lerr"></p>
+  <button class="go" id="lgo" style="width:100%">เข้าสู่ระบบ</button>
+</div>
+
+<div id="app" hidden>
+<header><h1>Hibi <b>Xmas</b> Beat</h1><small><span id="who"></span> · <a href="#" id="out" style="color:var(--mute)">ออก</a></small></header>
+<nav id="tabs">
+  <button data-t="redeem" aria-pressed="true">ตรวจคูปอง</button>
+  <button data-t="dash" aria-pressed="false">ภาพรวม</button>
+  <button data-t="champs" aria-pressed="false">แชมป์รายวัน</button>
+  <button data-t="prizes" aria-pressed="false">รางวัลใหญ่</button>
+  <button data-t="audit" aria-pressed="false">ตรวจผู้เล่น</button>
+  <button data-t="ann" aria-pressed="false">ภาพประกาศ</button>
+  <button data-t="push" aria-pressed="false">แจ้งเตือน</button>
+</nav>
+<main>
+  <section id="redeem">
+    <div class="card">
+      <h2>ตรวจ / ใช้คูปอง</h2>
+      <p class="mute">ให้ลูกค้าเปิดเกม → กล่องสมาชิก → พิมพ์รหัสที่เห็น (เช่น HBD-AB12C)</p>
+      <label for="code">รหัสคูปอง</label><input type="text" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="HBD-XXXXX">
+      <label for="note">หมายเหตุ (สาขา / เลขบิล) ไม่บังคับ</label><input type="text" id="note" maxlength="60">
+      <div class="row"><button class="alt" id="chk">ตรวจสอบ</button><button class="go ok" id="use" disabled>ยืนยันใช้คูปอง</button></div>
+      <div id="cres"></div>
+    </div>
+    <div class="card"><h2>ประเภทรหัส</h2>
+      <div class="kv"><span>HBD-</span><b>เล่นรายวัน ส่วนลด 5% · ใช้ได้วันที่เล่นและวันถัดไป</b><span>HB3-</span><b>ครบ 3 วัน · อัปเกรดนมโอ๊ตฟรี 1 แก้ว</b><span>HB5-</span><b>ครบ 5 วัน · ส่วนลด 10%</b><span>HB7-</span><b>ครบ 7 วัน · ส่วนลด 20%</b><span>HBW-</span><b>แชมป์รายวัน · 5% / 10% / 15%</b></div>
+      <p class="mute">1 บิลใช้ได้ 1 คูปอง (ตามเงื่อนไขที่ร้านประกาศ) · ระบบไม่ให้ใช้รหัสซ้ำ</p></div>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="card"><h2>วันนี้ <span id="dday"></span></h2><p id="dsong" class="mute"></p><div class="stats" id="dstats"></div></div>
+    <div class="card"><h2>ผู้เล่นย้อนหลัง 14 วัน</h2><div class="tw"><table id="dbyday"></table></div></div>
+    <div class="card"><h2>การใช้คูปองล่าสุด</h2><div class="tw"><table id="drecent"></table></div></div>
+  </section>
+
+  <section id="champs" hidden>
+    <div class="card"><h2>แชมป์รายวัน (ที่ 1 โหมดยาก)</h2><p class="mute">ตัดสินอัตโนมัติหลังเที่ยงคืน · คูปองชนะครั้งที่ 1/2/3+ = 5/10/15%</p><div class="tw"><table id="wtab"></table></div></div>
+  </section>
+
+  <section id="prizes" hidden>
+    <div class="card"><h2>แต้มสะสมทั้งเดือน · top 10</h2><p class="mute" id="pnote"></p><div class="tw"><table id="mtab"></table></div></div>
+    <div class="card"><h2>มอบรางวัลใหญ่</h2>
+      <p class="mute">ขั้นตอน: หลัง 31 ธ.ค. กด "ปิดผล" → ผู้ชนะมาที่ร้าน ตรวจชื่อในเกมตรงกับบัญชี → ให้เล่นโหมดยากต่อหน้าพนักงาน 1 รอบ (ควรได้ใกล้เคียงสถิติ) → กด "ผ่าน" → มอบของ → กด "มอบแล้ว"</p>
+      <button class="go" id="fin">ปิดผลและล็อกรายชื่อผู้ชนะ</button>
+      <div class="tw"><table id="ptab"></table></div></div>
+  </section>
+
+  <section id="audit" hidden>
+    <div class="card"><h2>ตรวจผู้เล่น</h2><label for="anick">ชื่อในเกม</label><input type="text" id="anick" maxlength="20">
+      <div class="row"><button class="alt" id="ago">ค้นหา</button></div><div id="ares"></div></div>
+  </section>
+
+  <section id="ann" hidden>
+    <div class="card"><h2>ภาพประกาศแชมป์ (4:5 สำหรับ FB / IG)</h2>
+      <p class="mute">เลือกวัน (ปกติ = เมื่อวาน) → สร้างภาพ → ดาวน์โหลดแล้วโพสต์ตอนเช้า · ชื่อผู้เล่นเป็นชื่อที่เขาตั้งในเกม</p>
+      <label for="aday">วันที่</label><input type="date" id="aday" min="2026-12-01" max="2026-12-31">
+      <div class="row"><button class="alt" id="amk">สร้างภาพ</button><button class="go" id="adl" disabled>ดาวน์โหลด</button></div>
+      <img id="annImg" alt="ตัวอย่างภาพประกาศแชมป์" hidden>
+      <label for="acap">แคปชันแนะนำ</label><textarea id="acap" rows="5" style="width:100%;font:14px Prompt,sans-serif;border-radius:12px;padding:10px;background:#0b2016;color:var(--ink);border:2px solid #3d6b4c"></textarea>
+    </div>
+  </section>
+
+  <section id="push" hidden>
+    <div class="card"><h2>แจ้งเตือนทาง LINE อัตโนมัติ</h2>
+      <div class="kv"><span>09:07 ทุกวัน</span><b>ส่งหาแชมป์เมื่อวาน พร้อมรหัสคูปอง</b><span>18:23 ทุกวัน</span><b>เตือนคนที่เล่นใน 3 วันล่าสุดแต่ยังไม่เล่นวันนี้ (เพลง + ภารกิจ + คูปองที่จะหมดอายุ)</b></div>
+      <p class="mute">ส่งเฉพาะสมาชิกที่เข้าด้วย LINE เป็นเพื่อนกับ LINE OA และไม่ได้ปิดแจ้งเตือน · สถานะ no_token = ยังไม่ได้ใส่ token ของ LINE OA</p>
+      <label for="gurl">ลิงก์เกม (ใส่ในข้อความแจ้งเตือน)</label><input type="url" id="gurl" placeholder="https://liff.line.me/... หรือ https://xmas.โดเมนร้าน/">
+      <div class="row"><button class="alt" id="gsave">บันทึกลิงก์</button></div><p class="mute" id="gmsg"></p>
+    </div>
+    <div class="card"><h2>ประวัติการส่ง</h2><div class="tw"><table id="plog"></table></div></div>
+  </section>
+</main>
+</div>
+
+<script>
+{
+const API='https://abogzlkjdwhxjvzxemvd.supabase.co/rest/v1/rpc/',KEY='sb_publishable_wvpQVfC5JlR7T9rHUcd4Rg_327TVSEw';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function rpc(fn,body){const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
+let tok=null,ov=null;try{tok=localStorage.getItem('xb_admin')||sessionStorage.getItem('xb_admin')}catch(e){}
+const SONG={jingle:'Jingle Bells',wish:'We Wish You a Merry Christmas',deck:'Deck the Halls',tree:'O Christmas Tree',joy:'Joy to the World',silent:'Silent Night'};
+const SONGS=['jingle','wish','deck','tree','joy','silent'],songOf=d=>SONGS[(+d.slice(8)-1)%6];
+const MISL=['คอมโบครึ่งเพลงขึ้นไป','PERFECT 60% ของโน้ตขึ้นไป','แม่นยำ 92% ขึ้นไป','ท่อน FINAL ไม่พลาดเลย','โหมดยาก แม่นยำ 85% ขึ้นไป'],misOf=d=>MISL[((+d.slice(8))*7+3)%5];
+const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const thDay=d=>d?+String(d).slice(8,10)+' '+TH_M[+String(d).slice(5,7)-1]:'';
+const thTime=t=>t?new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const bkk=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10),addDay=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+function logout(){tok=null;try{localStorage.removeItem('xb_admin');sessionStorage.removeItem('xb_admin')}catch(e){}$('app').hidden=true;$('login').hidden=false}
+function guard(r){if(r&&r.error==='session'){logout();$('lerr').textContent='หมดเวลา กรุณาเข้าสู่ระบบใหม่';return true}return false}
+
+$('lgo').onclick=async()=>{$('lerr').textContent='';$('lgo').disabled=true;
+  try{const r=await rpc('xb_admin_login',{p_name:$('ln').value,p_pass:$('lp').value});if(r.error){$('lerr').textContent=r.error}else{tok=r.token;try{localStorage.setItem('xb_admin',tok)}catch(e){}$('lp').value='';boot()}}
+  catch(e){$('lerr').textContent='เชื่อมต่อไม่ได้'}$('lgo').disabled=false};
+$('lp').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
+$('out').onclick=e=>{e.preventDefault();logout()};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('tabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.t);if(b.dataset.t!=='redeem')load()};
+
+// ---------- coupons
+let cur=null;
+function showCoupon(r){cur=r;const box=$('cres');$('use').disabled=!(r&&r.status==='ok');
+  if(!r){box.innerHTML='';return}
+  if(r.status==='notfound'){box.innerHTML='<div class="res bad"><div class="st">❌ ไม่พบรหัสนี้</div><p class="mute">เช็กตัวอักษรอีกครั้ง (ไม่มีเลข 0/1 และตัว O/I/l ในรหัส)</p></div>';return}
+  const cls=r.status==='ok'?'ok':r.status==='used'?'used':'bad',head=r.status==='ok'?'✅ ใช้ได้':r.status==='used'?'⚠️ ใช้ไปแล้ว':'⛔ หมดอายุแล้ว';
+  box.innerHTML='<div class="res '+cls+'"><div class="st">'+head+'</div><div class="lb">'+esc(r.label)+'</div><div class="kv">'+
+    '<span>รหัส</span><b>'+esc(r.code)+'</b><span>ของ</span><b>'+esc(r.member&&r.member.nickname)+(r.member&&r.member.line?' (LINE)':'')+'</b>'+
+    '<span>ได้เมื่อ</span><b>'+thDay(r.day)+'</b>'+(r.valid_to?'<span>ใช้ได้ถึง</span><b>'+thDay(r.valid_to)+'</b>':'')+
+    (r.redeemed_at?'<span>ใช้เมื่อ</span><b>'+thTime(r.redeemed_at)+' โดย '+esc(r.redeemed_by)+'</b>':'')+'</div>'+
+    (r.status==='ok'?'<p class="mute">ให้ลูกค้าโชว์หน้าจอเกมที่มีชื่อ '+esc(r.member&&r.member.nickname)+' และรหัสนี้</p>':'')+'</div>'}
+$('code').oninput=()=>{let v=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length>3)v=v.slice(0,3)+'-'+v.slice(3,8);$('code').value=v;showCoupon(null)};
+$('code').onkeydown=e=>{if(e.key==='Enter')$('chk').click()};
+$('chk').onclick=async()=>{const c=$('code').value;if(c.length<9){showCoupon({status:'notfound'});return}
+  try{const r=await rpc('xb_admin_lookup',{p_token:tok,p_code:c});if(!guard(r))showCoupon(r)}catch(e){$('cres').innerHTML='<p class="err">เชื่อมต่อไม่ได้</p>'}};
+$('use').onclick=async()=>{if(!cur||cur.status!=='ok')return;if(!confirm('ยืนยันใช้คูปอง '+cur.code+' ของ '+(cur.member&&cur.member.nickname)+'?'))return;$('use').disabled=true;
+  try{const r=await rpc('xb_admin_redeem',{p_token:tok,p_code:cur.code,p_note:$('note').value||null});if(!guard(r)){showCoupon(r);if(r.status==='used'&&r.redeemed_by)$('cres').insertAdjacentHTML('afterbegin','<p style="color:var(--green);font-weight:700">บันทึกการใช้แล้ว ✔</p>')}}
+  catch(e){$('cres').innerHTML='<p class="err">บันทึกไม่สำเร็จ ลองใหม่</p>';$('use').disabled=false}};
+
+// ---------- overview / champions / prizes / push
+const tr=(cells,h)=>'<tr>'+cells.map(c=>h?'<th>'+c+'</th>':'<td>'+c+'</td>').join('')+'</tr>';
+async function load(){try{const r=await rpc('xb_admin_overview',{p_token:tok});if(guard(r))return;ov=r;render()}catch(e){}}
+function render(){const r=ov,s=r.stats;$('who').textContent=r.admin;
+  $('dday').textContent=thDay(r.today);$('dsong').textContent='เพลงวันนี้: '+(SONG[r.song]||r.song)+' · ภารกิจ: '+(r.mission&&r.mission.label);
+  $('dstats').innerHTML=[['ผู้เล่นวันนี้',s.players_today],['รอบที่เล่นวันนี้',s.plays_today],['ทำภารกิจสำเร็จ',s.missions_today],['สมาชิกทั้งหมด',s.members],['สมาชิก LINE',s.line_members],['คูปองที่ออก',s.coupons_issued],['คูปองที่ใช้แล้ว',s.coupons_used],['ใช้วันนี้',s.used_today]].map(([a,b])=>'<div><b>'+Number(b)+'</b>'+a+'</div>').join('');
+  $('dbyday').innerHTML=tr(['วันที่','เพลง','ผู้เล่น','รอบ'],1)+r.by_day.map(x=>tr([thDay(x.day),esc(SONG[songOf(x.day)]),x.players,x.plays])).join('');
+  $('drecent').innerHTML=tr(['เวลา','พนักงาน','รายการ','หมายเหตุ'],1)+(r.recent.length?r.recent.map(x=>tr([thTime(x.created_at),esc(x.admin),esc(x.action+' '+(x.ref||'')),esc(x.note||'')])).join(''):tr(['ยังไม่มี','','','']));
+  $('wtab').innerHTML=tr(['วันที่','แชมป์','%','คูปอง','สถานะ'],1)+(r.winners.length?r.winners.map(w=>tr([thDay(w.day)+'<br><span class="mute">'+esc(SONG[w.song])+'</span>',esc(w.nickname),Number(w.accuracy).toFixed(2),esc(w.code)+'<br><span class="mute">'+w.pct+'%</span>',w.redeemed_at?'<span class="pill p-ok">ใช้แล้ว</span><br><span class="mute">'+thTime(w.redeemed_at)+'</span>':'<span class="pill p-wait">ยังไม่ใช้</span>'])).join(''):tr(['ยังไม่มีแชมป์ (ตัดสินหลังเที่ยงคืน)','','','','']));
+  $('pnote').textContent=r.final?'จบเดือนแล้ว · กดปิดผลด้านล่างเพื่อล็อกผู้ชนะ':'ผลชั่วคราว · เปลี่ยนได้จนถึงเที่ยงคืน 31 ธ.ค.';
+  $('mtab').innerHTML=tr(['#','ชื่อ','แต้ม','ที่มา','รางวัล'],1)+(r.month.length?r.month.map(m=>tr([m.rank,esc(m.nickname),'<b>'+m.points+'</b>','<span class="mute">อันดับ '+m.rank_pts+' · ภารกิจ '+m.mission_pts+' · ชวน '+m.ref_pts+' · ที่1×'+m.firsts+'</span>',esc(m.prize)])).join(''):tr(['ยังไม่มีแต้ม','','','','']));
+  $('fin').disabled=!r.final||r.prizes.length>0;$('fin').textContent=r.prizes.length?'ปิดผลแล้ว':'ปิดผลและล็อกรายชื่อผู้ชนะ';
+  $('ptab').innerHTML=r.prizes.length?tr(['#','ชื่อ','รางวัล','ตรวจ','มอบ'],1)+r.prizes.map(p=>tr([p.rank,esc(p.nickname)+'<br><span class="mute">'+p.points+' แต้ม</span>',esc(p.prize),
+      p.verified_at?'<span class="pill p-ok">ผ่าน</span><br><span class="mute">'+esc(p.verified_by)+' '+thTime(p.verified_at)+(p.verify_note?'<br>'+esc(p.verify_note):'')+'</span>':(p.verify_note?'<span class="pill p-warn">'+esc(p.verify_note)+'</span><br>':'')+'<button class="alt ok" data-a="verify" data-r="'+p.rank+'">ผ่าน</button> <button class="alt" data-a="reject" data-r="'+p.rank+'">ไม่ผ่าน</button>',
+      p.delivered_at?'<span class="pill p-ok">มอบแล้ว</span><br><span class="mute">'+esc(p.delivered_by)+' '+thTime(p.delivered_at)+'</span>':'<button class="go" data-a="deliver" data-r="'+p.rank+'"'+(p.verified_at?'':' disabled')+'>มอบแล้ว</button>'])).join(''):'<p class="mute">ยังไม่ปิดผล</p>';
+  $('gurl').value=(r.config&&r.config.game_url)||'';
+  $('plog').innerHTML=tr(['เวลา','ประเภท','ถึง','สถานะ'],1)+(r.push.length?r.push.map(x=>tr([thTime(x.created_at),x.kind==='winner'?'แชมป์':'เตือนเล่น',esc(x.nickname),'<span class="pill '+(x.status==='sent'?'p-ok':x.status==='pending'?'p-wait':'p-y')+'">'+esc(x.status)+'</span>'])).join(''):tr(['ยังไม่มีการส่ง','','','']))}
+$('fin').onclick=async()=>{if(!confirm('ล็อกรายชื่อผู้ชนะ top 10 ตอนนี้? ทำได้ครั้งเดียว'))return;const r=await rpc('xb_admin_prize',{p_token:tok,p_action:'finalize'});if(guard(r))return;if(r.error)alert(r.error);else{ov=r;render()}};
+$('ptab').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,rk=+b.dataset.r;let note=null;
+  if(a==='verify')note=prompt('บันทึกผลเล่นยืนยันที่ร้าน (เช่น เล่นได้ 95.2%)','')??null;
+  if(a==='reject'){note=prompt('เหตุผลที่ไม่ผ่าน','');if(note===null)return}
+  if(a==='deliver'&&!confirm('ยืนยันมอบรางวัลอันดับ '+rk+' แล้ว?'))return;
+  const r=await rpc('xb_admin_prize',{p_token:tok,p_action:a,p_rank:rk,p_note:note});if(guard(r))return;if(r.error)alert(r.error);else{ov=r;render()}};
+$('gsave').onclick=async()=>{const r=await rpc('xb_admin_config',{p_token:tok,p_key:'game_url',p_value:$('gurl').value.trim()});if(guard(r))return;$('gmsg').textContent=r.error||'บันทึกแล้ว'};
+
+// ---------- player audit
+$('ago').onclick=async()=>{const r=await rpc('xb_admin_member',{p_token:tok,p_nick:$('anick').value});if(guard(r))return;
+  if(r.error){$('ares').innerHTML='<p class="err">'+esc(r.error)+'</p>';return}
+  const sus=r.scores.filter(x=>x.suspicious).length;
+  $('ares').innerHTML='<div class="kv" style="margin-top:10px"><span>ชื่อ</span><b>'+esc(r.nickname)+(r.line?' (LINE)':' (PIN)')+'</b><span>สมัคร</span><b>'+thTime(r.joined)+'</b><span>ชวนโดย</span><b>'+esc(r.invited_by||'-')+'</b><span>คะแนนน่าสงสัย</span><b>'+(sus?'<span class="pill p-warn">'+sus+' รอบ</span> (≥99.5% และคลาดเฉลี่ย ≤6 ms)':'ไม่มี')+'</b></div>'+
+    '<h2 style="margin-top:12px">ประวัติการเล่น</h2><div class="tw"><table>'+tr(['วัน','เพลง/โหมด','%','ms','คอมโบ','ภารกิจ'],1)+r.scores.map(x=>tr([thDay(x.day),esc(SONG[x.song])+'<br><span class="mute">'+x.mode+'</span>',(x.suspicious?'<span class="pill p-warn">':'')+Number(x.accuracy).toFixed(2)+(x.suspicious?'</span>':''),x.avg_ms,x.max_combo,x.mission_ok?'✔':''])).join('')+'</table></div>'+
+    '<h2 style="margin-top:12px">คูปอง</h2><div class="tw"><table>'+tr(['รหัส','รายการ','สถานะ'],1)+r.coupons.map(c=>tr([esc(c.code),esc(c.label),c.redeemed_at?'ใช้แล้ว '+thTime(c.redeemed_at)+' ('+esc(c.redeemed_by)+')':'ยังไม่ใช้'])).join('')+'</table></div>'};
+$('anick').onkeydown=e=>{if(e.key==='Enter')$('ago').click()};
+
+// ---------- champion announcement image (1080x1350)
+const pose=new Image();pose.src='pose-hug.webp';let annBlob=null;
+$('amk').onclick=async()=>{const d=$('aday').value||addDay(bkk(),-1);$('amk').disabled=true;
+  try{await document.fonts.load('700 80px Prompt').catch(()=>{});
+    const [lb,mo]=await Promise.all([rpc('xb_leaderboard',{p_day:d}),rpc('xb_month',{})]);const rows=(lb.rows||[]).slice(0,3),top=(mo.rows||[]).slice(0,3),nx=addDay(d,1);
+    const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),C=540;
+    const bg=g.createRadialGradient(540,260,40,540,600,1200);bg.addColorStop(0,'#2a6143');bg.addColorStop(.55,'#0d2418');bg.addColorStop(1,'#061009');g.fillStyle=bg;g.fillRect(0,0,1080,1350);
+    g.fillStyle='#fff';for(let i=0;i<70;i++){g.globalAlpha=.2+(i%3)*.15;g.beginPath();g.arc((i*397)%1080,(i*733)%1350,2+(i%4)*1.4,0,7);g.fill()}g.globalAlpha=1;g.textAlign='center';
+    g.font='700 64px Prompt';g.fillStyle='#fbf8f0';g.fillText('แชมป์ Hibi Xmas Beat',C,120);g.font='500 38px Prompt';g.fillStyle='#ffb340';g.fillText('วันที่ '+thDay(d)+' · '+SONG[songOf(d)],C,180,1000);
+    if(pose.complete&&pose.naturalWidth)g.drawImage(pose,C-210,200,420,420);
+    const medal=['🥇','🥈','🥉'];
+    if(!rows.length){g.font='600 48px Prompt';g.fillStyle='#fbf8f0';g.fillText('วันนั้นยังไม่มีผู้เล่นโหมดยาก',C,720)}
+    rows.forEach((x,i)=>{const y=700+i*104;g.fillStyle=i?'#ffffff14':'#ffb34033';g.beginPath();g.roundRect(110,y-68,860,90,22);g.fill();
+      g.textAlign='left';g.font='600 50px Prompt';g.fillStyle='#fbf8f0';g.fillText(medal[i]+'  '+x.nickname,140,y,560);g.textAlign='right';g.fillStyle='#8fcc5a';g.font='700 50px Prompt';g.fillText(Number(x.accuracy).toFixed(2)+'%',940,y);g.textAlign='center'});
+    let y=1035;g.font='600 36px Prompt';g.fillStyle='#ffb340';g.fillText('แต้มสะสมชิงถ้วยชาวัน + แปรงชาเซ็น',C,y);g.font='500 34px Prompt';g.fillStyle='#fbf8f0';
+    g.fillText(top.length?top.map((x,i)=>(i+1)+'. '+x.nickname+' '+x.points).join('   '):'ยังไม่มีแต้ม',C,y+54,1000);
+    g.font='500 34px Prompt';g.fillStyle='#bfd0c2';g.fillText('เพลงวันนี้ ('+thDay(nx)+'): '+SONG[songOf(nx)]+' · ภารกิจ: '+misOf(nx),C,y+140,1010);
+    g.font='600 34px Prompt';g.fillStyle='#fbf8f0';g.fillText('เล่นได้ทุกวันถึง 31 ธ.ค. · Hibi Matcha Cafe',C,y+200,1000);
+    annBlob=await new Promise(ok=>c.toBlob(ok,'image/png'));$('annImg').src=URL.createObjectURL(annBlob);$('annImg').hidden=false;$('adl').disabled=!annBlob;
+    $('acap').value='🏆 แชมป์ Hibi Xmas Beat วันที่ '+thDay(d)+(rows[0]?' คือคุณ '+rows[0].nickname+' แม่นยำ '+Number(rows[0].accuracy).toFixed(2)+'%!':'')+'\n\n'+
+      'วันนี้ ('+thDay(nx)+') เพลง '+SONG[songOf(nx)]+'\n🎯 ภารกิจ: '+misOf(nx)+' (+3 แต้ม)\n\nเล่นวันไหนรับคูปอง 5% · สะสมแต้มทั้งเดือนชิงถ้วยชาวัน + แปรงชาเซ็น\n'+(ov&&ov.config&&ov.config.game_url?'👉 '+ov.config.game_url+'\n':'')+'\n#HibiMatchaCafe #HibiXmasBeat'}
+  catch(e){alert('สร้างภาพไม่สำเร็จ')}$('amk').disabled=false};
+$('adl').onclick=()=>{if(!annBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(annBlob);a.download='hibi-xmas-champ-'+($('aday').value||'')+'.png';document.body.appendChild(a);a.click();a.remove()};
+
+function boot(){$('login').hidden=true;$('app').hidden=false;$('aday').value=addDay(bkk(),-1);load();scanned()}
+function scanned(){let c=null;try{c=new URLSearchParams(location.search).get('c')}catch(e){}if(!c)return;history.replaceState(null,'',location.pathname);
+  const t=[...$('tabs').children].find(x=>x.dataset.t==='redeem');if(t)t.click();$('code').value=c;$('code').oninput();$('chk').click();$('note').focus()}
+if(tok)boot();
+}
+</script>
+</body>
+</html>
