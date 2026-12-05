@@ -20,7 +20,7 @@ header{width:min(480px,100%);padding:12px 16px 8px;display:flex;align-items:cent
 h1{margin:0;font-size:24px;line-height:1.05;font-weight:700}h1 b{color:var(--l0)}
 header small{color:var(--mute);font-size:13px;text-align:right;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cab{position:relative;width:min(480px,100%);flex:1;min-height:560px;max-height:900px;border-radius:22px 22px 0 0;overflow:hidden;background:linear-gradient(#163a26,#0a1d12);box-shadow:inset 0 0 0 2px #2f5c40;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;left:0;right:0;top:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;font-weight:600;pointer-events:none}
 .hud .acc{font-size:24px;font-variant-numeric:tabular-nums}.hud .acc small{display:block;font-size:12px;color:var(--mute);font-weight:500}
 .quit{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;background:#ffffffd9;color:#2b2b2b;border:0;border-radius:999px;padding:8px 14px;min-height:40px;font-family:inherit;font-weight:600;font-size:14px;box-shadow:0 2px 8px #0003;cursor:pointer}.quit[hidden]{display:none}
@@ -71,6 +71,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--l2);outline-off
 .tg{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-top:8px}.tg input{width:20px;height:20px;accent-color:var(--l1)}
 button.lineshare{background:#06C755;color:#fff}
 .prize{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px;text-align:left;font-size:13px}.prize li{background:#ffb34018;border-radius:10px;padding:6px 10px}
+.usebtn{display:block;width:100%;margin-top:6px;min-height:44px;border:0;border-radius:10px;background:#1b1b1b;color:#ffe28a;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.ucard{max-width:360px;text-align:center}.ucard .coupon{font-size:15px}.ucard .coupon b{font-size:34px;margin:4px 0}
+.qr{position:static;background:#fff;border-radius:12px;padding:10px;width:min(220px,62vw);height:auto;aspect-ratio:1;box-sizing:border-box;margin:10px auto 6px;display:block}.qr[hidden]{display:none}
+.live{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-weight:700}.live i{width:10px;height:10px;border-radius:50%;background:#e8413a;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}.udone{font-size:22px;font-weight:800;color:#8fd16a;margin:14px 0}
 .coupon.small{padding:6px 10px;font-size:13px}.coupon.small b{font-size:18px}
 .reward{background:var(--l2);color:#1b1b1b;border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:600;text-align:center}.reward b{display:block;font-size:24px;letter-spacing:2px}
 .tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1;min-height:42px;border:0;border-radius:12px;background:#ffffff14;color:var(--ink);font:600 14px Prompt,sans-serif;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--l1);color:#0b2016}
@@ -187,8 +192,21 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
     </div>
   </div>
 </div>
+<div class="ov" id="usec" hidden style="position:fixed;z-index:20">
+  <div class="card ucard">
+    <h2>ใช้คูปองที่ร้าน</h2>
+    <p id="uName"></p>
+    <div id="uCoupon"></div>
+    <canvas class="qr" id="uQr" width="232" height="232" aria-label="QR สำหรับพนักงานสแกน"></canvas>
+    <p class="live"><i></i><span id="uClock"></span></p>
+    <p class="tip" id="uTip">ยื่นหน้าจอนี้ให้พนักงาน · พนักงานสแกน QR หรือพิมพ์รหัสในระบบร้าน<br>รหัสจะใช้ได้หลังพนักงานกดยืนยันเท่านั้น</p>
+    <div class="udone" id="uDone" hidden>✅ ใช้คูปองเรียบร้อย<br><small style="font-size:15px;color:var(--mute)">ขอบคุณที่มาอุดหนุน Hibi ค่ะ</small></div>
+    <button class="go" id="uBack" style="width:100%;min-height:48px;margin-top:8px">‹ กลับ</button>
+  </div>
+</div>
 <footer>เพลงคริสต์มาสพื้นบ้าน (สาธารณสมบัติ) · Hibi Matcha Cafe</footer>
 
+<script src="qr.js"></script>
 <script>
 {
 const HZ=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*Math.pow(2,({C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]-4))/12)};
@@ -397,8 +415,8 @@ let tok=null,me=null,online=true;try{tok=localStorage.getItem('xb_tok')}catch(e)
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=[...Array(31)].map((_,i)=>'2026-12-'+String(i+1).padStart(2,'0'));
 const KIND={daily:c=>'คูปองเล่นวันที่ '+thDay(c.day)+' · ส่วนลด 5%',stamp3:c=>'ครบ 3 วัน · '+(c.perk||'อัปเกรดนมโอ๊ตฟรี'),stamp5:c=>'ครบ 5 วัน · ส่วนลด 10%',stamp7:c=>'ครบ 7 วัน · ส่วนลด 20%',win:c=>'ที่ 1 ของวันที่ '+thDay(c.day)+' · ส่วนลด '+Number(c.pct)+'%'};
-function couponHtml(c,small){const st=c.redeemed?'ใช้แล้ว':c.expired?'หมดอายุแล้ว':c.valid_to?'ใช้ได้ถึง '+thDay(c.valid_to)+' · โชว์รหัสนี้ที่ร้าน':'โชว์รหัสนี้ที่ร้าน';
-  return '<div class="coupon'+(small?' small':'')+(c.redeemed||c.expired?' used':'')+'">'+(KIND[c.kind]||KIND.win)(c)+'<b>'+esc(c.code)+'</b>'+st+'</div>'}
+function couponHtml(c,small,noBtn){const st=c.redeemed?'ใช้แล้ว':c.expired?'หมดอายุแล้ว':c.valid_to?'ใช้ได้ถึง '+thDay(c.valid_to)+' · โชว์รหัสนี้ที่ร้าน':'โชว์รหัสนี้ที่ร้าน';
+  return '<div class="coupon'+(small?' small':'')+(c.redeemed||c.expired?' used':'')+'">'+(KIND[c.kind]||KIND.win)(c)+'<b>'+esc(c.code)+'</b>'+st+(!c.redeemed&&!c.expired&&!small&&!noBtn?'<button class="usebtn" data-c="'+esc(c.code)+'">ใช้คูปองนี้ที่ร้าน</button>':'')+'</div>'}
 const MS={3:1,5:1,7:1};
 function memBox(){const el=$('mem');$('guest').hidden=!!me;
   if(!online){el.innerHTML='<h3>ระบบสมาชิกและอันดับ</h3><p>ใช้ได้บนเว็บเกมของร้าน ตอนนี้เล่นแบบไม่บันทึกได้</p>';return}
@@ -415,6 +433,19 @@ function memBox(){const el=$('mem');$('guest').hidden=!!me;
   if($('pushT'))$('pushT').onchange=async e=>{try{const r=await rpc('xb_set_push',{p_token:tok,p_on:e.target.checked});if(!r.error){me=r}}catch(x){}};
   misBox();
   $('outBtn').onclick=()=>{tok=null;me=null;try{localStorage.removeItem('xb_tok')}catch(e){}try{if(window.liff&&liff.isLoggedIn())liff.logout()}catch(e){}memBox()}}
+let uCode=null,uTimer=null,uPoll=null;
+function drawQr(text){const cv=$('uQr');try{const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=4,sz=cv.width,cell=Math.floor(sz/(n+m*2)),o=Math.floor((sz-cell*n)/2),g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,sz,sz);g.fillStyle='#14281c';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect(o+x*cell,o+y*cell,cell,cell);cv.hidden=false}catch(e){cv.hidden=true}}
+function uTick(){$('uClock').textContent=new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function uShow(){const c=me&&(me.coupons||[]).find(x=>x.code===uCode);if(!c){uClose();return}
+  $('uCoupon').innerHTML=couponHtml(c,false,true);const done=!!c.redeemed;$('uDone').hidden=!done;$('uQr').hidden=done||c.expired;$('uTip').hidden=done}
+function useCoupon(code){if(!me)return;uCode=code;$('uName').innerHTML='ของ <b>'+esc(me.nickname)+'</b>';uShow();
+  drawQr(new URL('admin.html?c='+encodeURIComponent(code),location.href).href);uTick();$('usec').hidden=false;
+  clearInterval(uTimer);uTimer=setInterval(uTick,1000);clearInterval(uPoll);
+  uPoll=setInterval(async()=>{try{const r=await rpc('xb_me',{p_token:tok});if(!r.error){me=r;uShow();const c=(me.coupons||[]).find(x=>x.code===uCode);if(c&&c.redeemed){clearInterval(uPoll);memBox()}}}catch(e){}},4000)}
+function uClose(){clearInterval(uTimer);clearInterval(uPoll);uCode=null;$('usec').hidden=true;memBox()}
+$('uBack').onclick=uClose;
+document.addEventListener('click',e=>{const b=e.target.closest('.usebtn');if(b){e.preventDefault();useCoupon(b.dataset.c)}});
 function today(){const d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,10)}
 async function loadMe(){if(!tok){memBox();return}try{const r=await rpc('xb_me',{p_token:tok});if(r.error){tok=null;try{localStorage.removeItem('xb_tok')}catch(e){}}else{me=r;await useRef()}}catch(e){online=false}memBox()}
 // ---------- LINE Login via LIFF. Paste the LIFF ID from LINE Developers; empty = button hidden.

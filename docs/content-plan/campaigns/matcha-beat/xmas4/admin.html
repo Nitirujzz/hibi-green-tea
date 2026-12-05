@@ -135,7 +135,7 @@ const API='https://abogzlkjdwhxjvzxemvd.supabase.co/rest/v1/rpc/',KEY='sb_publis
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function rpc(fn,body){const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
-let tok=null,ov=null;try{tok=sessionStorage.getItem('xb_admin')}catch(e){}
+let tok=null,ov=null;try{tok=localStorage.getItem('xb_admin')||sessionStorage.getItem('xb_admin')}catch(e){}
 const SONG={jingle:'Jingle Bells',wish:'We Wish You a Merry Christmas',deck:'Deck the Halls',tree:'O Christmas Tree',joy:'Joy to the World',silent:'Silent Night'};
 const SONGS=['jingle','wish','deck','tree','joy','silent'],songOf=d=>SONGS[(+d.slice(8)-1)%6];
 const MISL=['คอมโบครึ่งเพลงขึ้นไป','PERFECT 60% ของโน้ตขึ้นไป','แม่นยำ 92% ขึ้นไป','ท่อน FINAL ไม่พลาดเลย','โหมดยาก แม่นยำ 85% ขึ้นไป'],misOf=d=>MISL[((+d.slice(8))*7+3)%5];
@@ -143,11 +143,11 @@ const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ
 const thDay=d=>d?+String(d).slice(8,10)+' '+TH_M[+String(d).slice(5,7)-1]:'';
 const thTime=t=>t?new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const bkk=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10),addDay=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
-function logout(){tok=null;try{sessionStorage.removeItem('xb_admin')}catch(e){}$('app').hidden=true;$('login').hidden=false}
+function logout(){tok=null;try{localStorage.removeItem('xb_admin');sessionStorage.removeItem('xb_admin')}catch(e){}$('app').hidden=true;$('login').hidden=false}
 function guard(r){if(r&&r.error==='session'){logout();$('lerr').textContent='หมดเวลา กรุณาเข้าสู่ระบบใหม่';return true}return false}
 
 $('lgo').onclick=async()=>{$('lerr').textContent='';$('lgo').disabled=true;
-  try{const r=await rpc('xb_admin_login',{p_name:$('ln').value,p_pass:$('lp').value});if(r.error){$('lerr').textContent=r.error}else{tok=r.token;try{sessionStorage.setItem('xb_admin',tok)}catch(e){}$('lp').value='';boot()}}
+  try{const r=await rpc('xb_admin_login',{p_name:$('ln').value,p_pass:$('lp').value});if(r.error){$('lerr').textContent=r.error}else{tok=r.token;try{localStorage.setItem('xb_admin',tok)}catch(e){}$('lp').value='';boot()}}
   catch(e){$('lerr').textContent='เชื่อมต่อไม่ได้'}$('lgo').disabled=false};
 $('lp').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
 $('out').onclick=e=>{e.preventDefault();logout()};
@@ -231,7 +231,9 @@ $('amk').onclick=async()=>{const d=$('aday').value||addDay(bkk(),-1);$('amk').di
   catch(e){alert('สร้างภาพไม่สำเร็จ')}$('amk').disabled=false};
 $('adl').onclick=()=>{if(!annBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(annBlob);a.download='hibi-xmas-champ-'+($('aday').value||'')+'.png';document.body.appendChild(a);a.click();a.remove()};
 
-function boot(){$('login').hidden=true;$('app').hidden=false;$('aday').value=addDay(bkk(),-1);load()}
+function boot(){$('login').hidden=true;$('app').hidden=false;$('aday').value=addDay(bkk(),-1);load();scanned()}
+function scanned(){let c=null;try{c=new URLSearchParams(location.search).get('c')}catch(e){}if(!c)return;history.replaceState(null,'',location.pathname);
+  const t=[...$('tabs').children].find(x=>x.dataset.t==='redeem');if(t)t.click();$('code').value=c;$('code').oninput();$('chk').click();$('note').focus()}
 if(tok)boot();
 }
 </script>
