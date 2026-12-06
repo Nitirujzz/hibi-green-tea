@@ -53,6 +53,7 @@
 | 27 พ.ย. | 19:30 | Matcha Lab #2 หินโม่ (no-VO) · IG 6b030907bf5d5a73b69e0779 · FB 6b03090ec72676f5e93bb711 · TikTok 6b03091ad864a01105d38bce | IG + FB + TikTok (แจ้งเตือน) |
 - 22 พ.ย.: ย้ายคลิป “ช่วงพัก” 5 โพสต์ไปเป็น draft (IG 6aec004c71cbe1a7c3d87353, 6aec007212c344f9814476a3 · FB 6aec004c71cbe1a7c3d87352, 6aec007212c344f9814476a2 · TikTok 6aec007212c344f9814476a4) ตามแผน reset (`../07-reset-plan-dec26.md`)
 | 1 ธ.ค. | 08:00 | ตามหา Sourdough Partner (ภาพ E+F, เนย EVOO + Hibi & Capy) · IG 6b0db6b014de4c5c95383d0c · FB 6b0db6b214de4c5c95383d85 · TikTok 6b0db6b714de4c5c95383e3f | IG + FB + TikTok (แจ้งเตือน) |
+| 7 ธ.ค. | 19:00 | ซูเปอร์แมน Capy (Hibi & Capy reel 42 วิ, no-VO) · IG 6b14d6d8b4760ec00e3fda05 · FB 6b14d6db6f7991d6c50b5c82 · TikTok 6b14d6dd917a597feb840d62 | IG + FB + TikTok (แจ้งเตือน) |
 - ทีมร้านตั้งเองด้วย (ดูใน Buffer): มัทฉะ vs ชาเขียว 28 ต.ค. · Nutty 30 ต.ค. 11:00 · Yame Saeakari 1 พ.ย. 11:00 · Hojicha Kokoro 2 พ.ย.
 - ปฏิทินเดือน ต.ค. ฉบับเต็ม: `../calendar/2026-10-content-calendar.md`
 
