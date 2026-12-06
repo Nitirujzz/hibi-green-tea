@@ -97,6 +97,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 @keyframes bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-8px) rotate(4deg)}}
 .ch.sad{filter:grayscale(.8) brightness(.8);animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .rpose{width:176px;height:176px;object-fit:contain;display:block;margin:-8px auto 0}
+.prule{font-size:13px;opacity:.85;margin:6px 0 0}
 .today{color:var(--l2)!important;font-weight:600;margin:0 0 2px!important}
 .song em.tag{background:var(--l0);color:#fff}
 .coupon{background:linear-gradient(135deg,#ffe28a,#ffb340);color:#1b1b1b;border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:600;text-align:center;font-size:14px}.coupon b{display:block;font-size:22px;letter-spacing:2px}.coupon.used{background:#ffffff14;color:var(--mute)}
@@ -132,8 +133,9 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
       <div class="songs" id="songs"></div>
       <ul class="rules">
         <li>เล่นวันไหน (โหมดไหนก็ได้) รับคูปอง <b>5%</b> ใช้ได้วันนั้นและวันถัดไป · สะสมครบ 3 วัน <b>อัปเกรดนมโอ๊ตฟรี</b> · 5 วัน <b>10%</b> · 7 วัน <b>20%</b></li>
+        <li>คูปองทุกใบ <b>ใช้เมื่อซื้อครบ 150 บาท</b>/บิล · 1 บิลใช้ได้ 1 คูปอง</li>
         <li><b>โหมดยาก</b> ขึ้นอันดับประจำวัน · ที่ 1 ของวัน (ปิดเที่ยงคืน) รับคูปอง <b>5% → 10% → 15%</b> ตามจำนวนครั้งที่ชนะ</li>
-        <li>อันดับรายวันได้แต้มสะสม: ที่ 1 = 10 · ที่ 2 = 7 · ที่ 3 = 5 · ที่ 4–10 = 2 → <b>แต้มรวมสูงสุดเดือนธันวาคม</b> ชิงถ้วยชาวัน + แปรงชาเซ็น</li>
+        <li>อันดับรายวันได้แต้มสะสม: ที่ 1 = 10 · ที่ 2 = 7 · ที่ 3 = 5 · ที่ 4–10 = 2 → <b>แต้มรวมสูงสุดเดือนธันวาคม</b> ชิงถ้วยชาวัน + แปรงชาเซ็น · <b>ผู้มีสิทธิ์รับรางวัล</b>: เล่นโหมดยากติดอันดับอย่างน้อย 7 วัน หรือมีแต้มรวม 30 แต้มขึ้นไป</li>
         <li>กดผิดปุ่ม หรือกดตอนไม่มีโน้ต = <b>พลาด</b> · % สูงสุดชนะ ถ้าเสมอ ดูค่าคลาดเฉลี่ยที่น้อยกว่า</li>
         <li><b>ภารกิจประจำวัน</b> (โหมดปกติ/ยาก) ทำสำเร็จ +3 แต้ม · <b>ท้าเพื่อนใน LINE</b> เพื่อนสมัครแล้วเล่นครั้งแรก คุณได้ +2 แต้ม (สูงสุด 3 คน)</li>
         <li>เพลงเปลี่ยนทุกวัน · พรุ่งนี้: <span id="tmr"></span></li>
@@ -204,7 +206,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
     <div id="uCoupon"></div>
     <canvas class="qr" id="uQr" width="232" height="232" aria-label="QR สำหรับพนักงานสแกน"></canvas>
     <p class="live"><i></i><span id="uClock"></span></p>
-    <p class="tip" id="uTip">ยื่นหน้าจอนี้ให้พนักงาน · พนักงานสแกน QR หรือพิมพ์รหัสในระบบร้าน<br>รหัสจะใช้ได้หลังพนักงานกดยืนยันเท่านั้น</p>
+    <p class="tip" id="uTip">ใช้ได้เมื่อยอดบิลครบ 150 บาท · ยื่นหน้าจอนี้ให้พนักงาน · พนักงานสแกน QR หรือพิมพ์รหัสในระบบร้าน<br>รหัสจะใช้ได้หลังพนักงานกดยืนยันเท่านั้น</p>
     <div class="udone" id="uDone" hidden>✅ ใช้คูปองเรียบร้อย<br><small style="font-size:15px;color:var(--mute)">ขอบคุณที่มาอุดหนุน Hibi ค่ะ</small></div>
     <button class="go" id="uBack" style="width:100%;min-height:48px;margin-top:8px">‹ กลับ</button>
   </div>
@@ -421,7 +423,7 @@ let tok=null,me=null,online=true;try{tok=localStorage.getItem('xb_tok')}catch(e)
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=[...Array(31)].map((_,i)=>'2026-12-'+String(i+1).padStart(2,'0'));
 const KIND={daily:c=>'คูปองเล่นวันที่ '+thDay(c.day)+' · ส่วนลด 5%',stamp3:c=>'ครบ 3 วัน · '+(c.perk||'อัปเกรดนมโอ๊ตฟรี'),stamp5:c=>'ครบ 5 วัน · ส่วนลด 10%',stamp7:c=>'ครบ 7 วัน · ส่วนลด 20%',win:c=>'ที่ 1 ของวันที่ '+thDay(c.day)+' · ส่วนลด '+Number(c.pct)+'%'};
-function couponHtml(c,small,noBtn){const st=c.redeemed?'ใช้แล้ว':c.expired?'หมดอายุแล้ว':c.valid_to?'ใช้ได้ถึง '+thDay(c.valid_to)+' · โชว์รหัสนี้ที่ร้าน':'โชว์รหัสนี้ที่ร้าน';
+function couponHtml(c,small,noBtn){const st=c.redeemed?'ใช้แล้ว':c.expired?'หมดอายุแล้ว':c.valid_to?'ใช้ได้ถึง '+thDay(c.valid_to)+' · ซื้อครบ 150.- · โชว์รหัสนี้ที่ร้าน':'ซื้อครบ 150.- · โชว์รหัสนี้ที่ร้าน';
   return '<div class="coupon'+(small?' small':'')+(c.redeemed||c.expired?' used':'')+'">'+(KIND[c.kind]||KIND.win)(c)+'<b>'+esc(c.code)+'</b>'+st+(!c.redeemed&&!c.expired&&!small&&!noBtn?'<button class="usebtn" data-c="'+esc(c.code)+'">ใช้คูปองนี้ที่ร้าน</button>':'')+'</div>'}
 const MS={3:1,5:1,7:1};
 function memBox(){const el=$('mem');$('guest').hidden=!!me;
@@ -431,7 +433,7 @@ function memBox(){const el=$('mem');$('guest').hidden=!!me;
   el.innerHTML='<h3>สวัสดี '+esc(me.nickname)+'<button class="alt" id="outBtn">ออกจากระบบ</button></h3><div class="stamps">'+
     [...Array(7)].map((_,i)=>'<i class="'+(i<n?'on':'')+(MS[i+1]?' ms':'')+'">'+(i<n?Number(me.days[i].slice(8)):i+1)+'</i>').join('')+'</div>'+
     '<p>สะสมแล้ว '+n+' วัน'+(me.days.includes(today())?' · วันนี้ได้คูปองแล้ว':' · เล่นวันนี้รับคูปอง 5%')+(next?' · อีก '+(next-n)+' วันถึงรางวัลขั้นถัดไป':'')+'</p>'+
-    (me.month?'<p>แต้มสะสมเดือนนี้: <b>'+Number(me.month.points)+' แต้ม</b> · อันดับ '+Number(me.month.rank)+' ของเดือน<br><small>อันดับรายวัน '+Number(me.month.rank_pts)+' · ภารกิจ '+Number(me.month.mission_pts)+' · ชวนเพื่อน '+Number(me.month.ref_pts)+'</small></p>':'<p>เก็บแต้มชิงชาวัน: ติดอันดับ 1–10 ของวัน (โหมดยาก) · ทำภารกิจ · ชวนเพื่อน</p>')+
+    (me.month?'<p>แต้มสะสมเดือนนี้: <b>'+Number(me.month.points)+' แต้ม</b> · อันดับ '+Number(me.month.rank)+' ของเดือน<br>'+(me.month.eligible?'✅ ผ่านเกณฑ์รับรางวัลแล้ว':'🎯 เกณฑ์รับรางวัล: อีก '+Math.max(0,30-Number(me.month.points))+' แต้ม หรือเล่นโหมดยากติดอันดับอีก '+Math.max(0,7-Number(me.month.days||0))+' วัน')+'<br><small>อันดับรายวัน '+Number(me.month.rank_pts)+' · ภารกิจ '+Number(me.month.mission_pts)+' · ชวนเพื่อน '+Number(me.month.ref_pts)+'</small></p>':'<p>เก็บแต้มชิงชาวัน: ติดอันดับ 1–10 ของวัน (โหมดยาก) · ทำภารกิจ · ชวนเพื่อน</p>')+
     '<p>เพื่อนที่ชวนมาเล่นแล้ว: '+Number(me.friends||0)+'/3 คน</p>'+
     (me.line?'<label class="tg"><input type="checkbox" id="pushT"'+(me.push_ok?' checked':'')+'> รับแจ้งเตือนทาง LINE (ตอนได้แชมป์ และเตือนเพลงประจำวัน)</label>':'')+
     (me.today_best?'<p>โหมดยากวันนี้ของคุณ: <b>'+Number(me.today_best.accuracy).toFixed(2)+'%</b></p>':'')+
@@ -481,11 +483,11 @@ $('aGo').onclick=async()=>{const n=$('aNick').value.trim(),p=$('aPin').value.tri
     if(r.error){$('aErr').textContent=r.error}else{tok=r.token;try{localStorage.setItem('xb_tok',tok)}catch(e){}$('aPin').value='';$('auth').hidden=true;await loadMe()}}
   catch(e){$('aErr').textContent='เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง'}$('aGo').disabled=false};
 let lbDay=bkkDay(),lbView='day';const LB0='2026-12-01';
-const PRIZES='<ul class="prize"><li>🥇 ที่ 1: ถ้วยชาวัน + แปรงชาเซ็น + เครื่องดื่มฟรี 5 แก้ว</li><li>🥈 ที่ 2: แปรงชาเซ็น + เครื่องดื่มฟรี 3 แก้ว</li><li>🥉 ที่ 3: เครื่องดื่มฟรี 3 แก้ว</li><li>ที่ 4–10: เครื่องดื่มฟรี 1 แก้ว</li></ul>';
+const PRIZES='<ul class="prize"><li>🥇 ที่ 1: ถ้วยชาวัน + แปรงชาเซ็น + เครื่องดื่มฟรี 5 แก้ว</li><li>🥈 ที่ 2: แปรงชาเซ็น + เครื่องดื่มฟรี 3 แก้ว</li><li>🥉 ที่ 3: เครื่องดื่มฟรี 3 แก้ว</li><li>ที่ 4–10: เครื่องดื่มฟรี 1 แก้ว</li></ul><p class="prule">ผู้มีสิทธิ์รับรางวัล: เล่นโหมดยากติดอันดับ ≥ 7 วัน หรือแต้มรวม ≥ 30 · ✓ = ผ่านเกณฑ์แล้ว</p>';
 async function showMonth(){$('lbNav').hidden=true;$('lbWin').innerHTML=PRIZES;$('lbList').innerHTML='<li><span>กำลังโหลด…</span></li>';$('lbNote').textContent='';
   try{const r=await rpc('xb_month',{}),rows=r.rows||[];
-    $('lbList').innerHTML=rows.length?rows.map((x,i)=>`<li class="${me&&x.nickname===me.nickname?'me':''}"><b>${i+1}</b><span>${esc(x.nickname)}</span><strong>${Number(x.points)} แต้ม</strong><em>ที่ 1 × ${Number(x.firsts)}</em></li>`).join(''):'<li><span>ยังไม่มีแต้ม เล่นโหมดยากเพื่อเริ่มสะสม!</span></li>';
-    $('lbNote').textContent=(r.final?'ผลสุดท้าย · ':'แต้มของวันนี้ยังเปลี่ยนได้จนเที่ยงคืน · ')+'แต้มเท่ากัน ดูจำนวนครั้งที่ได้ที่ 1 · ผู้ได้รางวัลต้องมาเล่นยืนยันที่ร้าน'}
+    $('lbList').innerHTML=rows.length?rows.map((x,i)=>`<li class="${me&&x.nickname===me.nickname?'me':''}"><b>${i+1}</b><span>${esc(x.nickname)}</span><strong>${Number(x.points)} แต้ม</strong><em>${x.eligible?'✓ ':''}ที่ 1 × ${Number(x.firsts)}</em></li>`).join(''):'<li><span>ยังไม่มีแต้ม เล่นโหมดยากเพื่อเริ่มสะสม!</span></li>';
+    $('lbNote').textContent=(r.final?'ผลสุดท้าย · ':'แต้มของวันนี้ยังเปลี่ยนได้จนเที่ยงคืน · ')+'แต้มเท่ากัน ดูจำนวนครั้งที่ได้ที่ 1 · รางวัลไล่ตามลำดับเฉพาะคนที่ผ่านเกณฑ์ · ผู้ได้รางวัลต้องมาเล่นยืนยันที่ร้าน'}
   catch(e){$('lbList').innerHTML='<li><span>อันดับใช้ได้บนเว็บเกมของร้าน</span></li>'}}
 $('lbTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;lbView=b.dataset.v;[...$('lbTabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));showLb()};
 async function showLb(){$('lb').hidden=false;[...$('lbTabs').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===lbView));if(lbView==='month')return showMonth();$('lbNav').hidden=false;const td=bkkDay(),lo=td<LB0?td:LB0;if(lbDay>td)lbDay=td;if(lbDay<lo)lbDay=lo;

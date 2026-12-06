@@ -24,7 +24,7 @@ section[hidden]{display:none}
 .card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
 .card h2{margin:0 0 8px;font-size:18px}
 label{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
-input[type=text],input[type=password],input[type=date],input[type=url]{width:100%;font:16px Prompt,sans-serif;padding:11px 14px;border-radius:12px;border:2px solid #3d6b4c;background:#0b2016;color:var(--ink)}
+input[type=text],input[type=password],input[type=date],input[type=url],input[type=number]{width:100%;font:16px Prompt,sans-serif;padding:11px 14px;border-radius:12px;border:2px solid #3d6b4c;background:#0b2016;color:var(--ink)}
 #code{font-size:26px;letter-spacing:3px;text-transform:uppercase;text-align:center;font-weight:700}
 button.go,button.alt{min-height:48px;border:0;border-radius:12px;font:700 16px Prompt,sans-serif;cursor:pointer;padding:0 16px}
 button.go{background:var(--red);color:#fff}button.alt{background:#ffffff1a;color:var(--ink)}button.ok{background:var(--green);color:#0b2016}
@@ -75,13 +75,14 @@ td button{min-height:36px;font-size:13px;padding:0 10px}
       <h2>ตรวจ / ใช้คูปอง</h2>
       <p class="mute">ให้ลูกค้าเปิดเกม → กล่องสมาชิก → พิมพ์รหัสที่เห็น (เช่น HBD-AB12C)</p>
       <label for="code">รหัสคูปอง</label><input type="text" id="code" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="HBD-XXXXX">
+      <label for="bill">ยอดบิล (บาท) <b>จำเป็น</b> · ขั้นต่ำ 150 บาท</label><input type="number" id="bill" inputmode="numeric" min="1" max="100000" step="1" placeholder="เช่น 178">
       <label for="note">หมายเหตุ (สาขา / เลขบิล) ไม่บังคับ</label><input type="text" id="note" maxlength="60">
       <div class="row"><button class="alt" id="chk">ตรวจสอบ</button><button class="go ok" id="use" disabled>ยืนยันใช้คูปอง</button></div>
       <div id="cres"></div>
     </div>
     <div class="card"><h2>ประเภทรหัส</h2>
       <div class="kv"><span>HBD-</span><b>เล่นรายวัน ส่วนลด 5% · ใช้ได้วันที่เล่นและวันถัดไป</b><span>HB3-</span><b>ครบ 3 วัน · อัปเกรดนมโอ๊ตฟรี 1 แก้ว</b><span>HB5-</span><b>ครบ 5 วัน · ส่วนลด 10%</b><span>HB7-</span><b>ครบ 7 วัน · ส่วนลด 20%</b><span>HBW-</span><b>แชมป์รายวัน · 5% / 10% / 15%</b></div>
-      <p class="mute">1 บิลใช้ได้ 1 คูปอง (ตามเงื่อนไขที่ร้านประกาศ) · ระบบไม่ให้ใช้รหัสซ้ำ</p></div>
+      <p class="mute">ใช้ได้เมื่อ<b>ยอดบิลครบ 150 บาท</b> · 1 บิลใช้ได้ 1 คูปอง · ระบบไม่ให้ใช้รหัสซ้ำ · ต้องกรอกยอดบิลทุกครั้ง (ใช้คำนวณผลแคมเปญ)</p></div>
   </section>
 
   <section id="dash" hidden>
@@ -163,14 +164,17 @@ function showCoupon(r){cur=r;const box=$('cres');$('use').disabled=!(r&&r.status
   box.innerHTML='<div class="res '+cls+'"><div class="st">'+head+'</div><div class="lb">'+esc(r.label)+'</div><div class="kv">'+
     '<span>รหัส</span><b>'+esc(r.code)+'</b><span>ของ</span><b>'+esc(r.member&&r.member.nickname)+(r.member&&r.member.line?' (LINE)':'')+'</b>'+
     '<span>ได้เมื่อ</span><b>'+thDay(r.day)+'</b>'+(r.valid_to?'<span>ใช้ได้ถึง</span><b>'+thDay(r.valid_to)+'</b>':'')+
-    (r.redeemed_at?'<span>ใช้เมื่อ</span><b>'+thTime(r.redeemed_at)+' โดย '+esc(r.redeemed_by)+'</b>':'')+'</div>'+
-    (r.status==='ok'?'<p class="mute">ให้ลูกค้าโชว์หน้าจอเกมที่มีชื่อ '+esc(r.member&&r.member.nickname)+' และรหัสนี้</p>':'')+'</div>'}
+    (r.redeemed_at?'<span>ใช้เมื่อ</span><b>'+thTime(r.redeemed_at)+' โดย '+esc(r.redeemed_by)+'</b>':'')+(r.bill_amount?'<span>ยอดบิล</span><b>'+Number(r.bill_amount).toLocaleString()+' บาท</b>':'')+'</div>'+
+    (r.status==='ok'?'<p class="mute">ให้ลูกค้าโชว์หน้าจอเกมที่มีชื่อ '+esc(r.member&&r.member.nickname)+' และรหัสนี้ · กรอกยอดบิล (ขั้นต่ำ '+Number(r.min_bill||150)+' บาท) แล้วกดยืนยัน</p>':'')+'</div>'}
 $('code').oninput=()=>{let v=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length>3)v=v.slice(0,3)+'-'+v.slice(3,8);$('code').value=v;showCoupon(null)};
 $('code').onkeydown=e=>{if(e.key==='Enter')$('chk').click()};
 $('chk').onclick=async()=>{const c=$('code').value;if(c.length<9){showCoupon({status:'notfound'});return}
   try{const r=await rpc('xb_admin_lookup',{p_token:tok,p_code:c});if(!guard(r))showCoupon(r)}catch(e){$('cres').innerHTML='<p class="err">เชื่อมต่อไม่ได้</p>'}};
-$('use').onclick=async()=>{if(!cur||cur.status!=='ok')return;if(!confirm('ยืนยันใช้คูปอง '+cur.code+' ของ '+(cur.member&&cur.member.nickname)+'?'))return;$('use').disabled=true;
-  try{const r=await rpc('xb_admin_redeem',{p_token:tok,p_code:cur.code,p_note:$('note').value||null});if(!guard(r)){showCoupon(r);if(r.status==='used'&&r.redeemed_by)$('cres').insertAdjacentHTML('afterbegin','<p style="color:var(--green);font-weight:700">บันทึกการใช้แล้ว ✔</p>')}}
+$('use').onclick=async()=>{if(!cur||cur.status!=='ok')return;const bill=Math.round(Number($('bill').value)),mb=Number(cur.min_bill||150);
+  if(!bill||bill<=0){alert('กรอกยอดบิล (บาท) ก่อนกดใช้คูปอง');$('bill').focus();return}
+  if(bill<mb){alert('ยอดบิล '+bill+' บาท ยังไม่ครบ '+mb+' บาท ใช้คูปองไม่ได้');$('bill').focus();return}
+  if(!confirm('ยืนยันใช้คูปอง '+cur.code+' ของ '+(cur.member&&cur.member.nickname)+'\nยอดบิล '+bill.toLocaleString()+' บาท?'))return;$('use').disabled=true;
+  try{const r=await rpc('xb_admin_redeem',{p_token:tok,p_code:cur.code,p_note:$('note').value||null,p_bill:bill});if(r&&r.error&&r.error!=='session'){alert(r.error);$('use').disabled=false;return}if(!guard(r)){showCoupon(r);$('bill').value='';if(r.status==='used'&&r.redeemed_by)$('cres').insertAdjacentHTML('afterbegin','<p style="color:var(--green);font-weight:700">บันทึกการใช้แล้ว ✔</p>')}}
   catch(e){$('cres').innerHTML='<p class="err">บันทึกไม่สำเร็จ ลองใหม่</p>';$('use').disabled=false}};
 
 // ---------- overview / champions / prizes / push
@@ -178,12 +182,13 @@ const tr=(cells,h)=>'<tr>'+cells.map(c=>h?'<th>'+c+'</th>':'<td>'+c+'</td>').joi
 async function load(){try{const r=await rpc('xb_admin_overview',{p_token:tok});if(guard(r))return;ov=r;render()}catch(e){}}
 function render(){const r=ov,s=r.stats;$('who').textContent=r.admin;
   $('dday').textContent=thDay(r.today);$('dsong').textContent='เพลงวันนี้: '+(SONG[r.song]||r.song)+' · ภารกิจ: '+(r.mission&&r.mission.label);
-  $('dstats').innerHTML=[['ผู้เล่นวันนี้',s.players_today],['รอบที่เล่นวันนี้',s.plays_today],['ทำภารกิจสำเร็จ',s.missions_today],['สมาชิกทั้งหมด',s.members],['สมาชิก LINE',s.line_members],['คูปองที่ออก',s.coupons_issued],['คูปองที่ใช้แล้ว',s.coupons_used],['ใช้วันนี้',s.used_today]].map(([a,b])=>'<div><b>'+Number(b)+'</b>'+a+'</div>').join('');
+  $('dstats').innerHTML=[['ผู้เล่นวันนี้',s.players_today],['รอบที่เล่นวันนี้',s.plays_today],['ทำภารกิจสำเร็จ',s.missions_today],['สมาชิกทั้งหมด',s.members],['สมาชิก LINE',s.line_members],['คูปองที่ออก',s.coupons_issued],['คูปองที่ใช้แล้ว',s.coupons_used],['ใช้วันนี้',s.used_today]].map(([a,b])=>'<div><b>'+Number(b)+'</b>'+a+'</div>').join('')+
+    (r.bills?[['บิลที่บันทึก',r.bills.count],['ยอดบิลรวม (บาท)',r.bills.total],['บิลเฉลี่ย (บาท)',r.bills.avg],['ส่วนลด % รวม (บาท)',r.bills.discount]].map(([a,b])=>'<div><b>'+Number(b).toLocaleString()+'</b>'+a+'</div>').join(''):'');
   $('dbyday').innerHTML=tr(['วันที่','เพลง','ผู้เล่น','รอบ'],1)+r.by_day.map(x=>tr([thDay(x.day),esc(SONG[songOf(x.day)]),x.players,x.plays])).join('');
   $('drecent').innerHTML=tr(['เวลา','พนักงาน','รายการ','หมายเหตุ'],1)+(r.recent.length?r.recent.map(x=>tr([thTime(x.created_at),esc(x.admin),esc(x.action+' '+(x.ref||'')),esc(x.note||'')])).join(''):tr(['ยังไม่มี','','','']));
-  $('wtab').innerHTML=tr(['วันที่','แชมป์','%','คูปอง','สถานะ'],1)+(r.winners.length?r.winners.map(w=>tr([thDay(w.day)+'<br><span class="mute">'+esc(SONG[w.song])+'</span>',esc(w.nickname),Number(w.accuracy).toFixed(2),esc(w.code)+'<br><span class="mute">'+w.pct+'%</span>',w.redeemed_at?'<span class="pill p-ok">ใช้แล้ว</span><br><span class="mute">'+thTime(w.redeemed_at)+'</span>':'<span class="pill p-wait">ยังไม่ใช้</span>'])).join(''):tr(['ยังไม่มีแชมป์ (ตัดสินหลังเที่ยงคืน)','','','','']));
-  $('pnote').textContent=r.final?'จบเดือนแล้ว · กดปิดผลด้านล่างเพื่อล็อกผู้ชนะ':'ผลชั่วคราว · เปลี่ยนได้จนถึงเที่ยงคืน 31 ธ.ค.';
-  $('mtab').innerHTML=tr(['#','ชื่อ','แต้ม','ที่มา','รางวัล'],1)+(r.month.length?r.month.map(m=>tr([m.rank,esc(m.nickname),'<b>'+m.points+'</b>','<span class="mute">อันดับ '+m.rank_pts+' · ภารกิจ '+m.mission_pts+' · ชวน '+m.ref_pts+' · ที่1×'+m.firsts+'</span>',esc(m.prize)])).join(''):tr(['ยังไม่มีแต้ม','','','','']));
+  $('wtab').innerHTML=tr(['วันที่','แชมป์','%','คูปอง','สถานะ'],1)+(r.winners.length?r.winners.map(w=>tr([thDay(w.day)+'<br><span class="mute">'+esc(SONG[w.song])+'</span>',esc(w.nickname),Number(w.accuracy).toFixed(2),esc(w.code)+'<br><span class="mute">'+w.pct+'%</span>',w.redeemed_at?'<span class="pill p-ok">ใช้แล้ว</span><br><span class="mute">'+thTime(w.redeemed_at)+(w.bill_amount?' · '+Number(w.bill_amount).toLocaleString()+' บาท':'')+'</span>':'<span class="pill p-wait">ยังไม่ใช้</span>'])).join(''):tr(['ยังไม่มีแชมป์ (ตัดสินหลังเที่ยงคืน)','','','','']));
+  $('pnote').textContent=(r.final?'จบเดือนแล้ว · กดปิดผลด้านล่างเพื่อล็อกผู้ชนะ':'ผลชั่วคราว · เปลี่ยนได้จนถึงเที่ยงคืน 31 ธ.ค.')+' · เกณฑ์รับรางวัล: เล่นโหมดยากติดอันดับ ≥ 7 วัน หรือ แต้ม ≥ 30 · รางวัลไล่ตามลำดับเฉพาะคนที่ผ่านเกณฑ์';
+  $('mtab').innerHTML=tr(['#','ชื่อ','แต้ม','วันโหมดยาก','ที่มา','รางวัล'],1)+(r.month.length?r.month.map(m=>tr([m.rank,esc(m.nickname),'<b>'+m.points+'</b>',m.days,'<span class="mute">อันดับ '+m.rank_pts+' · ภารกิจ '+m.mission_pts+' · ชวน '+m.ref_pts+' · ที่1×'+m.firsts+'</span>',m.eligible?(m.prize?esc(m.prize):'<span class="mute">ผ่านเกณฑ์ · นอก 10 อันดับ</span>'):'<span class="pill p-wait">ยังไม่ผ่านเกณฑ์</span>'])).join(''):tr(['ยังไม่มีแต้ม','','','','','']));
   $('fin').disabled=!r.final||r.prizes.length>0;$('fin').textContent=r.prizes.length?'ปิดผลแล้ว':'ปิดผลและล็อกรายชื่อผู้ชนะ';
   $('ptab').innerHTML=r.prizes.length?tr(['#','ชื่อ','รางวัล','ตรวจ','มอบ'],1)+r.prizes.map(p=>tr([p.rank,esc(p.nickname)+'<br><span class="mute">'+p.points+' แต้ม</span>',esc(p.prize),
       p.verified_at?'<span class="pill p-ok">ผ่าน</span><br><span class="mute">'+esc(p.verified_by)+' '+thTime(p.verified_at)+(p.verify_note?'<br>'+esc(p.verify_note):'')+'</span>':(p.verify_note?'<span class="pill p-warn">'+esc(p.verify_note)+'</span><br>':'')+'<button class="alt ok" data-a="verify" data-r="'+p.rank+'">ผ่าน</button> <button class="alt" data-a="reject" data-r="'+p.rank+'">ไม่ผ่าน</button>',
