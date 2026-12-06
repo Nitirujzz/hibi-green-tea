@@ -46,3 +46,4 @@ First comment (IG): `เล่นเลย 👉 game.hibimatcha.com 🎄`
 - IG carousel 6b14ec416f7991d6c513b572 · FB carousel 6b14ec4bb4760ec00e48b777
 - IG story (link sticker → game.hibimatcha.com) 6b14ec4e1835e1e9e91997e1 · FB story 6b14eca01c202fc1dc55de06
 - รูปใช้ URL pin commit d7c79ce — repo ต้อง public จนกว่าโพสต์จะออก
+- TikTok photo 4 ภาพ (9:16, `out/tiktok/`, แจ้งเตือน) 6b14ef83b4760ec00e4a0bf3 — pin commit 44f5d4f

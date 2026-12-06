@@ -54,7 +54,7 @@
 - 22 พ.ย.: ย้ายคลิป “ช่วงพัก” 5 โพสต์ไปเป็น draft (IG 6aec004c71cbe1a7c3d87353, 6aec007212c344f9814476a3 · FB 6aec004c71cbe1a7c3d87352, 6aec007212c344f9814476a2 · TikTok 6aec007212c344f9814476a4) ตามแผน reset (`../07-reset-plan-dec26.md`)
 | 1 ธ.ค. | 08:00 | ตามหา Sourdough Partner (ภาพ E+F, เนย EVOO + Hibi & Capy) · IG 6b0db6b014de4c5c95383d0c · FB 6b0db6b214de4c5c95383d85 · TikTok 6b0db6b714de4c5c95383e3f | IG + FB + TikTok (แจ้งเตือน) |
 | 7 ธ.ค. | 19:00 | ซูเปอร์แมน Capy (Hibi & Capy reel 42 วิ, no-VO) · IG 6b14d6d8b4760ec00e3fda05 · FB 6b14d6db6f7991d6c50b5c82 · TikTok 6b14d6dd917a597feb840d62 | IG + FB + TikTok (แจ้งเตือน) |
-| 6 ธ.ค. | 18:00 | โปรโมตเกม Hibi Xmas Beat (carousel 3 ภาพ + story พร้อม link sticker) · IG 6b14ec416f7991d6c513b572 · FB 6b14ec4bb4760ec00e48b777 · IG story 6b14ec4e1835e1e9e91997e1 · FB story 6b14eca01c202fc1dc55de06 | IG + FB (ไม่ลง TikTok) |
+| 6 ธ.ค. | 18:00 | โปรโมตเกม Hibi Xmas Beat (carousel 3 ภาพ + story พร้อม link sticker) · IG 6b14ec416f7991d6c513b572 · FB 6b14ec4bb4760ec00e48b777 · IG story 6b14ec4e1835e1e9e91997e1 · FB story 6b14eca01c202fc1dc55de06 · TikTok photo 4 ภาพ 6b14ef83b4760ec00e4a0bf3 | IG + FB + TikTok (แจ้งเตือน) |
 - ทีมร้านตั้งเองด้วย (ดูใน Buffer): มัทฉะ vs ชาเขียว 28 ต.ค. · Nutty 30 ต.ค. 11:00 · Yame Saeakari 1 พ.ย. 11:00 · Hojicha Kokoro 2 พ.ย.
 - ปฏิทินเดือน ต.ค. ฉบับเต็ม: `../calendar/2026-10-content-calendar.md`
 
