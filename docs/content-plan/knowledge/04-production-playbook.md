@@ -56,6 +56,14 @@ loudnorm=I=-15:TP=-2:LRA=6
 - ใส่ **scrim ไล่เฉดมืดด้านบน** (alpha ~150→0, สูง 760px) ให้ตัวหนังสือขาวอ่านได้บนพื้นสว่าง
 - ทดสอบด้วยการเรนเดอร์ไม่กี่เฟรม (`node render_mg.js out 30 0 <t1> <t2>…`) ทำคอนแทกต์ชีตก่อนเรนเดอร์จริง
 
+## 4b) อัดภาพเกมจริงทำคลิปโปรโมต (6 ธ.ค. · Xmas Beat promo)
+- Playwright `recordVideo` และ CDP screencast ได้ภาพแค่ขนาด viewport (540×960) แม้ตั้ง deviceScaleFactor 2 · ใช้ CSS zoom ไม่ได้ (canvas เกมเพี้ยน)
+- ทางที่ใช้: CDP `Page.startScreencast` (~58fps) → ต่อเฟรมตาม timestamp เป็น 30fps → วางในกรอบมือถือ 1.15× (ยังคม) บนพื้นหลังเทศกาล แทนการขยายเต็มจอ
+- เสียงเกม: ดัก `AudioNode.connect` ที่ส่งเข้า destination ไปเข้า MediaStreamDestination + MediaRecorder · ใส่จุด sync = แฟลชขาว + บี๊ป 1 kHz พร้อมกัน แล้วหาเวลาในภาพ/เสียงมาเทียบ
+- บอทกดตามเวลาโน้ต (เปิด `window.__g` ผ่าน route แก้ HTML เฉพาะตอนอัด) · บล็อก supabase.co ตอนอัด
+- หน้าจอเกมอาจมีข้อความรางวัลที่ยังไม่ยืนยัน → ครอป/ไม่โชว์ส่วนนั้นในคลิป
+- สคริปต์: `campaigns/xmas-beat-promo/src/`
+
 ## 5) Carousel / ตัวหนังสือไทย
 - จัดหน้าเป็น HTML แล้ว Chromium headless screenshot (`/opt/pw-browsers/chromium --headless=new --screenshot --window-size=1080,<สูง+150>` แล้ว crop) — ภาษาไทยสระ/วรรณยุกต์ถูกต้อง ดีกว่าวาดด้วย PIL
 - ฟอนต์: `@font-face` ชี้ `file:///root/.fonts/Prompt-<w>-thai.woff2` (+latin)
