@@ -25,6 +25,7 @@
 ✨ เพลงใหม่ทุกวัน
 🏆 ที่ 1 โหมดยากของวัน รับคูปอง 5% → 10% → 15%
    (โหมดยากชิงอันดับ เข้าด้วย LINE)
+🧾 ใช้คูปองที่ร้านเมื่อซื้อครบ 150 บาท/บิล
 
 กล้าท้า Hibi & Capy ไหม? คอมเมนต์ % แม่นยำของคุณมาอวดกันเลย 👇
 👉 game.hibimatcha.com (ลิงก์ในไบโอ)
@@ -47,3 +48,4 @@ First comment (IG): `เล่นเลย 👉 game.hibimatcha.com 🎄`
 - IG story (link sticker → game.hibimatcha.com) 6b14ec4e1835e1e9e91997e1 · FB story 6b14eca01c202fc1dc55de06
 - รูปใช้ URL pin commit d7c79ce — repo ต้อง public จนกว่าโพสต์จะออก
 - TikTok photo 4 ภาพ (9:16, `out/tiktok/`, แจ้งเตือน) 6b14ef83b4760ec00e4a0bf3 — pin commit 44f5d4f
+- 6 ธ.ค. 12:42: แก้แคปชัน IG / FB / TikTok ใน Buffer เพิ่ม "ใช้คูปองที่ร้านเมื่อซื้อครบ 150 บาท/บิล" (Story ไม่มีแคปชัน)
