@@ -84,7 +84,10 @@ button.lineshare{background:#06C755;color:#fff}
 .lbl li b{color:var(--l2)}.lbl li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbl li em{font-style:normal;font-size:12px;color:var(--mute)}.lbl li.me{outline:2px solid var(--l1)}
 .err{color:#ff8c80!important}
 #auth,#lb{background:#08170f;z-index:4}
-button.line{background:#06C755;color:#fff;border:0;width:100%;margin:.4rem 0 .2rem;padding:.85rem;border-radius:14px;font-weight:700;font-size:1.05rem}button.line[hidden]{display:none}.or{text-align:center;opacity:.6;font-size:.8rem;margin:.3rem 0}
+button.gate{background:#06C75522;border:1px solid #06C755;border-radius:12px;padding:.6rem .8rem;font-size:.92rem;line-height:1.45;text-align:left}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;max-width:92vw;background:#06C755;color:#fff;font:600 15px Prompt,sans-serif;padding:.7rem 1rem;border-radius:14px;box-shadow:0 8px 24px #0006;text-align:center}
+#rsaveBtns .line{margin:.5rem 0 .3rem}#rsaveBtns .alt{width:100%;min-height:42px;font-size:14px}
+.line{background:#06C755;color:#fff;border:0;width:100%;margin:.4rem 0 .2rem;padding:.85rem;border-radius:14px;font-weight:700;font-size:1.05rem}button.line[hidden]{display:none}.or{text-align:center;opacity:.6;font-size:.8rem;margin:.3rem 0}
 .pin{letter-spacing:8px;text-align:center}
 footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mute);text-align:center;background:var(--deep)}
 .pose{position:absolute;left:50%;top:56px;width:156px;height:156px;object-fit:contain;transform:translateX(-50%);opacity:0;pointer-events:none;z-index:2;filter:drop-shadow(0 6px 10px #0009)}
@@ -153,7 +156,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
       <div class="stats"><div><b id="nP">0</b>Perfect</div><div><b id="nG">0</b>Great</div><div><b id="nO">0</b>Good</div><div><b id="nM">0</b>พลาด</div></div>
       <p>รหัสผล <span class="code" id="rcode">XB-000000</span></p>
       <p class="tip" id="rbest"></p>
-      <p class="tip" id="rsave"></p><div id="rrew"></div>
+      <p class="tip" id="rsave"></p><div id="rsaveBtns"></div><div id="rrew"></div>
       <p class="tip">บันทึกรูปแล้วลงสตอรี่ แท็ก Hibi Matcha Cafe ได้เลย</p>
       <p class="tip" id="rmis"></p><p class="tip" id="rvs"></p>
       <button class="alt lineshare" id="dare" style="width:100%;margin-top:6px;min-height:48px">ท้าเพื่อนใน LINE ให้มาแซง</button>
@@ -166,14 +169,16 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
   <div class="ov" id="auth" hidden>
     <div class="card">
       <h2>สมาชิก Hibi Xmas</h2>
-      <p>เล่นครบ 7 วันในเดือนธันวาคม รับรางวัลที่ร้าน</p>
+      <p id="aIntro">เล่นครบ 7 วันในเดือนธันวาคม รับรางวัลที่ร้าน</p>
+      <p class="gate" id="aGate" hidden></p>
       <button class="line" id="lineBtn" hidden>เข้าสู่ระบบด้วย LINE</button>
       <p class="or" id="lineOr" hidden>หรือใช้ชื่อเล่น + PIN</p>
-      <div class="tabs"><button id="tReg" aria-pressed="true">สมัครใหม่</button><button id="tLog" aria-pressed="false">เข้าสู่ระบบ</button></div>
+      <div id="pinForm"><div class="tabs"><button id="tReg" aria-pressed="true">สมัครใหม่</button><button id="tLog" aria-pressed="false">เข้าสู่ระบบ</button></div>
       <label for="aNick">ชื่อเล่นบนอันดับ (2–20 ตัว)</label>
       <input type="text" id="aNick" maxlength="20" autocomplete="nickname">
       <label for="aPin">PIN 4 หลัก (จำไว้ใช้เข้าระบบครั้งหน้า)</label>
       <input type="text" id="aPin" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+      </div>
       <p class="tip err" id="aErr"></p>
       <div class="row"><button class="alt" id="aBack">กลับ</button><button class="go" id="aGo">สมัครสมาชิก</button></div>
       <p class="tip">เราเก็บแค่ชื่อเล่น PIN (เข้ารหัส) หรือรหัสผู้ใช้ LINE + ชื่อที่แสดง และคะแนนเกม ไม่เก็บเบอร์โทรหรืออีเมล</p>
@@ -350,7 +355,7 @@ $('dare').onclick=async()=>{if(!R)return;const base=location.protocol.startsWith
   try{if(window.liff&&liff.isApiAvailable&&liff.isApiAvailable('shareTargetPicker')){await liff.shareTargetPicker([{type:'text',text:txt}]);return}}catch(e){}
   window.open('https://line.me/R/share?text='+encodeURIComponent(txt),'_blank')};
 function list(){song=songOf(bkkDay());$('tday').textContent=thDay(bkkDay());$('tsong').textContent=song.t;$('tmr').textContent=songOf(addDay(bkkDay(),1)).t;
-  $('songs').innerHTML=Object.entries(MODES).map(([k,m])=>{const bb=best[song.id+'_'+k];return `<button class="song" data-m="${k}" aria-pressed="${k===lvl}"><span>${m.t}<small>${m.d}${bb?' · ดีที่สุด '+bb+'%':''}</small></span>${k==='hard'?'<em class="tag">ชิงอันดับ</em>':''}</button>`}).join('');
+  $('songs').innerHTML=Object.entries(MODES).map(([k,m])=>{const bb=best[song.id+'_'+k];return `<button class="song" data-m="${k}" aria-pressed="${k===lvl}"><span>${m.t}<small>${m.d}${bb?' · ดีที่สุด '+bb+'%':''}</small></span>${k==='hard'?'<em class="tag">ชิงอันดับ'+(HARD_LINE&&!(me&&me.line)?' · LINE':'')+'</em>':''}</button>`}).join('');
   $('songname').textContent=song.t+' · '+MODES[lvl].t;misBox();vsBox()}
 $('songs').onclick=e=>{const b=e.target.closest('.song');if(!b)return;lvl=b.dataset.m;try{localStorage.setItem('xb_lvl',lvl)}catch(e){}list()};queueMicrotask(list);
 $('off').oninput=e=>$('offv').textContent=e.target.value;
@@ -363,7 +368,8 @@ async function start(){try{audio();await ctx.resume()}catch(e){return}
   cab.style.setProperty('--spb',b.spb+'s');mood(0);$('pose').classList.remove('show');lastOops=0;
   newOut();t0=ctx.currentTime+.3;backing(b);$('start').hidden=true;$('res').hidden=true;$('quit').hidden=false;running=true;requestAnimationFrame(loop)}
 function home(){if(running){running=false;newOut()}$('quit').hidden=true;mood(0);$('pose').classList.remove('show');fx=[];list();memBox();$('res').hidden=true;$('start').hidden=false;$('start').scrollTop=0}
-$('go').onclick=start;$('again').onclick=start;$('home').onclick=home;$('quit').onclick=home;
+function tryStart(){if(lvl==='hard'&&HARD_LINE&&!(me&&me.line)){$('res').hidden=true;openAuth(true);return}start()}
+$('go').onclick=tryStart;$('again').onclick=tryStart;$('home').onclick=home;$('quit').onclick=home;
 
 // ---------- Hibi & Capy reactions: dance on combo, pose pop-ups on milestones, oops on miss streaks
 const POSE={dance:'pose-dance.webp',cheer:'pose-cheer.webp',oops:'pose-oops.webp',hug:'pose-hug.webp',thumbs:'pose-thumbs.webp',sleepy:'pose-sleepy.webp'};
@@ -447,10 +453,11 @@ function uClose(){clearInterval(uTimer);clearInterval(uPoll);uCode=null;$('usec'
 $('uBack').onclick=uClose;
 document.addEventListener('click',e=>{const b=e.target.closest('.usebtn');if(b){e.preventDefault();useCoupon(b.dataset.c)}});
 function today(){const d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,10)}
-async function loadMe(){if(!tok){memBox();return}try{const r=await rpc('xb_me',{p_token:tok});if(r.error){tok=null;try{localStorage.removeItem('xb_tok')}catch(e){}}else{me=r;await useRef()}}catch(e){online=false}memBox()}
+async function loadMe(){if(!tok){memBox();return}try{const r=await rpc('xb_me',{p_token:tok});if(r.error){tok=null;try{localStorage.removeItem('xb_tok')}catch(e){}}else{me=r;await useRef()}}catch(e){online=false}memBox();list();if(me)flushPending()}
 // ---------- LINE Login via LIFF. Paste the LIFF ID from LINE Developers; empty = button hidden.
 const LIFF_ID='',LINE_FN='https://abogzlkjdwhxjvzxemvd.supabase.co/functions/v1/xb-line-login';
-let liffReady=null;
+let liffReady=null,lineOk=false;const HARD_LINE=true; // hard mode (ranking + champion coupons) = LINE accounts only (also enforced in xb_submit)
+
 function loadLiff(){if(!LIFF_ID)return Promise.resolve(false);if(liffReady)return liffReady;
   liffReady=new Promise(ok=>{const sc=document.createElement('script');sc.src='https://static.line-scdn.net/liff/edge/2/sdk.js';
     sc.onload=()=>liff.init({liffId:LIFF_ID}).then(()=>ok(true),()=>ok(false));sc.onerror=()=>ok(false);document.head.appendChild(sc)});return liffReady}
@@ -458,12 +465,15 @@ async function lineExchange(){const idt=liff.getIDToken();if(!idt)return false;
   const r=await fetch(LINE_FN,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({id_token:idt})});
   const j=await r.json().catch(()=>({error:'เชื่อมต่อไม่ได้'}));if(!r.ok||j.error||!j.token)throw new Error(j.error||r.status);
   tok=j.token;try{localStorage.setItem('xb_tok',tok)}catch(e){}$('auth').hidden=true;await loadMe();return true}
-async function lineBoot(){if(!(await loadLiff()))return;$('lineBtn').hidden=false;$('lineOr').hidden=false;
+async function lineBoot(){if(!(await loadLiff()))return;lineOk=true;$('lineBtn').hidden=false;$('lineOr').hidden=false;list();
   if(!tok&&liff.isLoggedIn()){try{await lineExchange()}catch(e){$('aErr').textContent='เข้าด้วย LINE ไม่สำเร็จ: '+e.message}}}
-$('lineBtn').onclick=async()=>{$('aErr').textContent='';if(!(await loadLiff()))return;
+async function lineLogin(btn,errEl){errEl.textContent='';if(!(await loadLiff())){errEl.textContent='ระบบเข้าด้วย LINE ยังไม่พร้อม';return}
   if(!liff.isLoggedIn()){liff.login({redirectUri:location.href.split('#')[0]});return}
-  $('lineBtn').disabled=true;try{await lineExchange()}catch(e){$('aErr').textContent='เข้าด้วย LINE ไม่สำเร็จ: '+e.message}$('lineBtn').disabled=false};
-let mode='reg';function openAuth(){$('aErr').textContent='';$('auth').hidden=false;$('aNick').focus()}
+  btn.disabled=true;try{await lineExchange()}catch(e){errEl.textContent='เข้าด้วย LINE ไม่สำเร็จ: '+e.message}btn.disabled=false}
+$('lineBtn').onclick=()=>lineLogin($('lineBtn'),$('aErr'));
+let mode='reg';function openAuth(gate){$('aErr').textContent='';const g=!!gate;$('aGate').hidden=!g;$('aIntro').hidden=g;$('pinForm').hidden=g;$('lineOr').hidden=g||$('lineBtn').hidden;$('aGo').hidden=g;
+  if(g)$('aGate').innerHTML=lineOk?'🏆 <b>โหมดยาก (ชิงอันดับ + คูปองแชมป์) ต้องเข้าด้วย LINE ก่อน</b><br>1 บัญชี LINE = 1 คน เพื่อให้การแข่งยุติธรรม · โหมดง่าย/ปกติเล่นได้เลยไม่ต้องเข้าระบบ':'⚠️ ระบบเข้าด้วย LINE ยังไม่พร้อม ตอนนี้เล่นโหมดง่าย/ปกติไปก่อนนะ';
+  $('auth').hidden=false;if(!g)$('aNick').focus()}
 function setMode(m){mode=m;$('tReg').setAttribute('aria-pressed',m==='reg');$('tLog').setAttribute('aria-pressed',m==='log');$('aGo').textContent=m==='reg'?'สมัครสมาชิก':'เข้าสู่ระบบ'}
 $('tReg').onclick=()=>setMode('reg');$('tLog').onclick=()=>setMode('log');$('aBack').onclick=()=>$('auth').hidden=true;
 $('aGo').onclick=async()=>{const n=$('aNick').value.trim(),p=$('aPin').value.trim();if(!/^\d{4}$/.test(p)){$('aErr').textContent='PIN ต้องเป็นตัวเลข 4 หลัก';return}
@@ -491,7 +501,12 @@ async function showLb(){$('lb').hidden=false;[...$('lbTabs').children].forEach(x
 $('lbBtn').onclick=()=>{lbDay=bkkDay();lbView='day';showLb()};$('lbBack').onclick=()=>$('lb').hidden=true;
 $('lbPrev').onclick=()=>{lbDay=addDay(lbDay,-1);showLb()};$('lbNext').onclick=()=>{lbDay=addDay(lbDay,1);showLb()};
 async function save(a,ms){$('rrew').innerHTML='';
-  if(!me){$('rsave').innerHTML=online?'สมัครสมาชิกฟรี รับคูปอง 5% ทุกวันที่เล่น และชิงชาวันปลายเดือน':'';return}
+  $('rsaveBtns').innerHTML='';
+  if(!me){if(!online){$('rsave').innerHTML='';return}
+    try{localStorage.setItem('xb_pend',JSON.stringify({day:bkkDay(),song:song.id,mode:lvl,acc:+a.toFixed(2),ms,combo:st.max,perfect:st.n.P,fm:st.finT!==null?st.fm:null,at:Date.now()}))}catch(e){}
+    $('rsave').innerHTML='คะแนนรอบนี้ยังไม่ถูกบันทึก · เข้าระบบภายใน 30 นาทีเพื่อบันทึก รับคูปอง และสะสมแต้ม';
+    $('rsaveBtns').innerHTML=(lineOk?'<button class="line" id="rLine">บันทึกคะแนน + รับคูปองด้วย LINE</button>':'')+'<button class="alt" id="rPin">'+(lineOk?'หรือใช้ชื่อเล่น + PIN':'สมัคร / เข้าระบบเพื่อบันทึกคะแนน')+'</button><p class="tip err" id="rErr"></p>';
+    if($('rLine'))$('rLine').onclick=()=>lineLogin($('rLine'),$('rErr'));$('rPin').onclick=()=>openAuth();return}
   $('rsave').textContent='กำลังบันทึกคะแนน…';
   try{const had=new Set((me.coupons||[]).map(c=>c.code)),r=await rpc('xb_submit',{p_token:tok,p_song:song.id,p_mode:lvl,p_acc:+a.toFixed(2),p_ms:ms,p_combo:st.max,p_perfect:st.n.P,p_final_miss:st.finT!==null?st.fm:null});
     if(r.error){$('rsave').textContent=r.error==='session'?'กรุณาเข้าสู่ระบบใหม่':r.error;return}
@@ -503,6 +518,18 @@ async function save(a,ms){$('rrew').innerHTML='';
     const fresh=(me.coupons||[]).filter(c=>!had.has(c.code));
     if(fresh.length)$('rrew').innerHTML='<p class="tip">ได้คูปองใหม่!</p>'+fresh.map(c=>couponHtml(c)).join('');memBox()}
   catch(e){$('rsave').textContent='บันทึกไม่สำเร็จ (ไม่มีอินเทอร์เน็ต)'}}
+function toast(h){const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);setTimeout(()=>t.remove(),6500)}
+let flushing=false;
+async function flushPending(){if(flushing||!me||!tok)return;let p=null;try{p=JSON.parse(localStorage.getItem('xb_pend')||'null')}catch(e){}if(!p)return;
+  try{localStorage.removeItem('xb_pend')}catch(e){}
+  if(p.day!==bkkDay()||Date.now()-p.at>30*60e3||p.song!==songOf(p.day).id)return;
+  if(p.mode==='hard'&&HARD_LINE&&!me.line)return;
+  flushing=true;const onRes=!$('res').hidden;if(onRes){$('rsaveBtns').innerHTML='';$('rsave').textContent='กำลังบันทึกคะแนนรอบที่เล่นไป…'}
+  try{const had=new Set((me.coupons||[]).map(c=>c.code)),r=await rpc('xb_submit',{p_token:tok,p_song:p.song,p_mode:p.mode,p_acc:p.acc,p_ms:p.ms,p_combo:p.combo,p_perfect:p.perfect,p_final_miss:p.fm});
+    if(r.error){const m='บันทึกคะแนนรอบที่แล้วไม่สำเร็จ: '+(r.error==='session'?'กรุณาเข้าสู่ระบบใหม่':r.error);onRes?$('rsave').textContent=m:toast(esc(m));return}
+    me=r;const fresh=(me.coupons||[]).filter(c=>!had.has(c.code)),m='✅ บันทึกคะแนน '+Number(p.acc).toFixed(2)+'% แล้ว'+(fresh.length?' · ได้คูปองใหม่ '+fresh.length+' ใบ (ดูในกล่องสมาชิก)':'');
+    if(onRes){$('rsave').textContent=m;if(fresh.length)$('rrew').innerHTML='<p class="tip">ได้คูปองใหม่!</p>'+fresh.map(c=>couponHtml(c)).join('')}else toast(esc(m));memBox()}
+  catch(e){toast('บันทึกคะแนนไม่สำเร็จ (ไม่มีอินเทอร์เน็ต)')}finally{flushing=false}}
 loadMe();lineBoot();
 function code(s){let h=5381;for(const ch of s)h=(h*33+ch.charCodeAt(0))>>>0;return 'XB-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)}
 function finish(){running=false;$('quit').hidden=true;
