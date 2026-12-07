@@ -97,6 +97,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
 @keyframes bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-8px) rotate(4deg)}}
 .ch.sad{filter:grayscale(.8) brightness(.8);animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .rpose{width:176px;height:176px;object-fit:contain;display:block;margin:-8px auto 0}
+.sndtip{font-size:12.5px;color:var(--mute);margin:4px 0 0!important}
 .prule{font-size:13px;opacity:.85;margin:6px 0 0}
 .today{color:var(--l2)!important;font-weight:600;margin:0 0 2px!important}
 .song em.tag{background:var(--l0);color:#fff}
@@ -126,7 +127,7 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
     <div class="card">
       <p class="today">เพลงของวันนี้ · <span id="tday"></span></p>
       <h2 id="tsong">Jingle Bells</h2>
-      <p>กดปุ่มตอนโน้ตตกถึงปุ่ม ทุกครั้งที่กดโดน จะเป็นเสียงเพลง</p>
+      <p>กดปุ่มตอนโน้ตตกถึงปุ่ม มีเพลงคริสต์มาสเล่นเป็นพื้นหลัง กดโดนแล้วโน้ตจะดังชัดขึ้น</p>
       <div class="vs" id="vs" hidden></div>
       <div class="mis" id="mis"></div>
       <div class="mem" id="mem"></div>
@@ -142,6 +143,8 @@ footer{width:min(480px,100%);padding:8px 16px 12px;font-size:12px;color:var(--mu
       </ul>
       <div id="guest"><label for="nm">ชื่อที่จะโชว์บนผลคะแนน (ยังไม่เป็นสมาชิก)</label>
       <input type="text" id="nm" maxlength="20" placeholder="เช่น มะลิ ชอบมัทฉะ" autocomplete="nickname"></div>
+      <label class="tg"><input type="checkbox" id="guide" checked> 🎵 เปิดทำนองเพลงเป็นพื้นหลัง (ได้ยินเพลงตลอด แม้กดพลาด)</label>
+      <p class="sndtip">🔊 เปิดเสียงมือถือด้วยนะ · ถ้ายังไม่ได้ยิน ลองเพิ่มเสียง หรือปิดโหมดเงียบ</p>
       <label for="off">ปรับดีเลย์เสียง (หูฟังบลูทูธ): <span id="offv">0</span> ms</label>
       <input type="range" id="off" min="-200" max="200" step="5" value="0">
       <div class="row"><button class="alt" id="lbBtn">ดูอันดับ</button><button class="go" id="go">เริ่มเลย</button></div>
@@ -299,7 +302,16 @@ function build(s,mode){const spb=60/s.bpm,bar=s.bar,parts=partsFor(s,mode);let b
   arr.sort((x,y)=>x.t-y.t||x.l-y.l);
   return {arr,spb,prog,finB,finT:finB<1e9?LEAD+finB*spb:null,len:LEAD+b*spb+1.2}}
 
-let comp;function newOut(){if(out)try{out.disconnect()}catch(e){}out=ctx.createGain();out.gain.value=.8;out.connect(comp)}
+let comp;function newOut(){if(out)try{out.disconnect()}catch(e){}out=ctx.createGain();out.gain.value=.95;out.connect(comp)}
+let unlockEl=null;
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{if(!unlockEl){unlockEl=new Audio(silentWav());unlockEl.loop=true;unlockEl.setAttribute('playsinline','');unlockEl.volume=0.01}const p=unlockEl.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  try{if(ctx&&ctx.state!=='running')ctx.resume()}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&ctx.state!=='running')try{ctx.resume()}catch(e){}});
 function audio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();comp=ctx.createDynamicsCompressor();comp.connect(ctx.destination);newOut();
   noise=ctx.createBuffer(1,ctx.sampleRate*.4,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
 function bell(f,at,vol=.34){const g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.005);g.gain.exponentialRampToValueAtTime(.001,at+1.1);
@@ -319,6 +331,7 @@ function thud(at){const o=ctx.createOscillator(),g=ctx.createGain();o.type='squa
 function sparkle(at,up=true){[0,4,7,12,16].forEach((s,i)=>bell(HZ('C4')*2*Math.pow(2,(up?s:16-s)/12),at+i*.05,.12))}
 // chord name -> 3 frequencies around C4
 function chord(name){const m=name.endsWith('m'),r=name[0];const root=HZ(r+'3')*(HZ(r+'3')<HZ('F3')?2:1);return[0,m?3:4,7].map(x=>root*Math.pow(2,x/12))}
+function guideMel(arr){const seen=new Set();for(const n of arr){const k=n.t.toFixed(3);if(seen.has(k))continue;seen.add(k);bell(n.f,t0+n.t,.11)}}  // soft guide melody (top note only)
 function backing(b){const spb=b.spb,start=t0+LEAD,prog=b.prog,bar=song.bar,total=Math.ceil((b.len-LEAD)/spb);
   for(let i=-4;i<0;i++){const at=start+i*spb;if(at<t0)continue;jingle(at,.14);bell(HZ('G4')*(i===-1?2:1),at,.06)}
   for(let i=0;i<total;i++){const at=start+i*spb,pos=i%bar,ch=prog[Math.floor(i/bar)%prog.length],fs=chord(ch),r=fs[0]/2;
@@ -332,7 +345,7 @@ function backing(b){const spb=b.spb,start=t0+LEAD,prog=b.prog,bar=song.bar,total
 function size(){const r=cab.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0)}
 const ro=new ResizeObserver(size);ro.observe(cab);
 
-let best={};try{best=JSON.parse(localStorage.getItem('xb_best')||'{}');const v=localStorage.getItem('xb_off');if(v){$('off').value=v;$('offv').textContent=v}const n=localStorage.getItem('xb_nm');if(n)$('nm').value=n}catch(e){}
+let best={};try{best=JSON.parse(localStorage.getItem('xb_best')||'{}');if(localStorage.getItem('xb_guide')==='0')$('guide').checked=false;const v=localStorage.getItem('xb_off');if(v){$('off').value=v;$('offv').textContent=v}const n=localStorage.getItem('xb_nm');if(n)$('nm').value=n}catch(e){}
 const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const thDay=d=>+d.slice(8)+' '+TH_M[+d.slice(5,7)-1];
 const addDay=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
@@ -363,12 +376,12 @@ $('songs').onclick=e=>{const b=e.target.closest('.song');if(!b)return;lvl=b.data
 $('off').oninput=e=>$('offv').textContent=e.target.value;
 
 function now(){return ctx.currentTime-t0-lat+off}
-async function start(){try{audio();await ctx.resume()}catch(e){return}
+async function start(){try{unlock();audio();await ctx.resume()}catch(e){return}
   off=(+$('off').value)/1000;lat=ctx.outputLatency||ctx.baseLatency||0;
-  try{localStorage.setItem('xb_off',$('off').value);localStorage.setItem('xb_nm',$('nm').value)}catch(e){}
+  try{localStorage.setItem('xb_guide',$('guide').checked?'1':'0');localStorage.setItem('xb_off',$('off').value);localStorage.setItem('xb_nm',$('nm').value)}catch(e){}
   list();const b=build(song,lvl);notes=b.arr;endT=b.len;st={sum:0,stray:0,errs:[],combo:0,max:0,miss:0,fm:0,finT:b.finT,n:{P:0,G:0,O:0,M:0},next:0};fx=[];hud();
   cab.style.setProperty('--spb',b.spb+'s');mood(0);$('pose').classList.remove('show');lastOops=0;
-  newOut();t0=ctx.currentTime+.3;backing(b);$('start').hidden=true;$('res').hidden=true;$('quit').hidden=false;running=true;requestAnimationFrame(loop)}
+  newOut();t0=ctx.currentTime+.3;backing(b);if($('guide').checked)guideMel(b.arr);$('start').hidden=true;$('res').hidden=true;$('quit').hidden=false;running=true;requestAnimationFrame(loop)}
 function home(){if(running){running=false;newOut()}$('quit').hidden=true;mood(0);$('pose').classList.remove('show');fx=[];list();memBox();$('res').hidden=true;$('start').hidden=false;$('start').scrollTop=0}
 function tryStart(){if(lvl==='hard'&&HARD_LINE&&!(me&&me.line)){$('res').hidden=true;openAuth(true);return}start()}
 $('go').onclick=tryStart;$('again').onclick=tryStart;$('home').onclick=home;$('quit').onclick=home;
