@@ -617,7 +617,7 @@ export default function DrawPage() {
       })
       if (res.status === 429) {
         const data = await res.json().catch(() => ({}))
-        const wait = Number(data.retryAfter) || 30
+        const wait = Number(data.retryAfter) || 10
         startCooldown(wait)
         setError(`ส่งถี่ไปนิดนึง รออีก ${wait} วินาทีแล้วส่งใหม่นะคะ`)
         return

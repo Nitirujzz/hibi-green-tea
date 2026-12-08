@@ -6,7 +6,7 @@
 // Without them, drawings are kept in memory so the activity can be tried locally.
 //
 // Moderation (WALL_MODERATION):
-//   "delay"   (default) a drawing waits WALL_HOLD_SECONDS (default 20) before it
+//   "delay"   (default) a drawing waits WALL_HOLD_SECONDS (default 10) before it
 //             appears on the wall; staff can hide it during that time or later.
 //   "approve" a drawing waits until staff approve it.
 //
@@ -61,9 +61,9 @@ export const usingSupabase = Boolean(SUPABASE_URL && SERVICE_KEY)
 
 export const moderation = {
   mode: (process.env.WALL_MODERATION === 'approve' ? 'approve' : 'delay') as 'approve' | 'delay',
-  holdSeconds: clampInt(process.env.WALL_HOLD_SECONDS, 20, 0, 600),
+  holdSeconds: clampInt(process.env.WALL_HOLD_SECONDS, 10, 0, 600),
   /** One drawing per device every N seconds. */
-  deviceCooldownSeconds: clampInt(process.env.WALL_COOLDOWN_SECONDS, 30, 0, 3600),
+  deviceCooldownSeconds: clampInt(process.env.WALL_COOLDOWN_SECONDS, 10, 0, 3600),
   /** At most N drawings per minute from one IP (a shop Wi-Fi shares one IP, so keep it generous). */
   ipPerMinute: clampInt(process.env.WALL_IP_LIMIT_PER_MIN, 20, 1, 1000),
   /** Selfies wait for staff approval unless this is "delay". */
