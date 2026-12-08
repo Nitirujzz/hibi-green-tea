@@ -46,3 +46,4 @@ dev.db-journal
 
 # uploads
 /public/uploads
+!.env.example
