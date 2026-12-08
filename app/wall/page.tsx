@@ -13,8 +13,14 @@ type Drawing = {
 
 const POLL_MS = 2500
 const SPOTLIGHT_MS = 4500
-const COLS = 10
-const ROWS = 5
+
+// Grid for each screen orientation. The wall is designed for a portrait (vertical)
+// screen, and still works on a landscape one.
+const LAYOUTS = {
+  portrait: { cols: 5, rows: 7, left: 4, width: 92, top: 16, height: 70, size: 14, sizeRange: 4 },
+  landscape: { cols: 10, rows: 5, left: 5, width: 90, top: 22, height: 72, size: 12, sizeRange: 5 },
+}
+type LayoutName = keyof typeof LAYOUTS
 
 // Stable pseudo-random number from a string, 0..1
 function hash(str: string, salt = 0) {
@@ -26,18 +32,31 @@ function hash(str: string, salt = 0) {
   return ((h >>> 0) % 10000) / 10000
 }
 
-// Slot positions spread across the screen (skipping the corner with the QR card),
-// shuffled so the wall fills evenly
-const SLOT_ORDER = Array.from({ length: COLS * ROWS }, (_, i) => i)
-  .filter((i) => !(Math.floor(i / COLS) === ROWS - 1 && i % COLS >= COLS - 2))
-  .sort((a, b) => hash(`slot${a}`) - hash(`slot${b}`))
-const SLOTS = SLOT_ORDER.length
+// Slot positions spread across the screen. Slots are visited with a golden-ratio
+// stride, so even a half-full wall is spread out evenly instead of clumping.
+function gcd(a: number, b: number): number {
+  return b ? gcd(b, a % b) : a
+}
+function slotOrder(name: LayoutName) {
+  const { cols, rows } = LAYOUTS[name]
+  const free = Array.from({ length: cols * rows }, (_, i) => i).filter(
+    // landscape: keep the bottom-right corner free for the QR card
+    (i) => name !== 'landscape' || !(Math.floor(i / cols) === rows - 1 && i % cols >= cols - 2)
+  )
+  const n = free.length
+  let stride = Math.round(n * 0.618)
+  while (gcd(stride, n) !== 1) stride++
+  return Array.from({ length: n }, (_, i) => free[(i * stride + Math.floor(n / 2)) % n])
+}
+const SLOT_ORDERS = { portrait: slotOrder('portrait'), landscape: slotOrder('landscape') }
+const SLOTS = Math.max(SLOT_ORDERS.portrait.length, SLOT_ORDERS.landscape.length)
 
 export default function WallPage() {
   const [drawings, setDrawings] = useState<Drawing[]>([])
   const [spotlight, setSpotlight] = useState<Drawing | null>(null)
   const [adminKey, setAdminKey] = useState<string | null>(null)
   const [drawUrl, setDrawUrl] = useState('')
+  const [layout, setLayout] = useState<LayoutName>('portrait')
   const queue = useRef<Drawing[]>([])
   const lastSeen = useRef<string | null>(null)
   const knownIds = useRef(new Set<string>())
@@ -48,6 +67,18 @@ export default function WallPage() {
       process.env.NEXT_PUBLIC_WALL_DRAW_URL ||
         `${window.location.host}/draw`
     )
+    const forced = new URLSearchParams(window.location.search).get('layout')
+    const pick = () =>
+      setLayout(
+        forced === 'portrait' || forced === 'landscape'
+          ? forced
+          : window.innerHeight >= window.innerWidth
+            ? 'portrait'
+            : 'landscape'
+      )
+    pick()
+    window.addEventListener('resize', pick)
+    return () => window.removeEventListener('resize', pick)
   }, [])
 
   // Poll for new drawings
@@ -98,24 +129,25 @@ export default function WallPage() {
     return () => clearInterval(t)
   }, [spotlight])
 
-  const placed = useMemo(
-    () =>
-      drawings.map((d, i) => {
-        const slot = SLOT_ORDER[i % SLOTS]
-        const col = slot % COLS
-        const row = Math.floor(slot / COLS)
-        return {
-          d,
-          left: 5 + ((col + 0.2 + hash(d.id, 1) * 0.6) / COLS) * 90,
-          top: 22 + ((row + 0.2 + hash(d.id, 2) * 0.6) / ROWS) * 72,
-          rotate: (hash(d.id, 3) - 0.5) * 30,
-          size: 7 + hash(d.id, 4) * 3, // vw
-          duration: 5 + hash(d.id, 5) * 5,
-          delay: -hash(d.id, 6) * 8,
-        }
-      }),
-    [drawings]
-  )
+  const placed = useMemo(() => {
+    const L = LAYOUTS[layout]
+    const order = SLOT_ORDERS[layout]
+    return drawings.slice(-order.length).map((d, i) => {
+      const slot = order[i % order.length]
+      const col = slot % L.cols
+      const row = Math.floor(slot / L.cols)
+      return {
+        d,
+        left: L.left + ((col + 0.2 + hash(d.id, 1) * 0.6) / L.cols) * L.width,
+        top: L.top + ((row + 0.2 + hash(d.id, 2) * 0.6) / L.rows) * L.height,
+        rotate: (hash(d.id, 3) - 0.5) * 30,
+        size: L.size + hash(d.id, 4) * L.sizeRange, // vmin
+        duration: 5 + hash(d.id, 5) * 5,
+        delay: -hash(d.id, 6) * 8,
+      }
+    })
+  }, [drawings, layout])
+  const portrait = layout === 'portrait'
 
   async function hide(id: string) {
     if (!adminKey) return
@@ -140,7 +172,7 @@ export default function WallPage() {
         }
         @keyframes drift {
           0%   { transform: translate(-50%, -50%) rotate(var(--r)) translateY(0); }
-          50%  { transform: translate(-50%, -50%) rotate(calc(var(--r) * -1)) translateY(-1.2vw); }
+          50%  { transform: translate(-50%, -50%) rotate(calc(var(--r) * -1)) translateY(-1.5vmin); }
           100% { transform: translate(-50%, -50%) rotate(var(--r)) translateY(0); }
         }
         @keyframes arrive {
@@ -172,10 +204,16 @@ export default function WallPage() {
       ))}
 
       {/* title */}
-      <header className="absolute left-[3vw] top-[2.5vh] z-10">
-        <p className="text-[1vw] uppercase tracking-[0.4em] text-[#4ade80]">Hibi Green Tea</p>
-        <h1 className="font-serif text-[4vw] italic leading-none">Merry Christmas</h1>
-        <p className="mt-1 text-[1.3vw] text-[#fef7cd]/80">Wish Wall · ผนังความสุขของทุกคน</p>
+      <header
+        className={`absolute z-10 ${
+          portrait ? 'inset-x-0 top-[3vh] text-center' : 'left-[3vw] top-[2.5vh]'
+        }`}
+      >
+        <p className="text-[1.8vmin] uppercase tracking-[0.4em] text-[#4ade80]">Hibi Green Tea</p>
+        <h1 className={`font-serif italic leading-none ${portrait ? 'text-[11vmin]' : 'text-[7vmin]'}`}>
+          Merry Christmas
+        </h1>
+        <p className="mt-[1vmin] text-[2.4vmin] text-[#fef7cd]/80">Wish Wall · ผนังความสุขของทุกคน</p>
       </header>
 
       {/* drawings */}
@@ -188,7 +226,7 @@ export default function WallPage() {
             {
               left: `${left}%`,
               top: `${top}%`,
-              width: `${size}vw`,
+              width: `${size}vmin`,
               '--r': `${rotate}deg`,
               '--dur': `${duration}s`,
               '--delay': `${delay}s`,
@@ -204,7 +242,7 @@ export default function WallPage() {
       {/* empty state */}
       {drawings.length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <p className="text-[2vw] text-[#fef7cd]/70">สแกน QR เพื่อเป็นคนแรกที่วาดบนผนังนี้ ✨</p>
+          <p className="px-[6vmin] text-center text-[3.5vmin] text-[#fef7cd]/70">สแกน QR เพื่อเป็นคนแรกที่วาดบนผนังนี้ ✨</p>
         </div>
       )}
 
@@ -216,10 +254,10 @@ export default function WallPage() {
             <img
               src={spotlight.image}
               alt=""
-              className="w-[30vw] max-w-[60vh] drop-shadow-[0_20px_30px_rgba(0,0,0,.45)]"
+              className="w-[60vmin] drop-shadow-[0_20px_30px_rgba(0,0,0,.45)]"
             />
             {spotlight.name && (
-              <p className="mt-[2vh] rounded-full bg-[#0f3d24]/80 px-[2vw] py-[1vh] text-[2.2vw] font-semibold">
+              <p className="mt-[3vmin] max-w-[80vw] rounded-full bg-[#0f3d24]/80 px-[4vmin] py-[1.5vmin] text-center text-[4.5vmin] font-semibold">
                 {spotlight.name}
               </p>
             )}
@@ -228,15 +266,19 @@ export default function WallPage() {
       )}
 
       {/* how to join */}
-      <aside className="absolute bottom-[3vh] right-[2vw] z-10 flex items-center gap-[1vw] rounded-[1.2vw] bg-[#fef7cd] px-[1.4vw] py-[1vw] text-[#0f3d24] shadow-xl">
+      <aside
+        className={`absolute z-10 flex items-center gap-[2vmin] rounded-[2.4vmin] bg-[#fef7cd] px-[3vmin] py-[2vmin] text-[#0f3d24] shadow-xl ${
+          portrait ? 'bottom-[3vh] left-1/2 -translate-x-1/2' : 'bottom-[3vh] right-[2vw]'
+        }`}
+      >
         {process.env.NEXT_PUBLIC_WALL_QR_IMAGE && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={process.env.NEXT_PUBLIC_WALL_QR_IMAGE} alt="QR" className="h-[9vw] w-[9vw]" />
+          <img src={process.env.NEXT_PUBLIC_WALL_QR_IMAGE} alt="QR" className="h-[16vmin] w-[16vmin]" />
         )}
-        <div>
-          <p className="text-[1.4vw] font-bold">สแกนแล้ววาดเลย!</p>
-          <p className="text-[1vw]">ภาพของคุณจะลอยขึ้นผนังนี้</p>
-          <p className="mt-[.4vw] font-mono text-[1vw] text-[#16a34a]">{drawUrl}</p>
+        <div className="whitespace-nowrap">
+          <p className="text-[3vmin] font-bold">สแกนแล้ววาดเลย!</p>
+          <p className="text-[2vmin]">วาดเองหรือแต่งลายบนรูปทรง แล้วภาพจะลอยขึ้นผนังนี้</p>
+          <p className="mt-[.6vmin] font-mono text-[2vmin] text-[#16a34a]">{drawUrl}</p>
         </div>
       </aside>
 

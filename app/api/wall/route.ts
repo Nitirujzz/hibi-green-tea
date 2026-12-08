@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   const rawName = typeof body.name === 'string' ? body.name.trim() : ''
   const name = rawName ? rawName.slice(0, MAX_NAME_LENGTH) : null
 
-  if (!isValidShape(shape) || !isValidColor(color)) {
+  if (!isValidShape(shape) || !isValidColor(color, shape)) {
     return NextResponse.json({ error: 'invalid shape or color' }, { status: 400 })
   }
   if (!image.startsWith('data:image/png;base64,') || image.length > MAX_IMAGE_BYTES) {

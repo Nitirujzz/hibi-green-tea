@@ -67,16 +67,43 @@ export const WALL_COLORS = [
   { id: 'cream', hex: '#fef7cd', label: 'ครีม' },
 ]
 
-// Pen colors for decorating on top of the shape
-export const PEN_COLORS = ['#ffffff', '#fef7cd', '#fbbf24', '#dc2b45', '#16a34a', '#78350f']
+// "Draw your own" mode: a blank canvas instead of a shape
+export const FREE_SHAPE_ID = 'free'
+export const FREE_COLOR_ID = 'none'
+
+// Pen colors for drawing and decorating
+export const PEN_COLORS = [
+  '#ffffff',
+  '#fef7cd',
+  '#fbbf24',
+  '#dc2b45',
+  '#f9a8d4',
+  '#4ade80',
+  '#16a34a',
+  '#c2410c',
+  '#78350f',
+]
+
+// Brushes: a plain pen, pattern brushes that stamp along the finger's path, and an eraser
+export const BRUSHES = [
+  { id: 'pen', label: 'ปากกา', icon: '✏️' },
+  { id: 'dots', label: 'จุด', icon: '•••' },
+  { id: 'star', label: 'ดาว', icon: '★' },
+  { id: 'snow', label: 'หิมะ', icon: '❄' },
+  { id: 'heart', label: 'หัวใจ', icon: '♥' },
+  { id: 'leaf', label: 'ใบชา', icon: '🍃' },
+  { id: 'eraser', label: 'ยางลบ', icon: '⌫' },
+] as const
+export type BrushId = (typeof BRUSHES)[number]['id']
 
 export const MAX_NAME_LENGTH = 24
 export const MAX_IMAGE_BYTES = 400_000
 
 export function isValidShape(id: string) {
-  return WALL_SHAPES.some((s) => s.id === id)
+  return id === FREE_SHAPE_ID || WALL_SHAPES.some((s) => s.id === id)
 }
 
-export function isValidColor(id: string) {
+export function isValidColor(id: string, shape: string) {
+  if (shape === FREE_SHAPE_ID) return id === FREE_COLOR_ID
   return WALL_COLORS.some((c) => c.id === id)
 }
