@@ -24,8 +24,8 @@ SEGS = [
     dict(a=14.45, b=18.36, z0=1.00, z1=1.06),                             # kitchen, shoulder tap
     dict(a=19.25, b=23.00, z0=1.00, z1=1.06, punch=[19.40]),              # stairs
     dict(a=23.35, b=25.20, z0=1.00, z1=1.00, speed=2.2, mute=True),       # whip to the shop floor
-    dict(a=25.25, b=26.60, z0=1.00, z1=1.04, punch=[25.27]),              # collapsed + cup up
-    dict(a=27.85, b=31.86, z0=1.00, z1=1.05, punch=[28.00]),              # cup to camera, talks
+    dict(a=25.25, b=26.60, z0=1.00, z1=1.04, punch=[25.27], npl=160, grade=',eq=contrast=0.92:gamma=0.95:saturation=0.98'),              # collapsed + cup up
+    dict(a=27.85, b=31.86, z0=1.00, z1=1.05, punch=[28.00], npl=160, grade=',eq=contrast=0.92:gamma=0.95:saturation=0.98'),  # shop floor was overexposed              # cup to camera, talks
 ]
 # SFX cues in source time -> (segment index, source t, name, gain)
 CUES = [(0, 0.82, 'boing', .55), (1, 3.00, 'whoosh', .5), (2, 5.45, 'whoosh', .45), (2, 5.50, 'pop', .5),
@@ -34,7 +34,7 @@ CUES = [(0, 0.82, 'boing', .55), (1, 3.00, 'whoosh', .5), (2, 5.45, 'whoosh', .4
         (9, 25.25, 'scratch', .55), (9, 25.29, 'thud', .9), (9, 25.85, 'sparkle', .5),
         (10, 28.00, 'pop', .6), (10, 28.00, 'sparkle', .4)]
 
-TM = ("zscale=tin=arib-std-b67:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100,format=gbrpf32le,"
+TM = ("zscale=tin=arib-std-b67:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl={npl},format=gbrpf32le,"
       "zscale=p=bt709,tonemap=hable:desat=2,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
 
 def frames(s): return int(round(s * FPS))
@@ -56,7 +56,7 @@ for i, s in enumerate(tl):
         tp = (p - s['a']) / s['sp']
         z += f"*(1+0.14*max(0,1-max(0,t-{tp:.3f})/0.27)*gte(t,{tp:.3f}))"
     cx, cy = s.get('cx', .5), s.get('cy', .5)
-    vf = (f"setpts=(PTS-STARTPTS)/{s['sp']},fps={FPS},{TM},"
+    vf = (f"setpts=(PTS-STARTPTS)/{s['sp']},fps={FPS},{TM.format(npl=s.get('npl', 100))}{s.get('grade', '')},"
           f"scale=w='2*trunc(1080*{z}/2)':h=-2:eval=frame:flags=bicubic,"
           f"crop=1080:1920:x='min(max(iw*{cx}-540,0),iw-1080)':y='min(max(ih*{cy}-960,0),ih-1920)',"
           f"eq=saturation=1.04,setsar=1")
