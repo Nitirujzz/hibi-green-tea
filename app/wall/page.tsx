@@ -67,6 +67,7 @@ export default function WallPage() {
   const lastShown = useRef(new Map<string, number>())
   const queue = useRef<Drawing[]>([])
   const lastSeen = useRef<string | null>(null)
+  const seenBursts = useRef(new Set<string>())
   const layoutRef = useRef<LayoutName>('portrait')
 
   const stageRef = useRef<HTMLDivElement>(null)
@@ -165,7 +166,7 @@ export default function WallPage() {
         const qs = lastSeen.current ? `?since=${encodeURIComponent(lastSeen.current)}` : ''
         const res = await fetch(`/api/wall${qs}`, { cache: 'no-store' })
         if (res.ok) {
-          const data: { drawings: Drawing[]; hiddenIds: string[]; total: number | null } = await res.json()
+          const data: { drawings: Drawing[]; hiddenIds: string[]; total: number | null; bursts?: { id: string; at: string }[] } = await res.json()
           const isFirstLoad = lastSeen.current === null
           const last = data.drawings.at(-1)
           if (last?.visibleAt) lastSeen.current = last.visibleAt
@@ -185,7 +186,15 @@ export default function WallPage() {
               return list
             })
             setLoaded(true)
+            // bursts asked for before this screen opened are not replayed
+            for (const b of data.bursts ?? []) seenBursts.current.add(`${b.id}@${b.at}`)
           } else {
+            for (const b of data.bursts ?? []) {
+              const key = `${b.id}@${b.at}`
+              if (seenBursts.current.has(key) || hidden.has(b.id)) continue
+              seenBursts.current.add(key)
+              playBurst(b.id)
+            }
             if (fresh.length) setTotal((t) => t + fresh.length)
             queue.current.push(...fresh)
             setOnWall((prev) => {
@@ -206,6 +215,20 @@ export default function WallPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A guest pressed "burst" on their phone: bring the drawing onto the wall if it is
+  // rotated off, then burst it (retrying while it is still growing in)
+  function playBurst(id: string) {
+    const d = pool.current.find((x) => x.id === id)
+    if (!d) return
+    setOnWall((prev) => (prev.some((x) => x.id === id) ? prev : putOnWall(prev, d)))
+    let tries = 0
+    const attempt = () => {
+      if (engineRef.current?.burst(id)) return
+      if (++tries < 8) setTimeout(attempt, 500)
+    }
+    setTimeout(attempt, 100)
+  }
 
   // Rotation: when there are more drawings than fit, swap the one that has been up
   // longest for the drawing that has been off the wall longest

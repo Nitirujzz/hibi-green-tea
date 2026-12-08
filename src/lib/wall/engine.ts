@@ -31,6 +31,8 @@ export type WallEngineOptions = {
 export type WallEngine = {
   sync(items: WallEngineItem[]): void
   celebrate(id: string): void
+  /** Burst a drawing into glitter that spells its wish (as if tapped three times). False if it is not ready. */
+  burst(id: string): boolean
   gust(direction?: 1 | -1): void
   shootingStar(): void
   destroy(): void
@@ -98,10 +100,10 @@ const TAP_WINDOW_MS = 4000 // taps further apart than this start the count again
 // a burst: glitter flies out, gathers into the wish, holds, falls, then the drawing grows back
 const BURST_OUT = 0.45
 const BURST_GATHER = 1.5
-const BURST_HOLD = 4.6
-const BURST_FALL = 6.0
-const BURST_RESPAWN = 6.3
-const MAX_GLITTER = 1500
+const BURST_HOLD = 6.1 // the wish stays up about 4.5 s
+const BURST_FALL = 7.4
+const BURST_RESPAWN = 7.7
+const MAX_GLITTER = 1000
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -777,9 +779,9 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     b.taps = now - b.lastTap > TAP_WINDOW_MS ? 1 : b.taps + 1
     b.lastTap = now
     // little sparkle where the finger landed
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 6; i++) {
       const a = rand(0, Math.PI * 2)
-      const s = rand(80, 260)
+      const s = rand(80, 240)
       confetti.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, rot: rand(0, 6.3), vr: rand(-9, 9), age: 0, life: rand(0.5, 0.9), color: GLITTER_COLORS[i % GLITTER_COLORS.length], shape: 1, s: rand(3, 5) })
     }
     if (b.taps >= TAPS_TO_BURST) {
@@ -815,10 +817,12 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     const g = c.getContext('2d', { willReadFrequently: true })
     if (!g) return { pts: [], layout: null }
     // wrap at spaces where possible, otherwise between characters
+    let split = false // a word had to be broken across lines
     const lines = (size: number) => {
       g.font = `700 ${size}px ${fontFamily}`
       const out: string[] = []
       let line = ''
+      split = false
       for (const word of text.split(/(\s+)/)) {
         if (!word) continue
         if (g.measureText(line + word).width <= maxW) {
@@ -829,6 +833,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         line = ''
         for (const ch of Array.from(word.trimStart())) {
           if (g.measureText(line + ch).width > maxW && line) {
+            split = true
             out.push(line)
             line = ch
           } else line += ch
@@ -838,7 +843,9 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       return out
     }
     let ls = lines(fs)
-    while (ls.length > 2 && fs > 18) ls = lines((fs = Math.round(fs * 0.85)))
+    // shrink rather than break a word, down to a size still readable across the room
+    const minFs = Math.max(18, Math.round(Math.min(W, H) * 0.055))
+    while ((ls.length > 2 || split) && fs > minFs) ls = lines((fs = Math.max(minFs, Math.round(fs * 0.9))))
     if (ls.length > 2) ls = [ls[0], ls[1].slice(0, -1) + '…']
     const lh = fs * 1.25
     const tw = Math.ceil(Math.max(...ls.map((l) => g.measureText(l).width))) + 8
@@ -857,7 +864,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       g.fillText(l, tw / 2, 4 + lh * (i + 0.5))
     })
     const data = g.getImageData(0, 0, tw, th).data
-    let step = Math.max(2, Math.round(fs / 15))
+    let step = Math.max(3, Math.round(fs / 12))
     let pts: [number, number][] = []
     for (;;) {
       pts = []
@@ -901,7 +908,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     const text = b.caption || (b.name ? `จาก ${b.name}` : 'Merry Christmas')
     const { pts, layout } = letterPoints(text, W / 2, ty)
     const parts: Glitter[] = []
-    const loose = calm ? 0 : 120
+    const loose = calm ? 0 : 40
     for (let i = 0; i < pts.length + loose; i++) {
       const a = rand(0, Math.PI * 2)
       const s = rand(150, 900)
@@ -939,9 +946,9 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     b.el.style.pointerEvents = 'auto'
     b.vsquash += 3
     // a puff of sparkle where it comes back
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 12; i++) {
       const a = rand(0, Math.PI * 2)
-      const s = rand(120, 360)
+      const s = rand(120, 320)
       confetti.push({ x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, rot: rand(0, 6.3), vr: rand(-9, 9), age: 0, life: rand(0.8, 1.4), color: GLITTER_COLORS[i % GLITTER_COLORS.length], shape: 1, s: rand(3, 6) })
     }
   }
@@ -1097,6 +1104,12 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
           s: rand(4, 8),
         })
       }
+    },
+    burst(id) {
+      const b = bodies.get(id)
+      if (!b || b.leaving || b.popped || b.appear < 0.6) return false
+      burst(b)
+      return true
     },
     gust,
     shootingStar,
