@@ -8,7 +8,8 @@
 // - a new drawing can be "celebrated": it pops in the middle with confetti and
 //   knocks its neighbours away
 
-export type WallEngineItem = { id: string; image: string }
+/** caption: a short line shown under the drawing (the guest's wish or name). */
+export type WallEngineItem = { id: string; image: string; caption?: string | null }
 export type Rect = { left: number; top: number; right: number; bottom: number }
 
 export type WallEngineOptions = {
@@ -216,6 +217,30 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       c.drawImage(img, pad, pad, px - pad * 2, px - pad * 2)
     }
     img.src = item.image
+    if (item.caption) {
+      // a little speech tag under the drawing; textContent keeps guest text as plain text
+      const tag = document.createElement('div')
+      tag.textContent = item.caption
+      Object.assign(tag.style, {
+        position: 'absolute',
+        left: '50%',
+        top: '96%',
+        transform: 'translateX(-50%)',
+        maxWidth: `${Math.round(size * 1.35)}px`,
+        padding: `${Math.max(2, size * 0.02)}px ${Math.max(6, size * 0.06)}px`,
+        borderRadius: '999px',
+        background: 'rgba(253,246,227,.94)',
+        color: '#174a2e',
+        border: '1px solid rgba(217,179,90,.8)',
+        boxShadow: '0 3px 8px rgba(0,0,0,.3)',
+        font: `600 ${Math.max(13, Math.round(size * 0.11))}px/1.35 var(--font-wall-thai, Mali), system-ui, sans-serif`,
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        pointerEvents: 'none',
+      })
+      el.appendChild(tag)
+    }
     if (opts.onItemClick) el.addEventListener('click', () => opts.onItemClick!(item.id))
     layer.appendChild(el)
     const r = size * 0.42

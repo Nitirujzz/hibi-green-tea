@@ -6,6 +6,7 @@ type StaffDrawing = {
   id: string
   imageUrl: string
   name: string | null
+  message: string | null
   status: 'pending' | 'approved' | 'hidden'
   visibleAt: string | null
   createdAt: string
@@ -180,6 +181,7 @@ export default function StaffPage() {
               </div>
               <div className="p-2.5">
                 <p className="truncate text-sm font-semibold">{d.name || <span className="text-[#1f3a2b]/40">ไม่ระบุชื่อ</span>}</p>
+                {d.message && <p className="mt-0.5 line-clamp-3 break-words text-xs text-[#1f3a2b]/85">“{d.message}”</p>}
                 <p className="text-[11px] text-[#1f3a2b]/60">
                   {new Date(d.createdAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
                   {d.status === 'pending' && ' · รออนุมัติ'}

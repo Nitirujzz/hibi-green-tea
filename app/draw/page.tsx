@@ -6,6 +6,7 @@ import {
   BRUSHES,
   FREE_COLOR_ID,
   FREE_SHAPE_ID,
+  MAX_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
   PEN_COLORS,
   WALL_COLORS,
@@ -198,7 +199,7 @@ function loadImage(src: string) {
   })
 }
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines = 2) {
   // Thai has no spaces between words, so break by characters when needed
   const lines: string[] = []
   let line = ''
@@ -209,11 +210,15 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     } else line += ch
   }
   if (line) lines.push(line)
-  return lines.slice(0, 2)
+  if (lines.length > maxLines) {
+    lines.length = maxLines
+    lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…'
+  }
+  return lines
 }
 
 // 1080 x 1920 story image: the Higgsfield frame, the drawing in the card, and the text band
-async function makeStoryImage(drawing: HTMLCanvasElement, name: string) {
+async function makeStoryImage(drawing: HTMLCanvasElement, name: string, message: string) {
   const W = 1080
   const H = 1920
   const c = document.createElement('canvas')
@@ -261,15 +266,30 @@ async function makeStoryImage(drawing: HTMLCanvasElement, name: string) {
   ctx.font = `italic 700 74px ${display}`
   ctx.fillText('Christmas Wish Wall', W / 2, 1305)
 
+  let y = 1390
   ctx.fillStyle = '#fdf6e3'
-  ctx.font = `600 46px ${thai}`
-  const lines = wrapText(ctx, name ? `จาก ${name}` : 'คำอวยพรของฉันขึ้นจอแล้ว ✨', 860)
-  lines.forEach((l, i) => ctx.fillText(l, W / 2, 1392 + i * 58))
+  if (message) {
+    ctx.font = `700 46px ${thai}`
+    for (const l of wrapText(ctx, `“${message}”`, 880)) {
+      ctx.fillText(l, W / 2, y)
+      y += 58
+    }
+    if (name) {
+      ctx.fillStyle = '#f2cf74'
+      ctx.font = `600 36px ${thai}`
+      ctx.fillText(`จาก ${name}`, W / 2, y)
+      y += 52
+    }
+  } else {
+    ctx.font = `600 46px ${thai}`
+    ctx.fillText(name ? `จาก ${name}` : 'คำอวยพรของฉันขึ้นจอแล้ว ✨', W / 2, y)
+    y += 58
+  }
 
   const tag = process.env.NEXT_PUBLIC_WALL_HASHTAG || '#HibiWishWall'
-  ctx.fillStyle = '#f2cf74'
-  ctx.font = `600 36px ${thai}`
-  ctx.fillText(`Hibi Green Tea  ·  ${tag}`, W / 2, 1392 + lines.length * 58 + 24)
+  ctx.fillStyle = 'rgba(242,207,116,.9)'
+  ctx.font = `500 32px ${thai}`
+  ctx.fillText(`Hibi Green Tea  ·  ${tag}`, W / 2, y + 10)
 
   return new Promise<Blob>((resolve, reject) =>
     c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png')
@@ -285,6 +305,7 @@ export default function DrawPage() {
   const [penSize, setPenSize] = useState(PEN_SIZES[0])
   const [strokes, setStrokes] = useState<Stroke[]>([])
   const [name, setName] = useState('')
+  const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<SendResult | null>(null)
@@ -292,6 +313,7 @@ export default function DrawPage() {
   const [nextSendAt, setNextSendAt] = useState(0)
   const [now, setNow] = useState(() => Date.now())
   const [sentAt, setSentAt] = useState(0)
+  const [sentMessage, setSentMessage] = useState('')
   const [story, setStory] = useState<{ url: string; blob: Blob } | null>(null)
   const [sharing, setSharing] = useState(false)
 
@@ -399,6 +421,7 @@ export default function DrawPage() {
           color: shape ? colorId : FREE_COLOR_ID,
           image: out.toDataURL('image/png'),
           name,
+          message,
         }),
       })
       if (res.status === 429) {
@@ -412,6 +435,7 @@ export default function DrawPage() {
       const data = (await res.json()) as SendResult
       setResult(data)
       setPreview(out.toDataURL('image/png'))
+      setSentMessage(message.replace(/\s+/g, ' ').trim())
       setSentAt(Date.now())
       setStory(null)
       if (data.cooldownSeconds) startCooldown(data.cooldownSeconds)
@@ -429,7 +453,7 @@ export default function DrawPage() {
     try {
       let s = story
       if (!s) {
-        const blob = await makeStoryImage(exportRef.current, name.trim())
+        const blob = await makeStoryImage(exportRef.current, name.trim(), message.replace(/\s+/g, ' ').trim())
         s = { blob, url: URL.createObjectURL(blob) }
         setStory(s)
       }
@@ -448,6 +472,7 @@ export default function DrawPage() {
   function restart() {
     setStrokes([])
     setName('')
+    setMessage('')
     setError(null)
     setStory(null)
     setStep('shape')
@@ -623,11 +648,28 @@ export default function DrawPage() {
               </div>
             </div>
 
+            {/* the guest's typed wish: shown under the drawing on the wall and on the story image */}
+            <label className={`${card} block px-4 pb-2 pt-3`}>
+              <span className="flex items-center justify-between text-sm font-semibold">
+                <span>💌 พิมพ์คำอวยพร</span>
+                <span className={`text-xs font-normal ${Array.from(message).length >= MAX_MESSAGE_LENGTH ? 'text-[#c8463d]' : 'text-[#1f3a2b]/50'}`}>
+                  {Array.from(message).length}/{MAX_MESSAGE_LENGTH}
+                </span>
+              </span>
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(Array.from(e.target.value.replace(/\n/g, ' ')).slice(0, MAX_MESSAGE_LENGTH).join(''))}
+                rows={2}
+                placeholder="เช่น ขอให้ปีหน้ามีความสุข สุขภาพแข็งแรง 🎄"
+                className="mt-1 w-full resize-none bg-transparent text-[16px] leading-snug text-[#1f3a2b] outline-none placeholder:text-[#1f3a2b]/40"
+              />
+            </label>
+
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={MAX_NAME_LENGTH}
-              placeholder="👤 ชื่อเล่นหรือคำอวยพรสั้น ๆ (ไม่บังคับ)"
+              placeholder="👤 ชื่อเล่นของคุณ (ไม่บังคับ)"
               className="rounded-full border border-[#e6d6ad] bg-[#fffaf0] px-5 py-3 text-[#1f3a2b] shadow-sm outline-none placeholder:text-[#1f3a2b]/45 focus:ring-2 focus:ring-[#2f6b45]"
             />
 
@@ -650,7 +692,8 @@ export default function DrawPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {preview && <img src={preview} alt="ภาพที่คุณวาด" className="w-full animate-[bounce_2s_ease-in-out_infinite]" />}
               </div>
-              <h2 className="mt-4 text-2xl font-bold text-[#2f6b45]">ส่งแล้ว! 🎉</h2>
+              {sentMessage && <p className="mt-3 text-base font-semibold text-[#1f3a2b]">“{sentMessage}”</p>}
+              <h2 className="mt-3 text-2xl font-bold text-[#2f6b45]">ส่งแล้ว! 🎉</h2>
               {result?.status === 'pending' ? (
                 <p className="mt-1 text-[#1f3a2b]/80">พนักงานกำลังตรวจภาพ แล้วจะขึ้นจอในร้านเร็ว ๆ นี้</p>
               ) : showsIn > 0 ? (

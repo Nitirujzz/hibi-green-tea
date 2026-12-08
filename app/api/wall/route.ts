@@ -12,6 +12,7 @@ import {
   isValidColor,
   isValidShape,
   MAX_IMAGE_BYTES,
+  MAX_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
   WALL_POOL_SIZE,
 } from '@/lib/wall/shapes'
@@ -57,7 +58,9 @@ export async function POST(req: NextRequest) {
   const color = String(body.color ?? '')
   const image = String(body.image ?? '')
   const rawName = typeof body.name === 'string' ? body.name.replace(/\s+/g, ' ').trim() : ''
-  const name = rawName ? rawName.slice(0, MAX_NAME_LENGTH) : null
+  const name = rawName ? Array.from(rawName).slice(0, MAX_NAME_LENGTH).join('') : null
+  const rawMessage = typeof body.message === 'string' ? body.message.replace(/\s+/g, ' ').trim() : ''
+  const message = rawMessage ? Array.from(rawMessage).slice(0, MAX_MESSAGE_LENGTH).join('') : null
   const device = req.headers.get('x-wall-device') || ''
   const deviceId = /^[a-z0-9-]{8,64}$/i.test(device) ? device : null
 
@@ -83,7 +86,7 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(wait) } }
       )
     }
-    const drawing = await createDrawing({ shape, color, png, name, deviceId, ipHash })
+    const drawing = await createDrawing({ shape, color, png, name, message, deviceId, ipHash })
     return NextResponse.json(
       {
         drawing: { id: drawing.id, imageUrl: drawing.imageUrl },

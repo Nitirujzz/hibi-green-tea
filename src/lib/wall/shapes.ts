@@ -97,6 +97,8 @@ export const BRUSHES = [
 export type BrushId = (typeof BRUSHES)[number]['id']
 
 export const MAX_NAME_LENGTH = 24
+/** Longest wish message a guest can type. */
+export const MAX_MESSAGE_LENGTH = 60
 export const MAX_IMAGE_BYTES = 400_000
 
 /** Drawings on the wall at once (portrait / landscape screen). */

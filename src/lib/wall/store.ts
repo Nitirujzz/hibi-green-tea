@@ -20,6 +20,7 @@ export type WallDrawingRecord = {
   color: string
   imageUrl: string
   name: string | null
+  message: string | null
   visibleAt: string | null
 }
 
@@ -33,6 +34,7 @@ export type NewDrawing = {
   color: string
   png: Buffer
   name: string | null
+  message: string | null
   deviceId: string | null
   ipHash: string | null
 }
@@ -77,13 +79,14 @@ type Row = {
   shape: string
   color: string
   name: string | null
+  message: string | null
   image_path: string
   status: DrawingStatus
   visible_at: string | null
   created_at: string
 }
 
-const ROW_COLUMNS = 'id,shape,color,name,image_path,status,visible_at,created_at'
+const ROW_COLUMNS = 'id,shape,color,name,message,image_path,status,visible_at,created_at'
 
 function headers(extra: Record<string, string> = {}) {
   return {
@@ -116,6 +119,7 @@ function fromRow(row: Row): StaffDrawingRecord {
     shape: row.shape,
     color: row.color,
     name: row.name,
+    message: row.message,
     imageUrl: publicUrl(row.image_path),
     visibleAt: row.visible_at,
     status: row.status,
@@ -124,7 +128,7 @@ function fromRow(row: Row): StaffDrawingRecord {
 }
 
 function toPublic(r: StaffDrawingRecord): WallDrawingRecord {
-  return { id: r.id, shape: r.shape, color: r.color, name: r.name, imageUrl: r.imageUrl, visibleAt: r.visibleAt }
+  return { id: r.id, shape: r.shape, color: r.color, name: r.name, message: r.message, imageUrl: r.imageUrl, visibleAt: r.visibleAt }
 }
 
 /* ------------------------------------------------------------------ */
@@ -255,6 +259,7 @@ export async function createDrawing(input: NewDrawing): Promise<StaffDrawingReco
         shape: input.shape,
         color: input.color,
         name: input.name,
+        message: input.message,
         image_path: path,
         status,
         visible_at: visibleAt,
@@ -270,6 +275,7 @@ export async function createDrawing(input: NewDrawing): Promise<StaffDrawingReco
     shape: input.shape,
     color: input.color,
     name: input.name,
+    message: input.message,
     imageUrl: `data:image/png;base64,${input.png.toString('base64')}`,
     status,
     visibleAt,

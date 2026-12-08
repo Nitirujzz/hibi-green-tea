@@ -11,6 +11,7 @@ type Drawing = {
   color: string
   imageUrl: string
   name: string | null
+  message: string | null
   visibleAt: string | null
 }
 
@@ -137,7 +138,7 @@ export default function WallPage() {
 
   // Keep the engine in step with what is on the wall
   useEffect(() => {
-    engineRef.current?.sync(onWall.map((d) => ({ id: d.id, image: d.imageUrl })))
+    engineRef.current?.sync(onWall.map((d) => ({ id: d.id, image: d.imageUrl, caption: d.message || d.name })))
   }, [onWall])
 
   // Trim to the screen's capacity when the orientation changes
@@ -327,10 +328,16 @@ export default function WallPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={spotlight.imageUrl} alt="" className="relative w-[58vmin] drop-shadow-[0_2vmin_3vmin_rgba(0,0,0,.5)]" />
             </div>
-            {spotlight.name && (
-              <p className="mt-[3vmin] max-w-[80vw] rounded-[2vmin] border-[.35vmin] border-[#f2cf74] bg-[#fdf6e3] px-[4.5vmin] py-[1.4vmin] text-center text-[4.6vmin] font-bold text-[#174a2e] shadow-xl">
-                จาก {spotlight.name}
-              </p>
+            {(spotlight.message || spotlight.name) && (
+              <div className="relative mt-[3.5vmin] max-w-[84vw] rounded-[2.4vmin] border-[.35vmin] border-[#f2cf74] bg-[#fdf6e3] px-[4.5vmin] py-[1.6vmin] text-center text-[#174a2e] shadow-xl">
+                <span className="absolute -top-[1.6vmin] left-1/2 h-[3vmin] w-[3vmin] -translate-x-1/2 rotate-45 border-l-[.35vmin] border-t-[.35vmin] border-[#f2cf74] bg-[#fdf6e3]" />
+                {spotlight.message && <p className="relative text-[5vmin] font-bold leading-snug">“{spotlight.message}”</p>}
+                {spotlight.name && (
+                  <p className={`relative font-semibold ${spotlight.message ? 'mt-[.6vmin] text-[3vmin] text-[#b8862b]' : 'text-[4.6vmin]'}`}>
+                    จาก {spotlight.name}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>
