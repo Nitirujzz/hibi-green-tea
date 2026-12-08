@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
 import { MAX_ON_WALL, ROTATE_EVERY_MS } from '@/lib/wall/shapes'
@@ -264,6 +264,52 @@ export default function WallPage() {
     idleTimer.current = setTimeout(() => setMouseActive(false), 3000)
   }
 
+  // Full screen: the button (shows when the mouse moves), double-click, or the F key.
+  // Browsers only allow it after a click or key press, so it cannot start by itself.
+  const [isFull, setIsFull] = useState(false)
+  const toggleFullscreen = useCallback(() => {
+    const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void }
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void }
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => undefined)
+      else doc.webkitExitFullscreen?.()
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined)
+    } else {
+      el.webkitRequestFullscreen?.()
+    }
+  }, [])
+  useEffect(() => {
+    const onChange = () =>
+      setIsFull(Boolean(document.fullscreenElement || (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement))
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFullscreen()
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    document.addEventListener('webkitfullscreenchange', onChange)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.removeEventListener('webkitfullscreenchange', onChange)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [toggleFullscreen])
+
+  // Keep the screen awake while the wall is open (where the browser supports it)
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null
+    const request = () => {
+      if (document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return
+      navigator.wakeLock.request('screen').then((l) => (lock = l)).catch(() => undefined)
+    }
+    request()
+    document.addEventListener('visibilitychange', request)
+    return () => {
+      document.removeEventListener('visibilitychange', request)
+      lock?.release().catch(() => undefined)
+    }
+  }, [])
+
   const portrait = layout === 'portrait'
 
   return (
@@ -271,6 +317,7 @@ export default function WallPage() {
       className="wall relative h-[100dvh] w-screen overflow-hidden text-[#fdf6e3]"
       style={{ cursor: adminKey || mouseActive ? 'default' : 'none' }}
       onMouseMove={wakeMouse}
+      onDoubleClick={adminKey ? undefined : toggleFullscreen}
     >
       <style>{`
         .wall {
@@ -388,6 +435,15 @@ export default function WallPage() {
           </div>
         </div>
       </aside>
+
+      <button
+        onClick={toggleFullscreen}
+        className={`absolute left-3 top-3 z-30 rounded-full bg-black/45 px-4 py-2 text-sm text-white/85 backdrop-blur transition-opacity duration-300 ${
+          mouseActive || adminKey ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        {isFull ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ'} <span className="text-white/50">(F)</span>
+      </button>
 
       {adminKey && (
         <div className="absolute right-3 top-3 z-30 flex gap-2 text-xs">
