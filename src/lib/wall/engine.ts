@@ -7,6 +7,8 @@
 // - stars twinkle in the background and a shooting star crosses now and then
 // - a new drawing can be "celebrated": it pops in the middle with confetti and
 //   knocks its neighbours away
+// - guests can tap a drawing: it shoots away from the finger and bumps the others;
+//   the third tap bursts it into glitter that spells out its wish, then it grows back
 
 /**
  * caption: the guest's short wish, always shown under the drawing (at most two lines).
@@ -20,8 +22,8 @@ export type WallEngineOptions = {
   sizeFor: (id: string, viewW: number, viewH: number) => number
   /** Areas drawings must stay out of (title, QR card), in px relative to the root. */
   obstacles?: () => Rect[]
-  /** Called when a drawing is clicked (used for the staff "hide" mode). */
-  onItemClick?: (id: string) => void
+  /** Called when a drawing is tapped. Return true to take over the tap (the staff "hide" mode). */
+  onItemClick?: (id: string) => boolean | void
   /** Calmer motion for viewers who ask for reduced motion. */
   reducedMotion?: boolean
 }
@@ -58,6 +60,12 @@ type Body = {
   p2: number
   p3: number
   speed: number
+  caption: string | null
+  name: string | null
+  taps: number
+  lastTap: number
+  launch: number // seconds left of a tap launch: faster, less pull toward home
+  popped: boolean // burst into glitter, hidden until it grows back
 }
 
 type Flake = { x: number; y: number; r: number; vy: number; amp: number; ph: number; rot: number; vr: number; crystal: boolean }
@@ -65,9 +73,35 @@ type Twinkle = { x: number; y: number; s: number; f: number; p: number; sparkle:
 type Star = { x: number; y: number; vx: number; vy: number; age: number; life: number }
 type Dust = { x: number; y: number; age: number; life: number; s: number }
 type Swirl = { x: number; y: number; len: number; age: number; life: number; curl: number; dir: number; wob: number }
+type Glitter = {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  fx: number // where the particle was when it started flying to its letter
+  fy: number
+  tx: number // its spot in the letters (NaN: loose glitter, never forms letters)
+  ty: number
+  s: number
+  color: string
+  ph: number
+  star: boolean
+}
+type TextLayout = { lines: string[]; font: string; x: number; y: number; lh: number }
+type Burst = { bodyId: string; age: number; parts: Glitter[]; slot: number; text: TextLayout | null }
 type Confetti = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; age: number; life: number; color: string; shape: 0 | 1 | 2; s: number }
 
 const CONFETTI_COLORS = ['#fbbf24', '#4ade80', '#fef7cd', '#dc2b45', '#f9a8d4', '#ffffff']
+const GLITTER_COLORS = ['#fff3c4', '#f2cf74', '#fde68a', '#ffffff', '#fbbf24', '#fef7cd']
+const TAPS_TO_BURST = 3
+const TAP_WINDOW_MS = 4000 // taps further apart than this start the count again
+// a burst: glitter flies out, gathers into the wish, holds, falls, then the drawing grows back
+const BURST_OUT = 0.45
+const BURST_GATHER = 1.5
+const BURST_HOLD = 4.6
+const BURST_FALL = 6.0
+const BURST_RESPAWN = 6.3
+const MAX_GLITTER = 1500
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -97,6 +131,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
   const dust: Dust[] = []
   const swirls: Swirl[] = []
   const confetti: Confetti[] = []
+  const bursts: Burst[] = []
 
   let wind = 0
   let windTarget = 0
@@ -175,7 +210,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       const y = rand(r, H - r)
       let score = Infinity
       for (const b of bodies.values()) {
-        if (b.leaving) continue
+        if (b.leaving || b.popped) continue
         score = Math.min(score, Math.hypot(b.hx * W - x, b.hy * H - y) - b.r - r)
       }
       for (const o of obs) {
@@ -197,8 +232,9 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       height: `${size}px`,
       willChange: 'transform',
       // drawings take the pointer so the name can show on hover
-      pointerEvents: opts.onItemClick || item.name ? 'auto' : 'none',
-      cursor: opts.onItemClick ? 'pointer' : 'default',
+      pointerEvents: 'auto',
+      cursor: 'pointer',
+      touchAction: 'manipulation',
     })
     // The drawing is painted once into a canvas with its shadow baked in: a CSS
     // drop-shadow on 50+ moving images costs a quarter of the frame rate on weak screens.
@@ -284,7 +320,13 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         el.style.zIndex = ''
       })
     }
-    if (opts.onItemClick) el.addEventListener('click', () => opts.onItemClick!(item.id))
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation()
+      if (opts.onItemClick?.(item.id) === true) return
+      tap(item.id, e.clientX, e.clientY)
+    })
+    // quick taps on a drawing must not count as the wall's double-click (full screen)
+    el.addEventListener('dblclick', (e) => e.stopPropagation())
     layer.appendChild(el)
     const r = size * 0.42
     const spot = freeSpot(r)
@@ -314,6 +356,12 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       p2: rand(0, 7),
       p3: rand(0, 7),
       speed,
+      caption: item.caption?.trim() || null,
+      name: item.name?.trim() || null,
+      taps: 0,
+      lastTap: 0,
+      launch: 0,
+      popped: false,
     }
     bodies.set(item.id, b)
     return b
@@ -351,7 +399,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     // a random drawing hops for joy
     nextHop -= dt
     if (!calm && nextHop <= 0 && bodies.size) {
-      const list = [...bodies.values()].filter((b) => !b.leaving && b.appear >= 1)
+      const list = [...bodies.values()].filter((b) => !b.leaving && !b.popped && b.appear >= 1)
       const b = list[Math.floor(Math.random() * list.length)]
       if (b) {
         b.vy -= rand(160, 260)
@@ -364,23 +412,26 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
 
     // drawings
     for (const b of bodies.values()) {
-      if (b.leaving) continue
+      if (b.leaving || b.popped) continue
       b.appear = Math.min(1, b.appear + dt * 1.6)
+      b.launch = Math.max(0, b.launch - dt)
+      const free = b.launch > 0 ? 0.15 : 1 // a launched drawing flies freely for a moment
       // gentle wander toward a slowly turning target velocity
       const tx = Math.sin(t * b.f1 * 6.28 + b.p1) * b.speed
       const ty = Math.cos(t * b.f2 * 6.28 + b.p2) * b.speed
-      const k = Math.min(1, dt * 0.7)
+      const k = Math.min(1, dt * 0.7) * free
       b.vx += (tx - b.vx) * k
       b.vy += (ty - b.vy) * k
       // soft spring back toward home
-      b.vx += (b.hx * W - b.x) * 0.3 * dt
-      b.vy += (b.hy * H - b.y) * 0.3 * dt
+      b.vx += (b.hx * W - b.x) * 0.3 * dt * free
+      b.vy += (b.hy * H - b.y) * 0.3 * dt * free
       // wind pushes small drawings more
       b.vx += wind * 260 * dt * (70 / b.r)
       const sp = Math.hypot(b.vx, b.vy)
-      if (sp > 700) {
-        b.vx *= 700 / sp
-        b.vy *= 700 / sp
+      const cap = b.launch > 0 ? 1600 : 700
+      if (sp > cap) {
+        b.vx *= cap / sp
+        b.vy *= cap / sp
       }
       b.x += b.vx * dt
       b.y += b.vy * dt
@@ -442,7 +493,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     }
 
     // drawings bump into each other
-    const list = [...bodies.values()].filter((b) => !b.leaving)
+    const list = [...bodies.values()].filter((b) => !b.leaving && !b.popped)
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
         const a = list[i]
@@ -481,6 +532,12 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
           c.vy += (imp / mc) * ny
           hit(a, -rv)
           hit(c, -rv)
+          // a launched drawing passes some of its kick on, so it can knock others flying
+          if (a.launch > 0 || c.launch > 0) {
+            const t2 = Math.max(a.launch, c.launch) * 0.7
+            a.launch = Math.max(a.launch, t2)
+            c.launch = Math.max(c.launch, t2)
+          }
         }
       }
     }
@@ -498,6 +555,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         }
         continue
       }
+      if (b.popped) continue
       const a = b.appear
       const grow = a >= 1 ? 1 : 1 + 2.7 * Math.pow(a - 1, 3) + 1.7 * Math.pow(a - 1, 2) // ease-out-back
       const breathe = 1 + Math.sin(t * 1.7 + b.p3) * 0.015
@@ -544,6 +602,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       dust[i].age += dt
       if (dust[i].age > dust[i].life) dust.splice(i, 1)
     }
+    stepBursts(dt)
     for (let i = confetti.length - 1; i >= 0; i--) {
       const c = confetti[i]
       c.age += dt
@@ -694,6 +753,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       else heart(fctx, c.s)
       fctx.restore()
     }
+    renderBursts()
     fctx.globalAlpha = 1
   }
 
@@ -703,6 +763,267 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     step(dt)
     render()
     raf = requestAnimationFrame(frame)
+  }
+
+  // ---- tapping: launch, then burst into the wish in glitter ----
+
+  function tap(id: string, clientX: number, clientY: number) {
+    const b = bodies.get(id)
+    if (!b || b.leaving || b.popped || b.appear < 0.6) return
+    const rect = root.getBoundingClientRect()
+    const px = clientX - rect.left
+    const py = clientY - rect.top
+    const now = performance.now()
+    b.taps = now - b.lastTap > TAP_WINDOW_MS ? 1 : b.taps + 1
+    b.lastTap = now
+    // little sparkle where the finger landed
+    for (let i = 0; i < 14; i++) {
+      const a = rand(0, Math.PI * 2)
+      const s = rand(80, 260)
+      confetti.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, rot: rand(0, 6.3), vr: rand(-9, 9), age: 0, life: rand(0.5, 0.9), color: GLITTER_COLORS[i % GLITTER_COLORS.length], shape: 1, s: rand(3, 5) })
+    }
+    if (b.taps >= TAPS_TO_BURST) {
+      burst(b)
+      return
+    }
+    // shoot away from the finger: tap the left edge and it flies right
+    let dx = b.x - px
+    let dy = b.y - py
+    const d = Math.hypot(dx, dy)
+    if (d < b.r * 0.15) {
+      const a = rand(0, Math.PI * 2)
+      dx = Math.cos(a)
+      dy = Math.sin(a)
+    } else {
+      dx /= d
+      dy /= d
+    }
+    const power = (calm ? 500 : 1150) * (0.85 + 0.3 * Math.min(1, d / b.r))
+    b.vx = dx * power
+    b.vy = dy * power
+    b.launch = 1.4
+    b.vsquash += 4.5
+    b.vrot += (dx >= 0 ? 1 : -1) * rand(300, 520)
+  }
+
+  // Lay the text out in a hidden canvas and pick points on its letters.
+  function letterPoints(text: string, cx: number, cy: number): { pts: [number, number][]; layout: TextLayout | null } {
+    const fontFamily = getComputedStyle(root).fontFamily || 'sans-serif'
+    const maxW = W * 0.86
+    let fs = Math.round(Math.min(W, H) * 0.1)
+    const c = document.createElement('canvas')
+    const g = c.getContext('2d', { willReadFrequently: true })
+    if (!g) return { pts: [], layout: null }
+    // wrap at spaces where possible, otherwise between characters
+    const lines = (size: number) => {
+      g.font = `700 ${size}px ${fontFamily}`
+      const out: string[] = []
+      let line = ''
+      for (const word of text.split(/(\s+)/)) {
+        if (!word) continue
+        if (g.measureText(line + word).width <= maxW) {
+          line += word
+          continue
+        }
+        if (line.trim()) out.push(line.trim())
+        line = ''
+        for (const ch of Array.from(word.trimStart())) {
+          if (g.measureText(line + ch).width > maxW && line) {
+            out.push(line)
+            line = ch
+          } else line += ch
+        }
+      }
+      if (line.trim()) out.push(line.trim())
+      return out
+    }
+    let ls = lines(fs)
+    while (ls.length > 2 && fs > 18) ls = lines((fs = Math.round(fs * 0.85)))
+    if (ls.length > 2) ls = [ls[0], ls[1].slice(0, -1) + '…']
+    const lh = fs * 1.25
+    const tw = Math.ceil(Math.max(...ls.map((l) => g.measureText(l).width))) + 8
+    const th = Math.ceil(lh * ls.length) + 8
+    c.width = tw
+    c.height = th
+    g.font = `700 ${fs}px ${fontFamily}`
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillStyle = '#000'
+    g.strokeStyle = '#000'
+    g.lineWidth = Math.max(2, fs * 0.07) // thicker strokes: dots read better as letters
+    g.lineJoin = 'round'
+    ls.forEach((l, i) => {
+      g.strokeText(l, tw / 2, 4 + lh * (i + 0.5))
+      g.fillText(l, tw / 2, 4 + lh * (i + 0.5))
+    })
+    const data = g.getImageData(0, 0, tw, th).data
+    let step = Math.max(2, Math.round(fs / 15))
+    let pts: [number, number][] = []
+    for (;;) {
+      pts = []
+      for (let y = 0; y < th; y += step)
+        for (let x = 0; x < tw; x += step) if (data[(y * tw + x) * 4 + 3] > 128) pts.push([x, y])
+      if (pts.length <= MAX_GLITTER || step > 40) break
+      step += 1
+    }
+    const ox = clamp(cx, tw / 2 + 10, W - tw / 2 - 10) - tw / 2
+    const oy = clamp(cy, th / 2 + 10, H - th / 2 - 10) - th / 2
+    return {
+      pts: pts.map(([x, y]) => [ox + x + rand(-0.8, 0.8), oy + y + rand(-0.8, 0.8)] as [number, number]),
+      layout: { lines: ls, font: `700 ${fs}px ${fontFamily}`, x: ox + tw / 2, y: oy + 4, lh },
+    }
+  }
+
+  function burst(b: Body) {
+    b.popped = true
+    b.taps = 0
+    b.launch = 0
+    b.el.style.opacity = '0'
+    b.el.style.pointerEvents = 'none'
+    // knock the neighbours away
+    for (const o of bodies.values()) {
+      if (o === b || o.leaving || o.popped) continue
+      const dx = o.x - b.x
+      const dy = o.y - b.y
+      const d = Math.hypot(dx, dy) || 1
+      const reach = Math.min(W, H) * 0.35
+      if (d < reach) {
+        const k = (1 - d / reach) * 700
+        o.vx += (dx / d) * k
+        o.vy += (dy / d) * k
+        hit(o, k)
+      }
+    }
+    // the wish spells out in a free band: middle first, then above, then below
+    const used = new Set(bursts.filter((x) => x.age < BURST_FALL).map((x) => x.slot))
+    const slot = [0, 1, 2].find((s) => !used.has(s)) ?? -1
+    const ty = slot === -1 ? b.y : H * [0.5, 0.32, 0.68][slot]
+    const text = b.caption || (b.name ? `จาก ${b.name}` : 'Merry Christmas')
+    const { pts, layout } = letterPoints(text, W / 2, ty)
+    const parts: Glitter[] = []
+    const loose = calm ? 0 : 120
+    for (let i = 0; i < pts.length + loose; i++) {
+      const a = rand(0, Math.PI * 2)
+      const s = rand(150, 900)
+      const p = pts[i]
+      parts.push({
+        x: b.x + rand(-b.r, b.r) * 0.5,
+        y: b.y + rand(-b.r, b.r) * 0.5,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 120,
+        fx: 0,
+        fy: 0,
+        tx: p ? p[0] : NaN,
+        ty: p ? p[1] : NaN,
+        s: rand(1.3, 2.6),
+        color: GLITTER_COLORS[i % GLITTER_COLORS.length],
+        ph: rand(0, 7),
+        star: Math.random() < 0.12,
+      })
+    }
+    bursts.push({ bodyId: b.id, age: 0, parts, slot, text: layout })
+  }
+
+  function respawn(id: string) {
+    const b = bodies.get(id)
+    if (!b || b.leaving) return
+    const spot = freeSpot(b.r)
+    b.x = spot.x
+    b.y = spot.y
+    b.hx = spot.x / W
+    b.hy = spot.y / H
+    b.vx = b.vy = 0
+    b.appear = 0
+    b.popped = false
+    b.el.style.opacity = '1'
+    b.el.style.pointerEvents = 'auto'
+    b.vsquash += 3
+    // a puff of sparkle where it comes back
+    for (let i = 0; i < 30; i++) {
+      const a = rand(0, Math.PI * 2)
+      const s = rand(120, 360)
+      confetti.push({ x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, rot: rand(0, 6.3), vr: rand(-9, 9), age: 0, life: rand(0.8, 1.4), color: GLITTER_COLORS[i % GLITTER_COLORS.length], shape: 1, s: rand(3, 6) })
+    }
+  }
+
+  const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2)
+
+  function stepBursts(dt: number) {
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const bu = bursts[i]
+      const prev = bu.age
+      bu.age += dt
+      for (const p of bu.parts) {
+        const lettered = !Number.isNaN(p.tx)
+        if (bu.age < BURST_OUT || !lettered) {
+          // flying out (loose glitter keeps drifting down and fades)
+          p.vx *= 1 - dt * 2.2
+          p.vy = p.vy * (1 - dt * 2.2) + (lettered ? 0 : 260 * dt)
+          p.vx += wind * 120 * dt
+          p.x += p.vx * dt
+          p.y += p.vy * dt
+        } else if (bu.age < BURST_GATHER) {
+          if (prev < BURST_OUT) {
+            p.fx = p.x
+            p.fy = p.y
+          }
+          const u = ease((bu.age - BURST_OUT) / (BURST_GATHER - BURST_OUT))
+          // curve in from the side so the letters swirl together
+          const sw = Math.sin(u * Math.PI) * 60 * Math.sin(p.ph)
+          p.x = p.fx + (p.tx - p.fx) * u + sw
+          p.y = p.fy + (p.ty - p.fy) * u
+        } else if (bu.age < BURST_HOLD) {
+          p.x = p.tx + Math.sin(t * 3 + p.ph) * 0.6
+          p.y = p.ty + Math.cos(t * 2.4 + p.ph) * 0.6
+          p.vx = rand(-40, 40)
+          p.vy = rand(-60, 10)
+        } else {
+          // letters let go and sprinkle down
+          p.vy += 520 * dt
+          p.vx += wind * 200 * dt
+          p.x += p.vx * dt
+          p.y += p.vy * dt
+        }
+      }
+      if (prev < BURST_RESPAWN && bu.age >= BURST_RESPAWN) respawn(bu.bodyId)
+      if (bu.age > BURST_RESPAWN) bursts.splice(i, 1)
+    }
+  }
+
+  function renderBursts() {
+    if (!bursts.length) return
+    fctx.save()
+    // a soft gold glow of the wish behind the glitter, so it reads at a glance
+    for (const bu of bursts) {
+      if (!bu.text || bu.age < BURST_GATHER - 0.3 || bu.age > BURST_HOLD + 0.6) continue
+      const k = Math.min(1, (bu.age - (BURST_GATHER - 0.3)) / 0.6) * Math.min(1, (BURST_HOLD + 0.6 - bu.age) / 0.6)
+      fctx.globalAlpha = 0.9 * k
+      fctx.font = bu.text.font
+      fctx.textAlign = 'center'
+      fctx.textBaseline = 'middle'
+      fctx.shadowColor = 'rgba(242,207,116,.9)'
+      fctx.shadowBlur = 28
+      fctx.fillStyle = 'rgba(242,207,116,.42)'
+      bu.text.lines.forEach((l, i) => fctx.fillText(l, bu.text!.x, bu.text!.y + bu.text!.lh * (i + 0.5)))
+      fctx.shadowBlur = 0
+    }
+    fctx.globalCompositeOperation = 'lighter'
+    for (const bu of bursts) {
+      const fade = bu.age < BURST_HOLD ? 1 : Math.max(0, 1 - (bu.age - BURST_HOLD) / (BURST_FALL - BURST_HOLD))
+      if (fade <= 0) continue
+      const holding = bu.age >= BURST_GATHER && bu.age < BURST_HOLD
+      for (const p of bu.parts) {
+        const lettered = !Number.isNaN(p.tx)
+        const life = lettered ? fade : Math.max(0, 1 - bu.age / 2.2)
+        if (life <= 0) continue
+        const tw = 0.55 + 0.45 * Math.sin(t * 7 + p.ph * 3)
+        fctx.globalAlpha = life * (holding ? tw : 0.9)
+        fctx.fillStyle = p.color
+        if (p.star) sparkle(fctx, p.x, p.y, p.s * (holding ? 1.2 + tw * 0.6 : 1))
+        else fctx.fillRect(p.x - p.s, p.y - p.s, p.s * 2, p.s * 2)
+      }
+    }
+    fctx.restore()
   }
 
   function gust(direction?: 1 | -1) {
@@ -737,7 +1058,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     },
     celebrate(id) {
       const b = bodies.get(id)
-      if (!b || b.leaving) return
+      if (!b || b.leaving || b.popped) return
       b.x = W / 2
       b.y = H / 2
       b.vx = rand(-60, 60)
@@ -746,7 +1067,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       b.vsquash += 4
       b.vrot += rand(-1, 1) * 300
       for (const o of bodies.values()) {
-        if (o === b || o.leaving) continue
+        if (o === b || o.leaving || o.popped) continue
         const dx = o.x - b.x
         const dy = o.y - b.y
         const d = Math.hypot(dx, dy) || 1

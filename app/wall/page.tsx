@@ -122,8 +122,11 @@ export default function WallPage() {
         list.push({ left: -50, top: -50, right: w + 50, bottom: h * (h >= w ? 0.09 : 0.1) })
         return list
       },
+      // staff mode: a tap hides the drawing; otherwise the engine plays with it
       onItemClick: (id) => {
-        if (adminRef.current) void hide(id)
+        if (!adminRef.current) return false
+        void hide(id)
+        return true
       },
       reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     })
