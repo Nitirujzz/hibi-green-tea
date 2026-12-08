@@ -37,6 +37,10 @@
 - โครงเสียงตลก: เพลงเด้ง ๆ ใต้เสียงพูด → record scratch หยุดเพลงตอน "หักมุม" → เงียบ + thud → เพลงกลับตอน payoff
 - ไฟล์ Drive > 10 MB โหลดผ่าน connector ไม่ได้ → ให้เจ้าของตั้ง "ทุกคนที่มีลิงก์" แล้ว curl `drive.usercontent.google.com/download?id=…&export=download&confirm=t` (เปิด host นี้ใน environment แล้ว)
 - สคริปต์: `campaigns/staff-skit-dec26/src/build.py`
+- **Hook แบบ flash-forward** (staff-skit2): เปิดด้วยฉาก payoff 1.3 วิ → เล่นถอยหลัง 3× (hue s=0.25 + noise) + สติกเกอร์ "◀◀ ย้อนกลับไปก่อน..." + เสียงกรอเทป → เข้าเรื่อง
+- ช่วงเงียบยาว (> 5 วิ) ที่ไม่มีบทพูด → เร่ง 4× + สติกเกอร์ "▶▶ x4" แทนการตัดทิ้ง (คนดูยังเห็นความพยายาม/ความเละ)
+- B-roll จากฟุตเทจเดียว: ซูมดิจิทัล 2× ชิดขอบล่าง (cy .95) ที่มือ/ชาม ได้ภาพ close-up โดยไม่ต้องถ่ายเพิ่ม
+- สติกเกอร์ตัวหนังสือไทย: `staff-skit2-dec26/src/stickers.js` (Playwright → PNG โปร่งใส) แล้ว overlay แบบเด้ง scale 0.6→1.0 ใน 0.18 วิ
 
 ## 3) เสียงพากย์ (สูตร v2 ที่ผ่าน)
 ```
