@@ -1,0 +1,236 @@
+[
+ {
+  "index": 1,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. BOOK COVER: Capy stands in front of a small decorated Christmas tree hiding a wrapped gift box behind his back, holding one finger to his lips in a 'shh, secret' gesture, sneaky cute grin. Behind him Hibi peeks around the tree holding a big magnifying glass like a detective, one eyebrow raised. Leave the top third of the image as plain soft background for a title. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 2,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Evening living room: Capy sits on the sofa and suddenly presses his smartphone flat against his chest to hide the screen, sweat drops flying, eyes darting, as Hibi walks past carrying a warm mug and stops to look at him curiously. The phone screen is not visible. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 3,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Very early winter morning before sunrise, dim blue light: Capy tiptoes toward the front door in an exaggerated sneaking pose, a small backpack on, scarf around his neck. In the background Hibi peeks out from the bedroom door in pajamas, one sleepy eye open, suspicious. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 4,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Evening at the front door: Capy has just come home, innocent whistling face, but there is a bright green powder smudge on the tip of his nose and on both paws. Hibi stands in front of him with arms crossed, squinting suspiciously at the green smudge. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 5,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Comedy imagination scene: Hibi in the foreground gasps dramatically with both paws on her cheeks, ears straight up. Above her a big dreamy thought-cloud shows Capy happily sipping a matcha drink at some other fancy unnamed cafe with sparkles around him. Funny melodramatic mood. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 6,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Detective scene: Hibi wearing a tiny beige detective trench coat and hat, holding a magnifying glass, follows a trail of little green powder paw prints along a cozy street decorated with Christmas lights and garlands at dusk, tiptoeing, very serious cute face. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 7,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Hibi secretly peeks through a slightly open kitchen door (seen from behind her, her ears visible in the foreground). Inside the warm kitchen Capy wears a sage-green apron and clumsily whisks matcha in a bowl with a bamboo whisk, green powder clouds puffing everywhere, powder on his face, tongue out in concentration. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 8,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Kitchen counter montage: Capy in a sage-green apron, tired but determined, surrounded by a long row of many latte cups with wobbly failed latte art shapes. A small chalkboard on the wall shows many tally marks. Steam rising, a little sigh cloud, then he rolls up his sleeves to try again. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 9,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Street with Christmas lights at night: Hibi walks home quietly, no longer in detective mode, holding her detective hat to her chest, smiling softly with rosy cheeks and a small heart floating above her head, she has realised the secret is for her. Warm tender mood. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 10,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Christmas Eve living room with a glowing small Christmas tree: Capy, nervous and blushing, bows slightly and presents a white cup of hot matcha latte on a saucer with both paws, a red ribbon tied around the saucer. Hibi sits on the sofa acting surprised with paws near her mouth. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 11,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Close two-shot at the coffee table: the hot matcha latte cup in the middle shows latte art that was meant to be a heart but came out as a wobbly blob that funnily looks like a capybara face. Hibi bursts out laughing holding her tummy, tears of laughter; Capy covers his blushing face with both paws, embarrassed. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 12,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Gift reveal: Hibi smiles knowingly and hands Capy an opened gift box containing a brand-new bamboo matcha whisk with a red ribbon. Capy's old, frayed, worn-out bamboo whisk lies on the table beside it. Capy is touched with happy teary sparkling eyes. Hibi gives a playful wink. No text, no letters, no logos."
+  }
+ },
+ {
+  "index": 13,
+  "params": {
+   "model": "gpt_image_2_5",
+   "aspect_ratio": "3:4",
+   "medias": [
+    {
+     "value": "edd0529d-0511-45c6-82eb-2da626eb1514",
+     "role": "image_references"
+    },
+    {
+     "value": "385f589d-f7bd-4532-ab3a-efe172b4f4d4",
+     "role": "image_references"
+    }
+   ],
+   "prompt": "Children's storybook illustration, soft warm pastel watercolor style. Keep the exact character designs from the references: Hibi = cream-pink fluffy bunny with a green leaf scarf (reference 1); Capy = round brown fluffy capybara (reference 2). Cozy December Christmas season, warm fairy lights, cream and matcha-green tones with small cherry-red accents. Ending: Hibi and Capy cuddle together on a cozy window seat under a blanket, each holding a warm matcha cup, fairy lights and a small Christmas tree glowing, city lights outside the window, peaceful loving happy faces. Warm, heartwarming final scene. No text, no letters, no logos."
+  }
+ }
+]

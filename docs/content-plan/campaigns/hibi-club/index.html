@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hibi Club บัตรสะสมแต้ม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: warm, friendly cafe pitch to the owner — clear decisions, no jargon
+   IDEA: a real paper stamp card from the counter, turned into a LINE screen
+   PICTURE: the working phone prototype itself, top of page, beside the one-line conclusion
+   COLOUR and TYPE: matcha deep green #243e1b, cream #fffaf0, sticker yellow #ffd23f; Prompt throughout
+   LAYOUT: hero band (conclusion + live phone), then plan bands: baseline, timeline, automations, decisions */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf0,#121a10);--ink:light-dark(#1f2a19,#eef3e6);--mute:light-dark(#5b6a52,#a9b89d);
+--deep:#243e1b;--mid:light-dark(#4e7c3a,#8fc06f);--leaf:#a8d48a;--sun:#ffd23f;--red:#e5484d;
+--card:light-dark(#ffffff,#1b2618);--line:light-dark(#e6e0cf,#2e3b29);--soft:light-dark(#f3efe2,#182215)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Prompt,"IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0 0 .4em}h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:19px}
+p{margin:0 0 .8em;max-width:66ch}.mute{color:var(--mute)}small,.small{font-size:13px}
+.hero{background:var(--deep);color:#fffaf0}.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p{color:#dfe8d3;font-size:17px}.hero b{color:var(--sun)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.pills span{background:#ffffff1a;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;font-size:14px}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--soft);border-bottom:1px solid var(--line)}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;font-size:14px}.scroll a:hover,.scroll a:focus-visible{background:var(--card)}
+/* phone */
+.phone{width:min(360px,100%);margin:0 auto;background:#0c140a;border-radius:38px;padding:12px;box-shadow:0 30px 60px #0007,inset 0 0 0 2px #ffffff22}
+.scr{background:#f6f3ea;color:#1f2a19;border-radius:28px;overflow:hidden;height:640px;display:flex;flex-direction:column;position:relative}
+.bar{background:#06c755;color:#fff;padding:12px 16px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.bar small{font-weight:400;opacity:.9}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-bottom:1px solid #e6e0cf}
+.tabs button{border:0;background:none;font:inherit;font-size:14px;min-height:44px;color:#5b6a52;cursor:pointer;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:#243e1b;font-weight:600;border-color:#243e1b}
+.view{padding:14px;flex:1;overflow:auto}
+.stampcard{background:#243e1b;color:#fffaf0;border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.stampcard h3{font-size:17px;margin:0}.stampcard .who{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 10px}
+.slot{aspect-ratio:1;border-radius:50%;border:2px dashed #a8d48a88;display:grid;place-items:center;font-size:13px;color:#a8d48a;position:relative}
+.slot.on{border:0;background:#fffaf0}.slot.on img{width:84%;transform:rotate(var(--r));}
+.slot.on.pop img{animation:pop .5s ease}.slot.gift{border-color:#ffd23f;color:#ffd23f}
+@keyframes pop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.15) rotate(var(--r))}}
+.prog{height:8px;background:#ffffff22;border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;background:#a8d48a;transition:width .4s}
+.mini{display:flex;justify-content:space-between;font-size:13px;color:#dfe8d3;margin-top:6px}
+.box{background:#fff;border:1px solid #e6e0cf;border-radius:14px;padding:12px 14px;margin-top:12px}
+.box h4{margin:0 0 6px;font-size:15px}
+.qr{display:flex;gap:12px;align-items:center}.qr svg{width:92px;height:92px;flex:none;background:#fff;border-radius:8px}
+.btn{display:block;width:100%;min-height:44px;border:0;border-radius:12px;background:#243e1b;color:#fffaf0;font:inherit;font-weight:600;font-size:15px;cursor:pointer;margin-top:8px}
+.btn.alt{background:#ffd23f;color:#243e1b}.btn.ghost{background:#efeadb;color:#243e1b}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.tabs button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+select,input{width:100%;min-height:44px;border:1px solid #cfc8b4;border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;background:#fff;color:#1f2a19}
+label{display:block;font-size:14px;margin:10px 0 4px;color:#3a4a31}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}.msg.ok{color:#3f8f3a}.msg.err{color:#e5484d}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #eee6d3;font-size:14px}.hist li span:last-child{white-space:nowrap;color:#4e7c3a;font-weight:600}
+.toast{position:absolute;left:10px;right:10px;top:10px;background:#fff;border-radius:14px;box-shadow:0 8px 24px #0003;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:13px;transform:translateY(-140%);transition:transform .35s;z-index:5}
+.toast.show{transform:none}.toast img{width:40px;height:40px;border-radius:10px;background:#a8d48a}
+.toast b{display:block;font-size:12px;color:#06c755}
+.reward{background:#fff6cf;border:2px solid #ffd23f;border-radius:14px;padding:12px;margin-top:12px;text-align:center}
+.code{font-size:22px;font-weight:700;letter-spacing:.06em;color:#243e1b}
+.demo{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}.demo button{background:#ffffff1a;color:#fffaf0;border:1px solid #ffffff44;border-radius:999px;min-height:40px;padding:0 14px;font:inherit;font-size:14px;cursor:pointer}
+.note{font-size:13px;color:#cfdcc3;text-align:center;margin-top:8px}
+/* plan */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}.stat strong{display:block;font-size:clamp(28px,4vw,40px);line-height:1.1;color:var(--mid)}
+.time{list-style:none;padding:0;margin:20px 0 0;border-left:4px solid var(--leaf);margin-left:8px}
+.time li{position:relative;padding:0 0 22px 26px}.time li::before{content:"";position:absolute;left:-12px;top:6px;width:20px;height:20px;border-radius:50%;background:var(--card);border:4px solid var(--deep)}
+.time .when{font-weight:600;color:var(--mid);white-space:nowrap}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px;counter-reset:f}
+.flow div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative}
+.flow div::before{counter-increment:f;content:counter(f);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--deep);color:#fffaf0;font-weight:700;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;margin-top:14px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}th{background:var(--soft);font-weight:600}
+.bub{display:inline-block;background:light-dark(#e9f9ef,#1d3324);border-radius:14px 14px 14px 4px;padding:8px 12px;font-size:14px}
+.rec{color:var(--mid);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel ul{margin:0;padding-left:1.2em}.panel li{margin:.3em 0}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.flow,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section class="band hero"><div class="wrap">
+  <div>
+    <h1>Hibi Club: เปลี่ยนผู้เล่นเกมเป็นลูกค้าประจำ ด้วยบัตรสะสมแต้มใน LINE</h1>
+    <p>หลังเกม Xmas Beat จบ 31 ธ.ค. ย้ายสมาชิกทุกคนเข้า <b>Hibi Club</b> อัตโนมัติ แล้วให้ลูกค้าสะสมแสตมป์ทุกครั้งที่ซื้อที่ร้าน สิ่งที่ร้านได้คือ <b>ข้อมูลการซื้อจริง</b>: ใครมาบ่อยแค่ไหน มาสาขาไหน จ่ายครั้งละเท่าไร และส่ง LINE หาเฉพาะกลุ่มที่ควรได้รับ</p>
+    <p>ระบบใช้ฐานข้อมูล ล็อกอิน LINE และหน้าแอดมินเดิมของเกม พนักงานใช้ขั้นตอนเดียวกับรับคูปอง: สแกน QR แล้วกรอกยอดบิล</p>
+    <div class="pills"><span>เริ่มได้ 1 ม.ค. 2570</span><span>ใช้ได้ทุกสาขา (รอยืนยัน)</span><span>ลองกดในโทรศัพท์ข้างนี้ได้เลย</span></div>
+  </div>
+  <div>
+    <div class="phone"><div class="scr">
+      <div class="toast" id="toast" role="status" aria-live="polite"><img src="hibi.webp" alt=""><div><b>LINE · Hibi Matcha Cafe</b><span id="toastT"></span></div></div>
+      <div class="bar"><span>Hibi Club</span><small>LINE LIFF</small></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="t-card" aria-selected="true">บัตรของฉัน</button>
+        <button role="tab" id="t-staff" aria-selected="false">หน้าพนักงาน</button>
+        <button role="tab" id="t-hist" aria-selected="false">ประวัติ</button>
+      </div>
+      <div class="view" id="v-card">
+        <div class="stampcard">
+          <div class="who"><h3>คุณมัทฉะ</h3><small>สมาชิกตั้งแต่ ม.ค. 2570</small></div>
+          <div class="slots" id="slots"></div>
+          <div class="prog"><i id="progI"></i></div>
+          <div class="mini"><span id="progT"></span><span id="totT"></span></div>
+        </div>
+        <div id="rewardBox"></div>
+        <div class="box"><div class="qr"><svg id="qr" viewBox="0 0 21 21" shape-rendering="crispEdges" aria-label="QR สมาชิก (ตัวอย่าง)"></svg>
+          <div><h4>ให้พนักงานสแกน</h4><small class="mute">ซื้อครบ 150 บาทต่อบิล รับ 1 ดวง · ครบ 8 ดวง รับเครื่องดื่มฟรี 1 แก้ว</small></div></div></div>
+        <div class="box" id="askBox"><h4>รู้จักกันอีกนิด รับแสตมป์โบนัส 1 ดวง</h4>
+          <label for="bm">เดือนเกิดของคุณ (ไว้ส่งของขวัญวันเกิด)</label>
+          <select id="bm"><option value="">เลือกเดือน</option></select>
+          <button class="btn alt" id="askBtn">บันทึก รับ +1 ดวง</button>
+          <div class="msg" id="askMsg"></div></div>
+      </div>
+      <div class="view" id="v-staff" hidden>
+        <div class="box" style="margin-top:0"><h4>สแกนแล้ว: คุณมัทฉะ</h4><small class="mute" id="staffNow"></small>
+          <label for="br">สาขา</label>
+          <select id="br"><option>ลาดพร้าว 107</option><option>สามย่าน</option><option>นาคนิวาส 48</option><option>สะพานควาย</option><option>สาขาอื่น</option></select>
+          <label for="bill">ยอดบิล (บาท)</label>
+          <input id="bill" type="number" inputmode="numeric" min="0" placeholder="เช่น 185">
+          <button class="btn" id="giveBtn">ให้แสตมป์</button>
+          <div class="msg" id="staffMsg"></div>
+          <small class="mute">กฎในระบบ: 1 บิล ได้ 1 ดวง · บิลเดียวกันใช้ซ้ำไม่ได้ · ระบบบันทึกสาขา ยอดบิล และชื่อพนักงานทุกครั้ง</small>
+        </div>
+      </div>
+      <div class="view" id="v-hist" hidden><ul class="hist" id="hist"></ul></div>
+    </div></div>
+    <div class="demo"><button id="fast">ทดลอง: เพิ่มเร็ว +1 ดวง</button><button id="reset">เริ่มใหม่</button></div>
+    <p class="note">ต้นแบบสำหรับดูหน้าตาและลองกด ข้อมูลในโทรศัพท์เป็นตัวอย่าง ยังไม่เชื่อมระบบจริง</p>
+  </div>
+</div></section>
+
+<nav class="scroll" aria-label="ส่วนของแผน"><a href="#now">ตอนนี้เรามีอะไร</a><a href="#how">ทำงานอย่างไร</a><a href="#plan">แผน ม.ค.–เม.ย.</a><a href="#auto">ข้อความอัตโนมัติ</a><a href="#measure">วัดผล</a><a href="#decide">เรื่องที่ต้องตัดสินใจ</a></nav>
+
+<section class="band" id="now"><div class="wrap">
+  <h2>จากเกมธันวาคม เรามีลูกค้า 21 คนที่ส่ง LINE หาได้ แต่ยังกลับมาซื้อที่ร้านน้อย</h2>
+  <p class="mute">ตัวเลขจากฐานข้อมูลเกม ณ 7 ธ.ค. 2569 (เกมยังเหลืออีก 24 วัน)</p>
+  <div class="stats">
+    <div class="stat"><strong>24</strong>สมาชิกเกม</div>
+    <div class="stat"><strong>21</strong>ผูก LINE และยอมรับข้อความ</div>
+    <div class="stat"><strong>17</strong>คนที่เล่นในเดือนนี้</div>
+    <div class="stat"><strong>3 / 22</strong>คูปองที่ใช้ที่ร้านแล้ว</div>
+  </div>
+  <p style="margin-top:16px">เกมดึงคนมาเล่นได้ แต่สิ่งที่ร้านต้องการคือ <b>การกลับมาซื้อ</b> บัตรสะสมแต้มให้เหตุผลกลับมาทุกครั้งที่ซื้อ และทุกดวงคือข้อมูลการซื้อจริงหนึ่งรายการ</p>
+</div></section>
+
+<section class="band" id="how" style="background:var(--soft)"><div class="wrap">
+  <h2>ลูกค้าทำ 2 อย่าง พนักงานทำ 2 อย่าง</h2>
+  <div class="flow">
+    <div><h3>ลูกค้าสแกน QR</h3><p>QR ตั้งโต๊ะ ถุง Grab หรือลิงก์ใน LINE OA เปิดบัตรใน LINE ทันที ไม่ต้องโหลดแอป ไม่ต้องตั้งรหัส</p></div>
+    <div><h3>ลูกค้าโชว์บัตร</h3><p>กดเมนู "บัตรสะสมแต้ม" ใน LINE OA แล้วยื่น QR ให้พนักงานตอนจ่ายเงิน</p></div>
+    <div><h3>พนักงานสแกนและกรอกยอด</h3><p>ใช้หน้าแอดมินเดิมของเกม ครบ 150 บาทได้ 1 ดวง ระบบกันการใช้บิลซ้ำ</p></div>
+    <div><h3>ครบ 8 ดวง พนักงานกดแลก</h3><p>ลูกค้าได้รหัสรางวัล พนักงานสแกนเหมือนคูปองเกม ระบบบันทึกว่าแลกที่สาขาไหน</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+  <h2>แผน 4 เดือน: ส่งต่อจากเกม → บัตรสะสม → ข้อความอัตโนมัติ → มินิเกมตามเทศกาล</h2>
+  <ul class="time">
+    <li><span class="when">10–28 ธ.ค.</span><h3>เตรียมระบบ (ระหว่างเกมยังเดิน)</h3><p>ทำบัตรสะสมแต้มบนฐานข้อมูลเดิม เพิ่มปุ่ม "ให้แสตมป์" ในหน้าแอดมิน ทำ QR ตั้งโต๊ะ 1 แบบต่อสาขา และอบรมพนักงาน 10 นาทีด้วยคู่มือแบบเดียวกับเกม</p></li>
+    <li><span class="when">1–10 ม.ค.</span><h3>ส่งต่อจากเกม</h3><p>ประกาศผู้ชนะเดือนธันวาคม ส่ง LINE ขอบคุณผู้เล่นทุกคน และย้ายเข้า Hibi Club พร้อม <b>แสตมป์ต้อนรับ 1 ดวง</b> ไม่ต้องสมัครใหม่ ตั้ง QR ตั้งโต๊ะทุกสาขา</p></li>
+    <li><span class="when">ก.พ.</span><h3>เปิดข้อความอัตโนมัติ + ชวนเพื่อน</h3><p>เปิดข้อความวันเกิด ชวนกลับ และใกล้ครบ ช่วงวาเลนไทน์ทำ "มาคู่" ใช้ระบบชวนเพื่อนจากเกม คนชวนและเพื่อนได้แสตมป์คนละดวงเมื่อเพื่อนซื้อครั้งแรก</p></li>
+    <li><span class="when">มี.ค.–เม.ย.</span><h3>มินิเกมตามเทศกาล + ดึงลูกค้า Grab</h3><p>สงกรานต์: ภารกิจสะสมให้ครบหลายสาขา ติดสติกเกอร์ QR บนถุง Grab "สมัครรับแสตมป์ดวงแรกฟรี ใช้ที่ร้าน" เพื่อดึงลูกค้าเดลิเวอรีมาที่ร้าน</p></li>
+  </ul>
+</div></section>
+
+<section class="band" id="auto" style="background:var(--soft)"><div class="wrap">
+  <h2>ส่ง LINE เฉพาะคนที่ควรได้รับ ไม่ส่งหาทุกคน</h2>
+  <p>ข้อความแบบนี้คนเปิดอ่านมากกว่าโปรที่ส่งหาทุกคน และประหยัดโควตาข้อความของ LINE OA ตัวอย่างข้อความด้านล่างเป็นร่าง</p>
+  <table class="stack"><thead><tr><th>เมื่อไร</th><th>ส่งอะไร</th><th>ตัวอย่างข้อความ</th></tr></thead><tbody>
+    <tr><td>สมัครใหม่</td><td>ต้อนรับ + วิธีสะสม</td><td><span class="bub">ยินดีต้อนรับสู่ Hibi Club 🍵 ซื้อครบ 150 บาทรับ 1 ดวง ครบ 8 ดวงรับเครื่องดื่มฟรี</span></td></tr>
+    <tr><td>ได้แสตมป์</td><td>ยืนยัน + ดวงที่เหลือ</td><td><span class="bub">ได้แสตมป์แล้ว! อีก 3 ดวงรับเครื่องดื่มฟรี</span></td></tr>
+    <tr><td>ขาดอีก 1–2 ดวง</td><td>ชวนมาให้ครบ</td><td><span class="bub">อีกแค่ 1 ดวงเท่านั้น แวะมาเติมมัทฉะสักแก้วไหม</span></td></tr>
+    <tr><td>ไม่มาร้าน 30 วัน</td><td>ชวนกลับ + แสตมป์ x2 ครั้งถัดไป</td><td><span class="bub">คิดถึงนะ Hibi กับ Capy รออยู่ มาภายใน 7 วันรับแสตมป์ 2 เท่า</span></td></tr>
+    <tr><td>ต้นเดือนเกิด</td><td>ของขวัญวันเกิด (รอยืนยัน)</td><td><span class="bub">สุขสันต์เดือนเกิด 🎂 ของขวัญจาก Hibi รอคุณอยู่ที่ร้าน</span></td></tr>
+    <tr><td>มีเมนูใหม่</td><td>ส่งเฉพาะคนที่ชอบหมวดนั้น</td><td><span class="bub">เมนูใหม่สาย Refreshers มาแล้ว ลองก่อนใครที่สาขาประจำของคุณ</span></td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="measure"><div class="wrap two">
+  <div class="panel"><h2>ดูตัวเลข 4 ตัวทุกเดือน</h2><ul>
+    <li><b>สมาชิกใหม่</b> แยกตามช่องทาง (QR โต๊ะ, ถุง Grab, LINE OA) ด้วยลิงก์ติดแท็ก <code>?src=</code></li>
+    <li><b>สัดส่วนสมาชิกที่มาร้าน 2 ครั้งขึ้นไป</b>ในเดือน ตัวนี้บอกว่าบัตรได้ผลไหม</li>
+    <li><b>ยอดบิลเฉลี่ยของสมาชิก</b> เทียบกับลูกค้าทั่วไปของสาขา</li>
+    <li><b>อัตราแลกรางวัล</b> และสาขาที่แลก</li></ul>
+    <p class="small mute" style="margin-top:10px">แนะนำตั้งเป้าหลังเห็นตัวเลขเดือนมกราคม แอดมินมีหน้าสรุปให้อยู่แล้ว เพิ่มกราฟเหล่านี้เข้าไป</p></div>
+  <div class="panel"><h2>ค่าใช้จ่ายและงาน</h2><ul>
+    <li><b>ระบบ:</b> ใช้ฐานข้อมูลและเว็บเดิมของเกม ไม่มีค่าระบบเพิ่ม</li>
+    <li><b>ต้นทุนรางวัล:</b> เครื่องดื่ม 1 แก้วต่อการซื้อ 8 ครั้งที่ 150 บาทขึ้นไป (ยอดขั้นต่ำรวม 1,200 บาท)</li>
+    <li><b>LINE OA:</b> ข้อความอัตโนมัติใช้โควตาข้อความของแพ็กเกจที่ร้านใช้อยู่ ควรเช็กโควตาก่อนเปิด</li>
+    <li><b>หน้าร้าน:</b> QR ตั้งโต๊ะ สติกเกอร์ถุง Grab และอบรมพนักงาน 10 นาที</li>
+    <li><b>ข้อมูลส่วนบุคคล (PDPA):</b> หน้าสมัครแสดงข้อความขอความยินยอม บอกว่าเก็บอะไร ใช้ทำอะไร และลบได้เมื่อขอ</li></ul></div>
+</div></section>
+
+<section class="band" id="decide" style="background:var(--soft)"><div class="wrap">
+  <h2>เจ้าของร้านตัดสินใจ 6 เรื่องนี้ แล้วเริ่มทำได้ทันที</h2>
+  <table class="stack"><thead><tr><th>เรื่อง</th><th>ทางเลือก</th><th>ที่แนะนำ</th></tr></thead><tbody>
+    <tr><td>ได้แสตมป์อย่างไร</td><td>1 ดวงต่อบิลที่ครบ 150 บาท · หรือ 1 ดวงต่อทุก 150 บาท</td><td class="rec">1 ดวงต่อบิล (พนักงานไม่ต้องคิดเลข)</td></tr>
+    <tr><td>ครบกี่ดวง ได้อะไร</td><td>8 ดวง = เครื่องดื่ม 1 แก้ว · 10 ดวง = เครื่องดื่ม + ขนม</td><td class="rec">8 ดวง = เครื่องดื่มฟรี 1 แก้ว</td></tr>
+    <tr><td>ใช้ได้สาขาไหน</td><td>ทุกสาขา · เฉพาะสาขาที่สะสม</td><td class="rec">ทุกสาขา</td></tr>
+    <tr><td>แสตมป์หมดอายุไหม</td><td>ไม่หมด · หมดใน 6 เดือนหลังมาครั้งล่าสุด</td><td class="rec">6 เดือนหลังมาครั้งล่าสุด</td></tr>
+    <tr><td>ของขวัญวันเกิด</td><td>แสตมป์ 2 ดวง · ส่วนลด · ขนม 1 ชิ้น</td><td class="rec">ขนม 1 ชิ้นเมื่อซื้อเครื่องดื่มในเดือนเกิด</td></tr>
+    <tr><td>บัญชีแอดมินรายสาขา</td><td>ใช้บัญชีเดียว · แยกบัญชีต่อสาขา</td><td class="rec">แยกต่อสาขา (รู้ว่าสาขาไหนให้แสตมป์)</td></tr>
+  </tbody></table>
+  <p style="margin-top:16px">ตอบได้ทั้งหมดในแชท ระบบเปิดได้ภายในต้นเดือนมกราคม และพร้อมรับสมาชิกเกมทั้ง 21 คนในวันแรก</p>
+</div></section>
+
+<footer class="band"><div class="wrap">ร่างแผนและต้นแบบ 7 ธ.ค. 2569 · ตัวเลขสมาชิกจากระบบเกม Hibi Xmas Beat · ตัวอย่างข้อความและกติกาทั้งหมดรอเจ้าของร้านอนุมัติ</div></footer>
+
+<script>
+{
+const GOAL=8,MIN=150,KEY='hibiClubDemo';
+const $=id=>document.getElementById(id);
+const MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const fresh=()=>({s:1,total:1,hist:[{t:'แสตมป์ต้อนรับจากเกม Xmas Beat',v:'+1'}],asked:false,codes:[]});
+let st;try{st=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){st=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let popAt=-1;
+$('bm').innerHTML+=MONTHS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+// sample QR-like pattern (not a real code)
+(function(){let r='',seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+ const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#243e1b"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#243e1b"/>`;
+ for(let y=0;y<21;y++)for(let x=0;x<21;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;if(rnd()>.52)r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#243e1b"/>`}
+ $('qr').innerHTML=r+fin(0,0)+fin(14,0)+fin(0,14)})();
+function render(){
+  const rot=[-12,8,-4,14,-9,5,-15,10];
+  $('slots').innerHTML=Array.from({length:GOAL},(_,i)=>i<st.s?`<div class="slot on${i===popAt?' pop':''}" style="--r:${rot[i]}deg"><img src="${i%2?'capy':'hibi'}.webp" alt="แสตมป์ดวงที่ ${i+1}"></div>`:`<div class="slot${i===GOAL-1?' gift':''}">${i===GOAL-1?'🎁':i+1}</div>`).join('');
+  popAt=-1;
+  const left=Math.max(GOAL-st.s,0);
+  $('progI').style.width=Math.min(st.s/GOAL*100,100)+'%';
+  $('progT').textContent=left?`อีก ${left} ดวง รับเครื่องดื่มฟรี`:'ครบแล้ว! แลกรางวัลได้เลย';
+  $('totT').textContent=`สะสมทั้งหมด ${st.total} ดวง`;
+  $('rewardBox').innerHTML=(st.s>=GOAL?`<div class="reward"><b>🎉 ครบ 8 ดวงแล้ว</b><br><small>กดแลก แล้วโชว์รหัสให้พนักงาน</small><button class="btn" id="redeem">แลกเครื่องดื่มฟรี 1 แก้ว</button></div>`:'')+
+    st.codes.map(c=>`<div class="reward"><small>รหัสรางวัล โชว์ให้พนักงานสแกน</small><div class="code">${esc(c)}</div><small>เครื่องดื่มฟรี 1 แก้ว · ตัวอย่าง</small></div>`).join('');
+  const r=$('redeem');if(r)r.onclick=redeem;
+  $('askBox').hidden=st.asked;
+  $('staffNow').textContent=`ตอนนี้มี ${st.s} / ${GOAL} ดวง`;
+  $('hist').innerHTML=st.hist.slice().reverse().map(h=>`<li><span>${esc(h.t)}</span><span>${esc(h.v)}</span></li>`).join('');
+  save();
+}
+let tt;function toast(t){$('toastT').textContent=t;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),2600)}
+function add(n,why){for(let k=0;k<n;k++){if(st.s<GOAL)popAt=st.s;st.s++;st.total++}st.hist.push({t:why,v:'+'+n});
+  const left=GOAL-st.s;toast(left>0?`ได้แสตมป์แล้ว! อีก ${left} ดวงรับเครื่องดื่มฟรี`:'ครบ 8 ดวงแล้ว แลกเครื่องดื่มฟรีได้เลย 🎉');render()}
+function redeem(){const c='HBC-'+Math.random().toString(36).slice(2,7).toUpperCase().replace(/[01OI]/g,'7');
+  st.s-=GOAL;st.codes=[c];st.hist.push({t:'แลกเครื่องดื่มฟรี ('+c+')',v:'−8'});toast('ได้รหัสรางวัล '+c+' โชว์ที่ร้านได้เลย');render()}
+function tab(name){for(const n of ['card','staff','hist']){$('t-'+n).setAttribute('aria-selected',n===name);$('v-'+n).hidden=n!==name}}
+for(const n of ['card','staff','hist'])$('t-'+n).onclick=()=>tab(n);
+$('giveBtn').onclick=()=>{const v=Number($('bill').value),m=$('staffMsg');
+  if(!$('bill').value||!(v>0)){m.className='msg err';m.textContent='กรอกยอดบิลก่อนนะ';return}
+  if(v<MIN){m.className='msg err';m.textContent=`ยอดบิล ${v} บาท ยังไม่ครบ ${MIN} บาท ยังให้แสตมป์ไม่ได้`;return}
+  if(v>100000){m.className='msg err';m.textContent='ยอดบิลสูงผิดปกติ ตรวจอีกครั้ง';return}
+  add(1,`ซื้อ ${v.toLocaleString('th-TH')} บาท · ${$('br').value}`);m.className='msg ok';m.textContent='ให้แสตมป์แล้ว ลูกค้าได้รับ LINE แจ้งเตือน';$('bill').value='';
+  setTimeout(()=>tab('card'),900)};
+$('askBtn').onclick=()=>{const v=$('bm').value;if(v===''){$('askMsg').className='msg err';$('askMsg').textContent='เลือกเดือนเกิดก่อนนะ';return}
+  st.asked=true;add(1,'โบนัสบอกเดือนเกิด ('+MONTHS[v]+')')};
+$('fast').onclick=()=>{tab('card');add(1,'ทดลองเพิ่มแสตมป์')};
+$('reset').onclick=()=>{st=fresh();tab('card');$('bm').value='';$('askMsg').textContent='';render()};
+render();
+}
+</script>
+</body>
+</html>
