@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
+import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
 
 type Drawing = {
   id: string
@@ -14,14 +15,9 @@ type Drawing = {
 
 const POLL_MS = 2500
 const SPOTLIGHT_MS = 4500
-
-// Grid for each screen orientation. The wall is designed for a portrait (vertical)
-// screen, and still works on a landscape one.
-const LAYOUTS = {
-  portrait: { cols: 5, rows: 7, left: 4, width: 92, top: 17, height: 62, size: 14, sizeRange: 4 },
-  landscape: { cols: 10, rows: 5, left: 5, width: 90, top: 22, height: 72, size: 12, sizeRange: 5 },
-}
-type LayoutName = keyof typeof LAYOUTS
+// How many drawings are on the wall at once, per screen orientation
+const MAX_ON_WALL = { portrait: 35, landscape: 48 }
+type LayoutName = keyof typeof MAX_ON_WALL
 
 // QR code as an SVG with a 2-module white margin
 function QrCode({ text, className }: { text: string; className?: string }) {
@@ -59,25 +55,6 @@ function hash(str: string, salt = 0) {
   return ((h >>> 0) % 10000) / 10000
 }
 
-// Slot positions spread across the screen. Slots are visited with a golden-ratio
-// stride, so even a half-full wall is spread out evenly instead of clumping.
-function gcd(a: number, b: number): number {
-  return b ? gcd(b, a % b) : a
-}
-function slotOrder(name: LayoutName) {
-  const { cols, rows } = LAYOUTS[name]
-  const free = Array.from({ length: cols * rows }, (_, i) => i).filter(
-    // landscape: keep the bottom-right corner free for the QR card
-    (i) => name !== 'landscape' || !(Math.floor(i / cols) === rows - 1 && i % cols >= cols - 2)
-  )
-  const n = free.length
-  let stride = Math.round(n * 0.618)
-  while (gcd(stride, n) !== 1) stride++
-  return Array.from({ length: n }, (_, i) => free[(i * stride + Math.floor(n / 2)) % n])
-}
-const SLOT_ORDERS = { portrait: slotOrder('portrait'), landscape: slotOrder('landscape') }
-const SLOTS = Math.max(SLOT_ORDERS.portrait.length, SLOT_ORDERS.landscape.length)
-
 export default function WallPage() {
   const [drawings, setDrawings] = useState<Drawing[]>([])
   const [spotlight, setSpotlight] = useState<Drawing | null>(null)
@@ -88,8 +65,16 @@ export default function WallPage() {
   const lastSeen = useRef<string | null>(null)
   const knownIds = useRef(new Set<string>())
 
+  const stageRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
+  const cardRef = useRef<HTMLElement>(null)
+  const engineRef = useRef<WallEngine | null>(null)
+  const adminRef = useRef<string | null>(null)
+
   useEffect(() => {
-    setAdminKey(new URLSearchParams(window.location.search).get('key'))
+    const key = new URLSearchParams(window.location.search).get('key')
+    adminRef.current = key
+    setAdminKey(key)
     // Link the QR code opens: NEXT_PUBLIC_WALL_DRAW_URL (e.g. a short domain), or this site's /draw
     const configured = process.env.NEXT_PUBLIC_WALL_DRAW_URL
     setDrawUrl(
@@ -113,6 +98,43 @@ export default function WallPage() {
     return () => window.removeEventListener('resize', pick)
   }, [])
 
+  // Start the animation engine (floating drawings, snow, wind, shooting stars)
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+    const toLocal = (el: HTMLElement | null, pad: number): Rect | null => {
+      if (!el) return null
+      const s = stage.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      return { left: r.left - s.left - pad, top: r.top - s.top - pad, right: r.right - s.left + pad, bottom: r.bottom - s.top + pad }
+    }
+    const engine = createWallEngine(stage, {
+      sizeFor: (id, w, h) => {
+        const vmin = Math.min(w, h) / 100
+        const portrait = h >= w
+        return (portrait ? 14 : 12) * vmin + hash(id, 4) * (portrait ? 4 : 5) * vmin
+      },
+      obstacles: () =>
+        [toLocal(headerRef.current, 14), toLocal(cardRef.current, 8)].filter((r): r is Rect => r !== null),
+      onItemClick: (id) => {
+        if (adminRef.current) void hide(id)
+      },
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    })
+    engineRef.current = engine
+    return () => {
+      engine.destroy()
+      engineRef.current = null
+    }
+    // hide() only reads refs and stable setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Keep the engine's drawings in step with the newest ones
+  useEffect(() => {
+    engineRef.current?.sync(drawings.slice(-MAX_ON_WALL[layout]))
+  }, [drawings, layout])
+
   // Poll for new drawings
   useEffect(() => {
     let stopped = false
@@ -134,7 +156,7 @@ export default function WallPage() {
           if (!isFirstLoad) queue.current.push(...fresh)
           queue.current = queue.current.filter((d) => !hidden.has(d.id))
           setDrawings((prev) =>
-            [...prev, ...fresh].filter((d) => !hidden.has(d.id)).slice(-SLOTS)
+            [...prev, ...fresh].filter((d) => !hidden.has(d.id)).slice(-MAX_ON_WALL.landscape)
           )
         }
       } catch {
@@ -148,10 +170,14 @@ export default function WallPage() {
     }
   }, [])
 
-  // Show each new arrival big in the middle, one at a time
+  // Show each new arrival big in the middle, one at a time, then drop it into the
+  // wall with confetti
   useEffect(() => {
     if (spotlight) {
-      const t = setTimeout(() => setSpotlight(null), SPOTLIGHT_MS)
+      const t = setTimeout(() => {
+        engineRef.current?.celebrate(spotlight.id)
+        setSpotlight(null)
+      }, SPOTLIGHT_MS)
       return () => clearTimeout(t)
     }
     const t = setInterval(() => {
@@ -161,51 +187,31 @@ export default function WallPage() {
     return () => clearInterval(t)
   }, [spotlight])
 
-  const placed = useMemo(() => {
-    const L = LAYOUTS[layout]
-    const order = SLOT_ORDERS[layout]
-    return drawings.slice(-order.length).map((d, i) => {
-      const slot = order[i % order.length]
-      const col = slot % L.cols
-      const row = Math.floor(slot / L.cols)
-      return {
-        d,
-        left: L.left + ((col + 0.2 + hash(d.id, 1) * 0.6) / L.cols) * L.width,
-        top: L.top + ((row + 0.2 + hash(d.id, 2) * 0.6) / L.rows) * L.height,
-        rotate: (hash(d.id, 3) - 0.5) * 30,
-        size: L.size + hash(d.id, 4) * L.sizeRange, // vmin
-        duration: 5 + hash(d.id, 5) * 5,
-        delay: -hash(d.id, 6) * 8,
-      }
-    })
-  }, [drawings, layout])
-  const portrait = layout === 'portrait'
-
   async function hide(id: string) {
-    if (!adminKey) return
-    if (!confirm('ซ่อนภาพนี้จากผนัง?')) return
+    const key = adminRef.current
+    if (!key) return
+    if (!window.confirm('ซ่อนภาพนี้จากผนัง?')) return
     const res = await fetch(`/api/wall/${id}`, {
       method: 'DELETE',
-      headers: { 'x-wall-key': adminKey },
+      headers: { 'x-wall-key': key },
     })
     if (res.ok) setDrawings((prev) => prev.filter((d) => d.id !== id))
-    else alert('ซ่อนไม่สำเร็จ: ตรวจสอบรหัสผู้ดูแล')
+    else window.alert('ซ่อนไม่สำเร็จ: ตรวจสอบรหัสผู้ดูแล')
   }
 
+  const portrait = layout === 'portrait'
+
   return (
-    <main className="wall relative h-screen w-screen overflow-hidden text-[#fef7cd]">
+    <main
+      className="wall relative h-screen w-screen overflow-hidden text-[#fef7cd]"
+      style={{ cursor: adminKey ? 'pointer' : 'none' }}
+    >
       <style>{`
         .wall {
           background:
             radial-gradient(ellipse at 20% 10%, rgba(74,222,128,.18), transparent 55%),
             radial-gradient(ellipse at 85% 90%, rgba(251,191,36,.12), transparent 50%),
             #0f3d24;
-          cursor: ${adminKey ? 'pointer' : 'none'};
-        }
-        @keyframes drift {
-          0%   { transform: translate(-50%, -50%) rotate(var(--r)) translateY(0); }
-          50%  { transform: translate(-50%, -50%) rotate(calc(var(--r) * -1)) translateY(-1.5vmin); }
-          100% { transform: translate(-50%, -50%) rotate(var(--r)) translateY(0); }
         }
         @keyframes arrive {
           0%   { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(-20deg); }
@@ -214,67 +220,32 @@ export default function WallPage() {
           100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); }
         }
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
-        @keyframes snow { from { transform: translateY(-10vh) } to { transform: translateY(110vh) } }
-        .item { animation: drift var(--dur) ease-in-out var(--delay) infinite, fadeIn 1.2s ease-out; }
         .spot { animation: arrive 1s cubic-bezier(.2,.9,.3,1.2) forwards; }
-        .flake { animation: snow linear infinite; }
       `}</style>
 
-      {/* falling snow */}
-      {Array.from({ length: 28 }).map((_, i) => (
-        <span
-          key={i}
-          className="flake pointer-events-none absolute rounded-full bg-white/40"
-          style={{
-            left: `${hash(`f${i}`) * 100}%`,
-            width: 4 + hash(`f${i}`, 1) * 6,
-            height: 4 + hash(`f${i}`, 1) * 6,
-            animationDuration: `${12 + hash(`f${i}`, 2) * 14}s`,
-            animationDelay: `${-hash(`f${i}`, 3) * 20}s`,
-          }}
-        />
-      ))}
+      {/* animation stage: the engine draws twinkles, drawings, snow, wind and confetti here */}
+      <div ref={stageRef} className="absolute inset-0" />
 
       {/* title */}
       <header
-        className={`absolute z-10 ${
-          portrait ? 'inset-x-0 top-[3vh] text-center' : 'left-[3vw] top-[2.5vh]'
+        ref={headerRef}
+        className={`pointer-events-none absolute z-[3] ${
+          portrait ? 'left-1/2 top-[3vh] -translate-x-1/2 text-center' : 'left-[3vw] top-[2.5vh]'
         }`}
       >
         <p className="text-[1.8vmin] uppercase tracking-[0.4em] text-[#4ade80]">Hibi Green Tea</p>
-        <h1 className={`font-serif italic leading-none ${portrait ? 'text-[11vmin]' : 'text-[7vmin]'}`}>
+        <h1 className={`whitespace-nowrap font-serif italic leading-none ${portrait ? 'text-[11vmin]' : 'text-[7vmin]'}`}>
           Merry Christmas
         </h1>
         <p className="mt-[1vmin] text-[2.4vmin] text-[#fef7cd]/80">Wish Wall · ผนังความสุขของทุกคน</p>
       </header>
 
-      {/* drawings */}
-      {placed.map(({ d, left, top, rotate, size, duration, delay }) => (
-        <button
-          key={d.id}
-          onClick={() => hide(d.id)}
-          className="item absolute"
-          style={
-            {
-              left: `${left}%`,
-              top: `${top}%`,
-              width: `${size}vmin`,
-              '--r': `${rotate}deg`,
-              '--dur': `${duration}s`,
-              '--delay': `${delay}s`,
-              cursor: adminKey ? 'pointer' : 'none',
-            } as React.CSSProperties
-          }
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={d.image} alt="" className="w-full drop-shadow-[0_6px_10px_rgba(0,0,0,.35)]" />
-        </button>
-      ))}
-
       {/* empty state */}
       {drawings.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <p className="px-[6vmin] text-center text-[3.5vmin] text-[#fef7cd]/70">สแกน QR เพื่อเป็นคนแรกที่วาดบนผนังนี้ ✨</p>
+        <div className="pointer-events-none absolute inset-0 z-[3] flex items-center justify-center">
+          <p className="px-[6vmin] text-center text-[3.5vmin] text-[#fef7cd]/70">
+            สแกน QR เพื่อเป็นคนแรกที่วาดบนผนังนี้ ✨
+          </p>
         </div>
       )}
 
@@ -299,6 +270,7 @@ export default function WallPage() {
 
       {/* how to join */}
       <aside
+        ref={cardRef}
         className={`absolute z-10 flex w-max max-w-[94vw] items-center gap-[2.6vmin] rounded-[2.6vmin] bg-[#fef7cd] py-[2vmin] pl-[2vmin] pr-[3.4vmin] text-[#0f3d24] shadow-xl ${
           portrait ? 'bottom-[3vh] left-1/2 -translate-x-1/2' : 'bottom-[3vh] right-[2vw]'
         }`}
@@ -315,9 +287,17 @@ export default function WallPage() {
       </aside>
 
       {adminKey && (
-        <p className="absolute bottom-2 left-3 z-10 text-xs text-white/50">
-          โหมดผู้ดูแล: คลิกภาพเพื่อซ่อน · {drawings.length} ภาพ
-        </p>
+        <div className="absolute right-3 top-3 z-30 flex gap-2 text-xs">
+          <span className="rounded-full bg-black/40 px-3 py-1.5 text-white/70">
+            โหมดผู้ดูแล: คลิกภาพเพื่อซ่อน · {drawings.length} ภาพ
+          </span>
+          <button onClick={() => engineRef.current?.gust()} className="rounded-full bg-black/40 px-3 py-1.5 text-white/70">
+            ทดสอบลม
+          </button>
+          <button onClick={() => engineRef.current?.shootingStar()} className="rounded-full bg-black/40 px-3 py-1.5 text-white/70">
+            ทดสอบดาวตก
+          </button>
+        </div>
       )}
     </main>
   )
