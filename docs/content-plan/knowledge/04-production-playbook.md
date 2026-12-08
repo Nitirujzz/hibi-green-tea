@@ -30,6 +30,14 @@
 - ตัดความยาวเป็นจำนวนเฟรมเป๊ะ (`round(t*30)`) แล้ว `concat -c copy`
 - Safe zone Reels/TikTok: **x 70–950 · y 190–1440** (ล่างกว่านี้โดนปุ่ม/แคปชันบัง)
 
+## 2b) ฟุตเทจ iPhone (HDR) + ตัดคลิปตลกให้สนุกขึ้น (8 ธ.ค. · staff skit)
+- iPhone ถ่ายเป็น **HLG HDR (bt2020 / arib-std-b67)** → ถ้าแปลงตรง ๆ สีซีด/อมเขียว · ใช้ `zscale=tin=arib-std-b67:min=bt2020nc:pin=bt2020:rin=tv:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=2,zscale=t=bt709:m=bt709:r=tv,format=yuv420p` (mobius/desat 0 = หน้าส้มเกิน)
+- ซูมรายเฟรมแบบเบา: `scale=w='2*trunc(1080*Z(t)/2)':h=-2:eval=frame` แล้ว `crop=1080:1920:x=..:y=..` (เร็วกว่า zoompan) · หาจุดกลางคนด้วยเฟรมที่มีกริดก่อนเสมอ
+- ตัดที่ขอบเสียงพูด: ต่อหางเสียง 0.09 วิ (J-cut) กันคำท้ายขาด · เช็กระดับเสียง ±60 ms รอบจุดตัด
+- โครงเสียงตลก: เพลงเด้ง ๆ ใต้เสียงพูด → record scratch หยุดเพลงตอน "หักมุม" → เงียบ + thud → เพลงกลับตอน payoff
+- ไฟล์ Drive > 10 MB โหลดผ่าน connector ไม่ได้ → ให้เจ้าของตั้ง "ทุกคนที่มีลิงก์" แล้ว curl `drive.usercontent.google.com/download?id=…&export=download&confirm=t` (เปิด host นี้ใน environment แล้ว)
+- สคริปต์: `campaigns/staff-skit-dec26/src/build.py`
+
 ## 3) เสียงพากย์ (สูตร v2 ที่ผ่าน)
 ```
 highpass=f=80, afftdn=nf=-50:nr=8:tn=1, deesser=i=0.35,
