@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import makeQrMatrix from '@/lib/wall/qrcode'
 
 type Drawing = {
   id: string
@@ -17,10 +18,36 @@ const SPOTLIGHT_MS = 4500
 // Grid for each screen orientation. The wall is designed for a portrait (vertical)
 // screen, and still works on a landscape one.
 const LAYOUTS = {
-  portrait: { cols: 5, rows: 7, left: 4, width: 92, top: 16, height: 70, size: 14, sizeRange: 4 },
+  portrait: { cols: 5, rows: 7, left: 4, width: 92, top: 17, height: 62, size: 14, sizeRange: 4 },
   landscape: { cols: 10, rows: 5, left: 5, width: 90, top: 22, height: 72, size: 12, sizeRange: 5 },
 }
 type LayoutName = keyof typeof LAYOUTS
+
+// QR code as an SVG with a 2-module white margin
+function QrCode({ text, className }: { text: string; className?: string }) {
+  const { size, d } = useMemo(() => {
+    const m = makeQrMatrix(text)
+    let path = ''
+    m.forEach((row, r) =>
+      row.forEach((on, c) => {
+        if (on) path += `M${c + 2} ${r + 2}h1v1h-1z`
+      })
+    )
+    return { size: m.length + 4, d: path }
+  }, [text])
+  return (
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      shapeRendering="crispEdges"
+      className={className}
+      role="img"
+      aria-label="QR code สำหรับเปิดหน้าวาด"
+    >
+      <rect width={size} height={size} fill="#fff" />
+      <path d={d} fill="#0f3d24" />
+    </svg>
+  )
+}
 
 // Stable pseudo-random number from a string, 0..1
 function hash(str: string, salt = 0) {
@@ -63,9 +90,14 @@ export default function WallPage() {
 
   useEffect(() => {
     setAdminKey(new URLSearchParams(window.location.search).get('key'))
+    // Link the QR code opens: NEXT_PUBLIC_WALL_DRAW_URL (e.g. a short domain), or this site's /draw
+    const configured = process.env.NEXT_PUBLIC_WALL_DRAW_URL
     setDrawUrl(
-      process.env.NEXT_PUBLIC_WALL_DRAW_URL ||
-        `${window.location.host}/draw`
+      configured
+        ? /^https?:\/\//.test(configured)
+          ? configured
+          : `https://${configured}`
+        : `${window.location.origin}/draw`
     )
     const forced = new URLSearchParams(window.location.search).get('layout')
     const pick = () =>
@@ -267,18 +299,18 @@ export default function WallPage() {
 
       {/* how to join */}
       <aside
-        className={`absolute z-10 flex items-center gap-[2vmin] rounded-[2.4vmin] bg-[#fef7cd] px-[3vmin] py-[2vmin] text-[#0f3d24] shadow-xl ${
+        className={`absolute z-10 flex w-max max-w-[94vw] items-center gap-[2.6vmin] rounded-[2.6vmin] bg-[#fef7cd] py-[2vmin] pl-[2vmin] pr-[3.4vmin] text-[#0f3d24] shadow-xl ${
           portrait ? 'bottom-[3vh] left-1/2 -translate-x-1/2' : 'bottom-[3vh] right-[2vw]'
         }`}
       >
-        {process.env.NEXT_PUBLIC_WALL_QR_IMAGE && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={process.env.NEXT_PUBLIC_WALL_QR_IMAGE} alt="QR" className="h-[16vmin] w-[16vmin]" />
-        )}
-        <div className="whitespace-nowrap">
-          <p className="text-[3vmin] font-bold">สแกนแล้ววาดเลย!</p>
-          <p className="text-[2vmin]">วาดเองหรือแต่งลายบนรูปทรง แล้วภาพจะลอยขึ้นผนังนี้</p>
-          <p className="mt-[.6vmin] font-mono text-[2vmin] text-[#16a34a]">{drawUrl}</p>
+        {drawUrl && <QrCode text={drawUrl} className="h-[21vmin] w-[21vmin] shrink-0 rounded-[1.2vmin]" />}
+        <div className="max-w-[54vmin]">
+          <p className="text-[3.6vmin] font-bold leading-tight">สแกนแล้ววาดเลย!</p>
+          <p className="text-[2.1vmin]">วาดเองหรือแต่งลายบนรูปทรง แล้วภาพจะลอยขึ้นผนังนี้</p>
+          <p className="mt-[.8vmin] text-[2.2vmin] font-semibold text-[#16a34a]">📱 เปิดกล้องมือถือแล้วสแกนได้เลย</p>
+          <p className="mt-[.4vmin] font-mono text-[1.6vmin] text-[#0f3d24]/60">
+            {drawUrl.replace(/^https?:\/\//, '')}
+          </p>
         </div>
       </aside>
 
