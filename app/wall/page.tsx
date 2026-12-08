@@ -138,7 +138,7 @@ export default function WallPage() {
 
   // Keep the engine in step with what is on the wall
   useEffect(() => {
-    engineRef.current?.sync(onWall.map((d) => ({ id: d.id, image: d.imageUrl, caption: d.message || d.name })))
+    engineRef.current?.sync(onWall.map((d) => ({ id: d.id, image: d.imageUrl, caption: d.message, name: d.name })))
   }, [onWall])
 
   // Trim to the screen's capacity when the orientation changes
@@ -254,10 +254,24 @@ export default function WallPage() {
     } else window.alert('ซ่อนไม่สำเร็จ: ตรวจสอบรหัสผู้ดูแล')
   }
 
+  // The pointer hides when idle (a TV screen), and shows again when the mouse moves,
+  // so pointing at a drawing can show its name
+  const [mouseActive, setMouseActive] = useState(false)
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  function wakeMouse() {
+    if (!mouseActive) setMouseActive(true)
+    if (idleTimer.current) clearTimeout(idleTimer.current)
+    idleTimer.current = setTimeout(() => setMouseActive(false), 3000)
+  }
+
   const portrait = layout === 'portrait'
 
   return (
-    <main className="wall relative h-[100dvh] w-screen overflow-hidden text-[#fdf6e3]" style={{ cursor: adminKey ? 'pointer' : 'none' }}>
+    <main
+      className="wall relative h-[100dvh] w-screen overflow-hidden text-[#fdf6e3]"
+      style={{ cursor: adminKey || mouseActive ? 'default' : 'none' }}
+      onMouseMove={wakeMouse}
+    >
       <style>{`
         .wall {
           background: #10301f url('/wall/bg-wall.webp') center ${portrait ? 'top' : '12%'} / cover no-repeat;

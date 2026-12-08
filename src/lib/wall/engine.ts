@@ -8,8 +8,11 @@
 // - a new drawing can be "celebrated": it pops in the middle with confetti and
 //   knocks its neighbours away
 
-/** caption: a short line shown under the drawing (the guest's wish or name). */
-export type WallEngineItem = { id: string; image: string; caption?: string | null }
+/**
+ * caption: the guest's short wish, always shown under the drawing (at most two lines).
+ * name: shown only while the mouse is over the drawing.
+ */
+export type WallEngineItem = { id: string; image: string; caption?: string | null; name?: string | null }
 export type Rect = { left: number; top: number; right: number; bottom: number }
 
 export type WallEngineOptions = {
@@ -193,7 +196,8 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       width: `${size}px`,
       height: `${size}px`,
       willChange: 'transform',
-      pointerEvents: opts.onItemClick ? 'auto' : 'none',
+      // drawings take the pointer so the name can show on hover
+      pointerEvents: opts.onItemClick || item.name ? 'auto' : 'none',
       cursor: opts.onItemClick ? 'pointer' : 'default',
     })
     // The drawing is painted once into a canvas with its shadow baked in: a CSS
@@ -217,29 +221,68 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       c.drawImage(img, pad, pad, px - pad * 2, px - pad * 2)
     }
     img.src = item.image
+    // Guest text is set with textContent, so it always stays plain text.
+    const fontPx = Math.round(Math.min(15, Math.max(11, size * 0.08)))
     if (item.caption) {
-      // a little speech tag under the drawing; textContent keeps guest text as plain text
+      // the wish: a small tag under the drawing, at most two lines
       const tag = document.createElement('div')
       tag.textContent = item.caption
       Object.assign(tag.style, {
         position: 'absolute',
         left: '50%',
-        top: '96%',
+        top: '95%',
         transform: 'translateX(-50%)',
-        maxWidth: `${Math.round(size * 1.35)}px`,
-        padding: `${Math.max(2, size * 0.02)}px ${Math.max(6, size * 0.06)}px`,
-        borderRadius: '999px',
+        width: 'max-content',
+        maxWidth: `${Math.round(size * 1.25)}px`,
+        padding: `${Math.max(2, Math.round(size * 0.018))}px ${Math.max(6, Math.round(size * 0.05))}px`,
+        borderRadius: `${fontPx}px`,
         background: 'rgba(253,246,227,.94)',
         color: '#174a2e',
         border: '1px solid rgba(217,179,90,.8)',
         boxShadow: '0 3px 8px rgba(0,0,0,.3)',
-        font: `600 ${Math.max(13, Math.round(size * 0.11))}px/1.35 var(--font-wall-thai, Mali), system-ui, sans-serif`,
-        whiteSpace: 'nowrap',
+        font: `600 ${fontPx}px/1.3 var(--font-wall-thai, Mali), system-ui, sans-serif`,
+        textAlign: 'center',
+        overflowWrap: 'anywhere',
+        display: '-webkit-box',
+        webkitBoxOrient: 'vertical',
+        webkitLineClamp: '2',
         overflow: 'hidden',
-        textOverflow: 'ellipsis',
         pointerEvents: 'none',
       })
       el.appendChild(tag)
+    }
+    if (item.name) {
+      // the name: a gold label above the drawing, shown while the mouse is over it
+      const label = document.createElement('div')
+      label.textContent = item.name
+      Object.assign(label.style, {
+        position: 'absolute',
+        left: '50%',
+        bottom: '100%',
+        transform: 'translate(-50%, 4px)',
+        whiteSpace: 'nowrap',
+        padding: `3px ${fontPx * 0.8}px`,
+        borderRadius: '999px',
+        background: 'rgba(16,48,31,.92)',
+        color: '#f2cf74',
+        border: '1px solid rgba(242,207,116,.7)',
+        boxShadow: '0 3px 8px rgba(0,0,0,.35)',
+        font: `600 ${fontPx}px/1.3 var(--font-wall-thai, Mali), system-ui, sans-serif`,
+        opacity: '0',
+        transition: 'opacity .15s, transform .15s',
+        pointerEvents: 'none',
+      })
+      el.appendChild(label)
+      el.addEventListener('pointerenter', () => {
+        label.style.opacity = '1'
+        label.style.transform = 'translate(-50%, -4px)'
+        el.style.zIndex = '5'
+      })
+      el.addEventListener('pointerleave', () => {
+        label.style.opacity = '0'
+        label.style.transform = 'translate(-50%, 4px)'
+        el.style.zIndex = ''
+      })
     }
     if (opts.onItemClick) el.addEventListener('click', () => opts.onItemClick!(item.id))
     layer.appendChild(el)

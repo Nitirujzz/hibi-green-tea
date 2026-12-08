@@ -651,7 +651,7 @@ export default function DrawPage() {
             {/* the guest's typed wish: shown under the drawing on the wall and on the story image */}
             <label className={`${card} block px-4 pb-2 pt-3`}>
               <span className="flex items-center justify-between text-sm font-semibold">
-                <span>💌 พิมพ์คำอวยพร</span>
+                <span>💌 พิมพ์คำอวยพรสั้น ๆ <span className="text-xs font-normal text-[#1f3a2b]/50">(ไม่เกิน 2 บรรทัด)</span></span>
                 <span className={`text-xs font-normal ${Array.from(message).length >= MAX_MESSAGE_LENGTH ? 'text-[#c8463d]' : 'text-[#1f3a2b]/50'}`}>
                   {Array.from(message).length}/{MAX_MESSAGE_LENGTH}
                 </span>
@@ -660,7 +660,7 @@ export default function DrawPage() {
                 value={message}
                 onChange={(e) => setMessage(Array.from(e.target.value.replace(/\n/g, ' ')).slice(0, MAX_MESSAGE_LENGTH).join(''))}
                 rows={2}
-                placeholder="เช่น ขอให้ปีหน้ามีความสุข สุขภาพแข็งแรง 🎄"
+                placeholder="เช่น ขอให้มีความสุขมาก ๆ 🎄"
                 className="mt-1 w-full resize-none bg-transparent text-[16px] leading-snug text-[#1f3a2b] outline-none placeholder:text-[#1f3a2b]/40"
               />
             </label>
