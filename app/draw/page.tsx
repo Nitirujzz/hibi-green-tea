@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { displayFont, thaiFont } from '@/lib/wall/fonts'
 import {
   BRUSHES,
   FREE_COLOR_ID,
@@ -15,6 +16,7 @@ import {
 
 type Stroke = { brush: BrushId; color: string; size: number; points: [number, number][] }
 type Step = 'shape' | 'draw' | 'sent'
+type SendResult = { status: 'scheduled' | 'pending'; showsInSeconds: number | null; cooldownSeconds: number }
 
 const CANVAS_SIZE = 600 // internal drawing resolution
 const EXPORT_SIZE = 360 // size of the PNG sent to the wall
@@ -162,11 +164,115 @@ function withStickerOutline(src: HTMLCanvasElement) {
   return out
 }
 
-function ShapeIcon({ shape, fill }: { shape: WallShape; fill: string }) {
+function ShapeIcon({ shape, fill, className = 'h-14 w-14' }: { shape: WallShape; fill: string; className?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className="h-14 w-14">
+    <svg viewBox="0 0 100 100" className={className}>
       <path d={shape.path} fill={fill} />
     </svg>
+  )
+}
+
+// A random id kept on this phone, so the server can space out sends per device
+function deviceId() {
+  const KEY = 'hibi-wall-device'
+  try {
+    let id = localStorage.getItem(KEY)
+    if (!id) {
+      id = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+      localStorage.setItem(KEY, id)
+    }
+    return id
+  } catch {
+    return ''
+  }
+}
+
+const COOLDOWN_KEY = 'hibi-wall-next-send'
+
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = src
+  })
+}
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
+  // Thai has no spaces between words, so break by characters when needed
+  const lines: string[] = []
+  let line = ''
+  for (const ch of Array.from(text)) {
+    if (ctx.measureText(line + ch).width > maxWidth && line) {
+      lines.push(line)
+      line = ch
+    } else line += ch
+  }
+  if (line) lines.push(line)
+  return lines.slice(0, 2)
+}
+
+// 1080 x 1920 story image: the Higgsfield frame, the drawing in the card, and the text band
+async function makeStoryImage(drawing: HTMLCanvasElement, name: string) {
+  const W = 1080
+  const H = 1920
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const ctx = c.getContext('2d')!
+  const frame = await loadImage('/wall/story-frame.webp')
+  ctx.drawImage(frame, 0, 0, W, H)
+
+  // the card's inner area is about x 150-925, y 420-1195 in the frame
+  const box = 700
+  const cx = 537
+  const cy = 808
+  // a soft green "night" behind the drawing, like the wall
+  ctx.save()
+  const g = ctx.createRadialGradient(cx, cy, 40, cx, cy, box * 0.62)
+  g.addColorStop(0, '#24603d')
+  g.addColorStop(1, '#123524')
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.roundRect(cx - box / 2 - 20, cy - box / 2 - 20, box + 40, box + 40, 48)
+  ctx.fill()
+  ctx.restore()
+  ctx.save()
+  ctx.shadowColor = 'rgba(0,0,0,.35)'
+  ctx.shadowBlur = 30
+  ctx.shadowOffsetY = 14
+  ctx.drawImage(drawing, cx - box / 2 + 40, cy - box / 2 + 40, box - 80, box - 80)
+  ctx.restore()
+
+  const thai = thaiFont.style.fontFamily
+  const display = displayFont.style.fontFamily
+  await Promise.all([
+    document.fonts.load(`700 60px ${display}`),
+    document.fonts.load(`italic 700 60px ${display}`),
+    document.fonts.load(`600 48px ${thai}`),
+  ]).catch(() => undefined)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const gold = ctx.createLinearGradient(0, 1270, 0, 1340)
+  gold.addColorStop(0, '#fff3c4')
+  gold.addColorStop(1, '#d4a23c')
+  ctx.fillStyle = gold
+  ctx.font = `italic 700 74px ${display}`
+  ctx.fillText('Christmas Wish Wall', W / 2, 1305)
+
+  ctx.fillStyle = '#fdf6e3'
+  ctx.font = `600 46px ${thai}`
+  const lines = wrapText(ctx, name ? `จาก ${name}` : 'คำอวยพรของฉันขึ้นจอแล้ว ✨', 860)
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, 1392 + i * 58))
+
+  const tag = process.env.NEXT_PUBLIC_WALL_HASHTAG || '#HibiWishWall'
+  ctx.fillStyle = '#f2cf74'
+  ctx.font = `600 36px ${thai}`
+  ctx.fillText(`Hibi Green Tea  ·  ${tag}`, W / 2, 1392 + lines.length * 58 + 24)
+
+  return new Promise<Blob>((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png')
   )
 }
 
@@ -181,12 +287,31 @@ export default function DrawPage() {
   const [name, setName] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<SendResult | null>(null)
+  const [preview, setPreview] = useState<string | null>(null) // the sent drawing, for the thank-you screen
+  const [nextSendAt, setNextSendAt] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  const [sentAt, setSentAt] = useState(0)
+  const [story, setStory] = useState<{ url: string; blob: Blob } | null>(null)
+  const [sharing, setSharing] = useState(false)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef<Stroke | null>(null)
   const pointerRef = useRef<number | null>(null)
+  const exportRef = useRef<HTMLCanvasElement | null>(null)
   const isFree = shape === null
   const baseColor = isFree ? null : WALL_COLORS.find((c) => c.id === colorId)!.hex
+
+  // remember the cooldown across reloads
+  useEffect(() => {
+    const saved = Number(localStorage.getItem(COOLDOWN_KEY) || 0)
+    if (saved > Date.now()) setNextSendAt(saved)
+  }, [])
+  useEffect(() => {
+    if (nextSendAt <= now && !(result?.showsInSeconds && step === 'sent')) return
+    const t = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(t)
+  }, [nextSendAt, now, result, step])
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
@@ -201,10 +326,7 @@ export default function DrawPage() {
 
   function toCoords(e: React.PointerEvent<HTMLCanvasElement>): [number, number] {
     const rect = e.currentTarget.getBoundingClientRect()
-    return [
-      ((e.clientX - rect.left) / rect.width) * 100,
-      ((e.clientY - rect.top) / rect.height) * 100,
-    ]
+    return [((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100]
   }
 
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
@@ -234,10 +356,25 @@ export default function DrawPage() {
     setStep('draw')
   }
 
+  function startCooldown(seconds: number) {
+    const at = Date.now() + seconds * 1000
+    setNextSendAt(at)
+    setNow(Date.now())
+    try {
+      localStorage.setItem(COOLDOWN_KEY, String(at))
+    } catch {}
+  }
+
+  const waitSeconds = Math.max(0, Math.ceil((nextSendAt - now) / 1000))
+
   async function send() {
     const hasInk = strokes.some((s) => s.brush !== 'eraser')
     if (isFree && !hasInk) {
       setError('วาดอะไรสักหน่อยก่อนส่งนะคะ ✏️')
+      return
+    }
+    if (waitSeconds > 0) {
+      setError(`ส่งได้อีกครั้งใน ${waitSeconds} วินาทีนะคะ`)
       return
     }
     setSending(true)
@@ -247,9 +384,16 @@ export default function DrawPage() {
       out.width = out.height = EXPORT_SIZE
       paint(out.getContext('2d')!, EXPORT_SIZE, shape, baseColor, strokes)
       if (isFree) out = withStickerOutline(out)
+      // a bigger copy for the story image
+      let big = document.createElement('canvas')
+      big.width = big.height = 720
+      paint(big.getContext('2d')!, 720, shape, baseColor, strokes)
+      if (isFree) big = withStickerOutline(big)
+      exportRef.current = big
+
       const res = await fetch('/api/wall', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-wall-device': deviceId() },
         body: JSON.stringify({
           shape: shape ? shape.id : FREE_SHAPE_ID,
           color: shape ? colorId : FREE_COLOR_ID,
@@ -257,7 +401,20 @@ export default function DrawPage() {
           name,
         }),
       })
+      if (res.status === 429) {
+        const data = await res.json().catch(() => ({}))
+        const wait = Number(data.retryAfter) || 30
+        startCooldown(wait)
+        setError(`ส่งถี่ไปนิดนึง รออีก ${wait} วินาทีแล้วส่งใหม่นะคะ`)
+        return
+      }
       if (!res.ok) throw new Error(String(res.status))
+      const data = (await res.json()) as SendResult
+      setResult(data)
+      setPreview(out.toDataURL('image/png'))
+      setSentAt(Date.now())
+      setStory(null)
+      if (data.cooldownSeconds) startCooldown(data.cooldownSeconds)
       setStep('sent')
     } catch {
       setError('ส่งไม่สำเร็จ ลองอีกครั้งนะคะ')
@@ -266,202 +423,289 @@ export default function DrawPage() {
     }
   }
 
+  async function shareStory() {
+    if (!exportRef.current) return
+    setSharing(true)
+    try {
+      let s = story
+      if (!s) {
+        const blob = await makeStoryImage(exportRef.current, name.trim())
+        s = { blob, url: URL.createObjectURL(blob) }
+        setStory(s)
+      }
+      const file = new File([s.blob], 'hibi-wish-wall.png', { type: 'image/png' })
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Hibi Christmas Wish Wall' }).catch(() => undefined)
+      }
+      // otherwise the preview sheet stays open so the guest can save it
+    } catch {
+      setError('สร้างรูปไม่สำเร็จ ลองอีกครั้งนะคะ')
+    } finally {
+      setSharing(false)
+    }
+  }
+
   function restart() {
     setStrokes([])
     setName('')
+    setError(null)
+    setStory(null)
     setStep('shape')
   }
 
   const reward = process.env.NEXT_PUBLIC_WALL_REWARD
+  const showsIn = result?.showsInSeconds ? Math.max(0, result.showsInSeconds - Math.floor((now - sentAt) / 1000)) : 0
+
+  const card = 'rounded-[28px] border border-[#e6d6ad] bg-[#fffaf0]/90 shadow-[0_10px_30px_-12px_rgba(60,45,10,.35)] backdrop-blur-sm'
 
   return (
-    <main className="min-h-[100dvh] bg-[#0f3d24] text-[#fef7cd] select-none">
-      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-4 py-5">
-        <header className="mb-4 text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#4ade80]">Hibi Green Tea</p>
-          <h1 className="mt-1 text-2xl font-bold">Wish Wall</h1>
-          <p className="mt-1 text-sm text-[#fef7cd]/80">วาดความสุขของคุณ แล้วส่งขึ้นผนังในร้าน</p>
+    <main
+      className="min-h-[100dvh] select-none bg-[#f7f1e3] text-[#1f3a2b]"
+      style={{ background: "#f7f1e3 url('/wall/bg-phone.webp') center top / cover fixed" }}
+    >
+      <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-4 pb-6 pt-6">
+        <header className="mx-auto mb-4 rounded-[26px] bg-[#fffaf0]/85 px-6 py-3 text-center shadow-[0_8px_24px_-14px_rgba(60,45,10,.5)] backdrop-blur-sm">
+          <p className="font-[family-name:var(--font-wall-display)] text-[11px] font-semibold uppercase tracking-[0.4em] text-[#b8862b]">
+            ✦ Hibi Green Tea ✦
+          </p>
+          <h1 className="mt-1 font-[family-name:var(--font-wall-display)] text-[29px] font-bold italic leading-none whitespace-nowrap">
+            <span className="text-[#c8463d]">Christmas</span> <span className="text-[#2f6b45]">Wish Wall</span>
+          </h1>
+          <p className="mt-2 text-sm text-[#1f3a2b]/75">วาดความสุขของคุณ แล้วส่งขึ้นจอในร้าน 🎄</p>
         </header>
 
         {step === 'shape' && (
-          <section className="flex flex-1 flex-col">
-            <button
-              onClick={() => start(null)}
-              className="mb-4 flex items-center gap-4 rounded-2xl border-2 border-dashed border-[#4ade80] bg-white/5 px-5 py-4 text-left transition active:scale-95"
-            >
-              <span className="text-4xl">✍️</span>
-              <span>
-                <span className="block text-lg font-bold">วาดเอง</span>
-                <span className="text-sm text-[#fef7cd]/75">ใช้นิ้ววาดอะไรก็ได้บนกระดาษเปล่า</span>
+          <section className="flex flex-1 flex-col gap-4">
+            <button onClick={() => start(null)} className={`${card} flex items-center gap-4 px-5 py-4 text-left transition active:scale-[.98]`}>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2f6b45] text-3xl shadow-inner">✍️</span>
+              <span className="flex-1">
+                <span className="block text-lg font-bold">วาดเองอิสระ</span>
+                <span className="text-sm text-[#1f3a2b]/70">ใช้นิ้ววาดอะไรก็ได้บนกระดาษเปล่า</span>
               </span>
+              <span className="text-2xl text-[#c9a24a]">›</span>
             </button>
-            <h2 className="mb-3 text-center font-semibold">หรือเลือกรูปทรงแล้วแต่งลาย</h2>
-            <div className="grid grid-cols-4 gap-2">
-              {WALL_SHAPES.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => start(s)}
-                  className="flex flex-col items-center gap-1 rounded-2xl bg-white/10 py-3 transition active:scale-95"
-                >
-                  <ShapeIcon shape={s} fill="#4ade80" />
-                  <span className="text-xs">{s.label}</span>
-                </button>
-              ))}
+
+            <div className={`${card} p-4`}>
+              <h2 className="mb-3 text-center text-[15px] font-semibold">หรือเลือกรูปทรง แล้วแต่งลายด้วยนิ้ว</h2>
+              <div className="grid grid-cols-4 gap-2">
+                {WALL_SHAPES.map((s, i) => (
+                  <button
+                    key={s.id}
+                    onClick={() => start(s)}
+                    className="flex flex-col items-center gap-1 rounded-2xl bg-[#f3ead3] py-3 transition active:scale-95"
+                  >
+                    <ShapeIcon shape={s} fill={['#2f6b45', '#c8463d', '#c9a24a'][i % 3]} className="h-12 w-12 drop-shadow-sm" />
+                    <span className="text-[11px] font-medium">{s.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
+            <p className="text-center text-xs text-[#1f3a2b]/60">ภาพจะลอยขึ้นจอในร้านภายในไม่กี่วินาที ✨</p>
           </section>
         )}
 
         {step === 'draw' && (
           <section className="flex flex-1 flex-col gap-3">
             <div className="flex items-center justify-between">
-              <button onClick={() => setStep('shape')} className="text-sm text-[#4ade80]">
+              <button onClick={() => setStep('shape')} className="rounded-full bg-[#fffaf0]/80 px-3 py-1.5 text-sm font-medium text-[#2f6b45] shadow-sm">
                 ‹ เปลี่ยนแบบ
               </button>
-              <span className="text-sm">{shape ? `แต่ง${shape.label}` : 'วาดเอง'}</span>
+              <span className="rounded-full bg-[#2f6b45] px-3 py-1.5 text-sm font-medium text-[#fdf6e3]">
+                {shape ? `แต่ง${shape.label}` : 'วาดเองอิสระ'}
+              </span>
             </div>
 
-            {!isFree && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-[#fef7cd]/70">สีพื้น</span>
-                {WALL_COLORS.map((c) => (
-                  <button
-                    key={c.id}
-                    aria-label={c.label}
-                    onClick={() => setColorId(c.id)}
-                    className={`h-8 w-8 rounded-full border-2 ${
-                      c.id === colorId ? 'scale-110 border-white' : 'border-transparent'
-                    }`}
-                    style={{ background: c.hex }}
-                  />
-                ))}
+            <div className={`${card} p-2.5`}>
+              <div
+                className="rounded-[20px] bg-[#174a2e] bg-[radial-gradient(rgba(242,207,116,.16)_1px,transparent_1px)] p-1 [background-size:16px_16px]"
+                style={{ boxShadow: 'inset 0 0 0 2px rgba(217,179,90,.55)' }}
+              >
+                <canvas
+                  ref={canvasRef}
+                  width={CANVAS_SIZE}
+                  height={CANVAS_SIZE}
+                  className="mx-auto block aspect-square w-full max-w-[46dvh] touch-none"
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                />
               </div>
-            )}
-
-            <div
-              className={`rounded-3xl p-2 ${
-                isFree
-                  ? 'bg-[#14532d] bg-[radial-gradient(rgba(254,247,205,.12)_1px,transparent_1px)] [background-size:16px_16px]'
-                  : 'bg-[#14532d]'
-              }`}
-            >
-              <canvas
-                ref={canvasRef}
-                width={CANVAS_SIZE}
-                height={CANVAS_SIZE}
-                className="mx-auto block aspect-square w-full max-w-[50dvh] touch-none"
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-              />
+              <p className="mt-1.5 text-center text-[11px] text-[#1f3a2b]/55">พื้นเขียวคือหน้าตาบนจอจริง</p>
             </div>
 
-            {/* brushes */}
-            <div className="grid grid-cols-7 gap-1">
-              {BRUSHES.map((b) => (
-                <button
-                  key={b.id}
-                  onClick={() => setBrush(b.id)}
-                  className={`flex flex-col items-center rounded-xl py-1.5 ${
-                    b.id === brush ? 'bg-[#4ade80] text-[#0f3d24]' : 'bg-white/10'
-                  }`}
-                >
-                  <span className="h-5 text-base leading-5">{b.icon}</span>
-                  <span className="text-[10px]">{b.label}</span>
-                </button>
-              ))}
-            </div>
+            <div className={`${card} flex flex-col gap-3 p-3`}>
+              {!isFree && (
+                <div className="flex items-center gap-2">
+                  <span className="w-12 shrink-0 text-xs font-medium text-[#1f3a2b]/70">สีพื้น</span>
+                  <div className="flex flex-1 justify-between">
+                    {WALL_COLORS.map((c) => (
+                      <button
+                        key={c.id}
+                        aria-label={c.label}
+                        onClick={() => setColorId(c.id)}
+                        className={`h-8 w-8 rounded-full shadow-sm ring-offset-2 ring-offset-[#fffaf0] transition ${
+                          c.id === colorId ? 'scale-110 ring-2 ring-[#2f6b45]' : 'ring-1 ring-black/10'
+                        }`}
+                        style={{ background: c.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
-            {/* colors + size */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex gap-1">
-                {PEN_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    aria-label={`สี ${c}`}
-                    onClick={() => {
-                      setPen(c)
-                      if (brush === 'eraser') setBrush('pen')
-                    }}
-                    className={`h-6 w-6 shrink-0 rounded-full border-2 ${
-                      c === pen && brush !== 'eraser' ? 'scale-110 border-[#4ade80]' : 'border-white/30'
-                    }`}
-                    style={{ background: c }}
-                  />
-                ))}
-              </div>
-              <div className="flex gap-1">
-                {PEN_SIZES.map((s) => (
-                  <button
-                    key={s}
-                    aria-label={s === PEN_SIZES[0] ? 'เล็ก' : 'ใหญ่'}
-                    onClick={() => setPenSize(s)}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full ${
-                      s === penSize ? 'bg-white/25' : 'bg-white/10'
-                    }`}
-                  >
-                    <span className="rounded-full bg-white" style={{ width: s / 1.5, height: s / 1.5 }} />
+              {/* brushes */}
+              <div className="grid grid-cols-7 gap-1">
+                {BRUSHES.map((b) => (
+                  <button key={b.id} onClick={() => setBrush(b.id)} className="flex flex-col items-center gap-0.5">
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-full text-base transition ${
+                        b.id === brush ? 'bg-[#2f6b45] text-[#fdf6e3] shadow-md' : 'bg-[#f3ead3] text-[#1f3a2b]'
+                      }`}
+                    >
+                      {b.icon}
+                    </span>
+                    <span className={`text-[10px] ${b.id === brush ? 'font-bold text-[#2f6b45]' : 'text-[#1f3a2b]/70'}`}>{b.label}</span>
                   </button>
                 ))}
               </div>
-            </div>
 
-            <div className="flex gap-2 text-sm">
-              <button
-                onClick={() => setStrokes((p) => p.slice(0, -1))}
-                disabled={!strokes.length}
-                className="flex-1 rounded-xl bg-white/10 py-2 disabled:opacity-40"
-              >
-                ↶ ย้อนกลับ
-              </button>
-              <button
-                onClick={() => setStrokes([])}
-                disabled={!strokes.length}
-                className="flex-1 rounded-xl bg-white/10 py-2 disabled:opacity-40"
-              >
-                ล้างทั้งหมด
-              </button>
+              {/* pen colors + size */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {PEN_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      aria-label={`สี ${c}`}
+                      onClick={() => {
+                        setPen(c)
+                        if (brush === 'eraser') setBrush('pen')
+                      }}
+                      className={`h-7 w-7 shrink-0 rounded-full shadow-sm ring-offset-2 ring-offset-[#fffaf0] transition ${
+                        c === pen && brush !== 'eraser' ? 'scale-110 ring-2 ring-[#2f6b45]' : 'ring-1 ring-black/15'
+                      }`}
+                      style={{ background: c }}
+                    />
+                  ))}
+                </div>
+                <div className="flex gap-1">
+                  {PEN_SIZES.map((s) => (
+                    <button
+                      key={s}
+                      aria-label={s === PEN_SIZES[0] ? 'เล็ก' : 'ใหญ่'}
+                      onClick={() => setPenSize(s)}
+                      className={`flex h-9 w-9 items-center justify-center rounded-full ${s === penSize ? 'bg-[#2f6b45]' : 'bg-[#f3ead3]'}`}
+                    >
+                      <span
+                        className={`rounded-full ${s === penSize ? 'bg-[#fdf6e3]' : 'bg-[#1f3a2b]'}`}
+                        style={{ width: s / 1.5, height: s / 1.5 }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-2 text-sm">
+                <button
+                  onClick={() => setStrokes((p) => p.slice(0, -1))}
+                  disabled={!strokes.length}
+                  className="flex-1 rounded-full border border-[#e6d6ad] bg-white/70 py-2 font-medium disabled:opacity-40"
+                >
+                  ↶ ย้อนกลับ
+                </button>
+                <button
+                  onClick={() => setStrokes([])}
+                  disabled={!strokes.length}
+                  className="flex-1 rounded-full border border-[#e6d6ad] bg-white/70 py-2 font-medium disabled:opacity-40"
+                >
+                  🗑 ล้างทั้งหมด
+                </button>
+              </div>
             </div>
 
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={MAX_NAME_LENGTH}
-              placeholder="ชื่อเล่นหรือคำอวยพรสั้น ๆ (ไม่บังคับ)"
-              className="rounded-xl bg-white/10 px-4 py-3 text-[#fef7cd] outline-none placeholder:text-[#fef7cd]/50 focus:ring-2 focus:ring-[#4ade80]"
+              placeholder="👤 ชื่อเล่นหรือคำอวยพรสั้น ๆ (ไม่บังคับ)"
+              className="rounded-full border border-[#e6d6ad] bg-[#fffaf0] px-5 py-3 text-[#1f3a2b] shadow-sm outline-none placeholder:text-[#1f3a2b]/45 focus:ring-2 focus:ring-[#2f6b45]"
             />
 
-            {error && <p className="text-center text-sm text-red-300">{error}</p>}
+            {error && <p className="rounded-2xl bg-[#c8463d]/10 px-3 py-2 text-center text-sm font-medium text-[#a8342c]">{error}</p>}
 
             <button
               onClick={send}
-              disabled={sending}
-              className="mt-auto rounded-2xl bg-[#4ade80] py-4 text-lg font-bold text-[#0f3d24] transition active:scale-95 disabled:opacity-60"
+              disabled={sending || waitSeconds > 0}
+              className="mt-auto rounded-full bg-gradient-to-b from-[#3d8256] to-[#2a5f3e] py-4 text-lg font-bold text-[#fdf6e3] shadow-[0_10px_24px_-8px_rgba(47,107,69,.8)] transition active:scale-[.98] disabled:opacity-60"
             >
-              {sending ? 'กำลังส่ง…' : 'ส่งขึ้นผนัง ✨'}
+              {sending ? 'กำลังส่ง…' : waitSeconds > 0 ? `ส่งได้อีกครั้งใน ${waitSeconds} วิ` : 'ส่งขึ้นจอ ✨'}
             </button>
           </section>
         )}
 
         {step === 'sent' && (
-          <section className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-            <div className="animate-bounce text-6xl">
-              {shape ? <ShapeIcon shape={shape} fill={baseColor!} /> : '🎨'}
+          <section className="flex flex-1 flex-col items-center gap-4 text-center">
+            <div className={`${card} w-full p-5`}>
+              <div className="mx-auto w-44 rounded-[22px] bg-[#174a2e] p-3" style={{ boxShadow: 'inset 0 0 0 2px rgba(217,179,90,.55)' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {preview && <img src={preview} alt="ภาพที่คุณวาด" className="w-full animate-[bounce_2s_ease-in-out_infinite]" />}
+              </div>
+              <h2 className="mt-4 text-2xl font-bold text-[#2f6b45]">ส่งแล้ว! 🎉</h2>
+              {result?.status === 'pending' ? (
+                <p className="mt-1 text-[#1f3a2b]/80">พนักงานกำลังตรวจภาพ แล้วจะขึ้นจอในร้านเร็ว ๆ นี้</p>
+              ) : showsIn > 0 ? (
+                <p className="mt-1 text-[#1f3a2b]/80">
+                  ภาพของคุณจะขึ้นจอในอีก <b className="text-[#c8463d]">{showsIn}</b> วินาที มองที่จอได้เลย
+                </p>
+              ) : (
+                <p className="mt-1 text-[#1f3a2b]/80">ภาพของคุณขึ้นจอแล้ว มองหาบนจอในร้านได้เลย ✨</p>
+              )}
             </div>
-            <h2 className="text-2xl font-bold">ส่งแล้ว!</h2>
-            <p className="text-[#fef7cd]/85">มองหาภาพของคุณบนจอในร้านได้เลย</p>
+
+            <button
+              onClick={shareStory}
+              disabled={sharing}
+              className="w-full rounded-full bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] py-3.5 text-base font-bold text-white shadow-lg transition active:scale-[.98] disabled:opacity-60"
+            >
+              {sharing ? 'กำลังสร้างรูป…' : '📸 แชร์ลง IG Story'}
+            </button>
+            <p className="-mt-2 text-xs text-[#1f3a2b]/60">
+              แท็ก {process.env.NEXT_PUBLIC_WALL_HASHTAG || '#HibiWishWall'} ให้เราเห็นด้วยนะ 💚
+            </p>
+
             {reward && (
-              <div className="w-full rounded-2xl border-2 border-dashed border-[#fbbf24] bg-[#fbbf24]/10 p-4">
-                <p className="text-sm text-[#fbbf24]">ของขวัญจาก Hibi</p>
+              <div className="w-full rounded-[22px] border-2 border-dashed border-[#c9a24a] bg-[#fffaf0]/90 p-4">
+                <p className="text-sm font-semibold text-[#b8862b]">🎁 ของขวัญจาก Hibi</p>
                 <p className="mt-1 font-semibold">{reward}</p>
               </div>
             )}
-            <button onClick={restart} className="rounded-2xl bg-white/10 px-6 py-3 text-sm">
-              วาดอีกชิ้น
+
+            <button
+              onClick={restart}
+              className="rounded-full border border-[#e6d6ad] bg-[#fffaf0]/90 px-6 py-3 text-sm font-medium shadow-sm"
+            >
+              {waitSeconds > 0 ? `วาดอีกชิ้น (ส่งได้ใน ${waitSeconds} วิ)` : 'วาดอีกชิ้น'}
             </button>
           </section>
         )}
       </div>
+
+      {/* story preview: long-press to save when the phone cannot share files */}
+      {story && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/80 p-5" onClick={() => setStory(null)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={story.url} alt="รูปสำหรับ IG Story" className="max-h-[72dvh] rounded-2xl shadow-2xl" onClick={(e) => e.stopPropagation()} />
+          <p className="text-center text-sm text-white/85">กดค้างที่รูปเพื่อบันทึก แล้วโพสต์ลง IG Story ได้เลย</p>
+          <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+            <a href={story.url} download="hibi-wish-wall.png" className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#1f3a2b]">
+              ⬇ บันทึกรูป
+            </a>
+            <button onClick={() => setStory(null)} className="rounded-full bg-white/20 px-5 py-2.5 text-sm text-white">
+              ปิด
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

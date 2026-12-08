@@ -195,12 +195,27 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       pointerEvents: opts.onItemClick ? 'auto' : 'none',
       cursor: opts.onItemClick ? 'pointer' : 'default',
     })
-    const img = document.createElement('img')
+    // The drawing is painted once into a canvas with its shadow baked in: a CSS
+    // drop-shadow on 50+ moving images costs a quarter of the frame rate on weak screens.
+    const img = new Image()
+    img.decoding = 'async'
+    const cv = document.createElement('canvas')
+    cv.dataset.wallItem = item.id
+    Object.assign(cv.style, { position: 'absolute', left: '-10%', top: '-10%', width: '120%', height: '120%', display: 'block' })
+    el.appendChild(cv)
+    img.onload = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const px = Math.round(size * 1.2 * dpr)
+      cv.width = cv.height = px
+      const c = cv.getContext('2d')
+      if (!c) return
+      const pad = px / 12
+      c.shadowColor = 'rgba(0,0,0,.35)'
+      c.shadowBlur = 10 * dpr
+      c.shadowOffsetY = 6 * dpr
+      c.drawImage(img, pad, pad, px - pad * 2, px - pad * 2)
+    }
     img.src = item.image
-    img.alt = ''
-    img.draggable = false
-    Object.assign(img.style, { width: '100%', height: '100%', display: 'block', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.35))' })
-    el.appendChild(img)
     if (opts.onItemClick) el.addEventListener('click', () => opts.onItemClick!(item.id))
     layer.appendChild(el)
     const r = size * 0.42

@@ -50,8 +50,11 @@
 - ภาพใหม่: เด้งขึ้นกลางจอพร้อมชื่อ แล้วระเบิดเป็นกระดาษสีและหัวใจ ดันภาพรอบ ๆ กระเด็นออก
 - ทดสอบลมและดาวตกได้ทันทีจากปุ่มในโหมดผู้ดูแล
 
-**จอแนวตั้ง (ค่าเริ่มต้น):** หัวข้อ "Merry Christmas" อยู่ด้านบนกลางจอ ภาพวาดเรียงกระจายทั่วจอ 5 คอลัมน์ × 7 แถว (35 ภาพ) และป้าย "สแกนแล้ววาดเลย!" อยู่ด้านล่างกลางจอ
-ระบบเลือกการจัดวางให้อัตโนมัติจากรูปร่างของจอ ถ้าต่อกับจอแนวนอนจะแสดงได้ 48 ภาพ ถ้าต้องการบังคับแบบใดแบบหนึ่ง ให้เปิด `/wall?layout=portrait` หรือ `/wall?layout=landscape`
+**จอแนวตั้ง (ค่าเริ่มต้น):** พื้นหลังภาพวาดสีน้ำโทนเขียวมัทฉะ มีพวงมาลัยสนด้านบนและเรือนชาท่ามกลางหิมะด้านล่าง หัวข้อ "Christmas Wish Wall" สีทองอยู่ด้านบน ป้ายนับจำนวนคำอวยพรอยู่มุมซ้ายล่าง และการ์ด QR "สแกนแล้ววาดเลย!" อยู่มุมขวาล่าง
+บนจอแสดงพร้อมกันได้ 55 ภาพ (จอแนวนอน 60 ภาพ) ถ้ามีภาพมากกว่านั้น ทุก 9 วินาทีจะสลับภาพที่อยู่บนจอนานที่สุดออก แล้วนำภาพเก่าที่หายจากจอนานที่สุดกลับมาแทน ภาพที่เพิ่งขึ้นจะอยู่อย่างน้อย 45 วินาที ระบบหมุนเวียนจาก 300 ภาพล่าสุด
+ระบบเลือกการจัดวางให้อัตโนมัติจากรูปร่างของจอ ถ้าต้องการบังคับแบบใดแบบหนึ่ง ให้เปิด `/wall?layout=portrait` หรือ `/wall?layout=landscape`
+
+**แชร์ลง IG Story:** หลังส่งภาพ ลูกค้ากด "📸 แชร์ลง IG Story" ระบบจะสร้างรูปขนาด 1080×1920 ใส่ภาพที่วาดในกรอบคริสต์มาสของ Hibi พร้อมชื่อและแฮชแท็ก แล้วเปิดหน้าต่างแชร์ของมือถือ ถ้ามือถือแชร์ไฟล์ไม่ได้ จะขึ้นรูปให้กดค้างเพื่อบันทึก
 เมื่อจอเต็มแล้ว ภาพใหม่จะเข้าไปแทนที่ภาพเก่าที่สุด
 
 ---
@@ -80,41 +83,76 @@
 
 ---
 
-## 5. การดูแลเนื้อหา (สำคัญ)
+## 5. การดูแลเนื้อหาและกันสแปม (สำคัญ)
 
-จอตั้งในพื้นที่สาธารณะ อาจมีคนวาดภาพหรือเขียนข้อความที่ไม่เหมาะสม
+จอตั้งในพื้นที่สาธารณะ อาจมีคนวาดภาพหรือเขียนข้อความที่ไม่เหมาะสม ระบบจึงมีด่านกรอง 3 ชั้น
 
-- พนักงานเปิดหน้า **`/wall?key=<รหัสผู้ดูแล>`** บนอุปกรณ์ที่ต่อกับจอ (หรือบนแท็บเล็ตของพนักงาน) แล้ว**คลิกที่ภาพเพื่อซ่อน** ภาพนั้นจะหายจากทุกจอภายในไม่กี่วินาที
-- รหัสผู้ดูแลตั้งที่ค่า `WALL_ADMIN_KEY` ห้ามพิมพ์รหัสนี้ลงบนป้าย
-- จัดพนักงาน 1 คนต่อกะให้เหลือบดูจอเป็นระยะ
+**ชั้นที่ 1: รอก่อนขึ้นจอ** (ตั้งที่ `WALL_MODERATION`)
+
+| โหมด | การทำงาน | เหมาะกับ |
+|---|---|---|
+| `delay` (ค่าเริ่มต้น) | ภาพรอ `WALL_HOLD_SECONDS` วินาที (ค่าเริ่มต้น 20) ก่อนขึ้นจอ พนักงานกด “ซ่อน” ได้ระหว่างนั้น | วันปกติ พนักงานไม่ต้องกดทุกภาพ |
+| `approve` | ภาพขึ้นจอเมื่อพนักงานกด “ขึ้นจอเลย” เท่านั้น | วันคนเยอะ หรือมีงานที่ต้องคุมเข้ม |
+
+**ชั้นที่ 2: หน้าพนักงาน `/wall/staff`** เปิดบนมือถือพนักงาน ใส่รหัส `WALL_ADMIN_KEY` ครั้งแรกครั้งเดียว
+- แท็บ “รอขึ้นจอ” แสดงภาพใหม่พร้อมเวลานับถอยหลัง กด ✓ ขึ้นจอเลย หรือ ✕ ซ่อน
+- แท็บ “บนจอ” ซ่อนภาพที่ขึ้นไปแล้วได้ ภาพจะหายจากทุกจอภายในไม่กี่วินาที
+- แท็บ “ซ่อนแล้ว” กดคืนขึ้นจอได้ถ้าซ่อนผิด
+- บนจอใหญ่ยังเปิด `/wall?key=<รหัส>` แล้วคลิกภาพเพื่อซ่อนได้เหมือนเดิม
+
+**ชั้นที่ 3: จำกัดการส่ง**
+- มือถือเครื่องเดียวส่งได้ 1 ภาพทุก `WALL_COOLDOWN_SECONDS` วินาที (ค่าเริ่มต้น 30) ปุ่มส่งจะนับถอยหลังให้เห็น
+- จาก IP เดียวกันส่งได้ไม่เกิน `WALL_IP_LIMIT_PER_MIN` ภาพต่อนาที (ค่าเริ่มต้น 20) ไว้กันคนเขียนสคริปต์ยิงเข้ามา
+  ลูกค้าที่ใช้ Wi-Fi ร้านจะออกเน็ตด้วย IP เดียวกัน จึงตั้งค่านี้ไว้หลวม ๆ ถ้าร้านคนแน่นมากและลูกค้าใช้ Wi-Fi ร้าน ให้เพิ่มเป็น 40
+- รับเฉพาะไฟล์ PNG จริง ขนาดไม่เกิน 300 KB
+
+ห้ามพิมพ์รหัสพนักงานลงบนป้าย และจัดพนักงาน 1 คนต่อกะให้เปิดหน้าพนักงานไว้
 
 ---
 
 ## 6. ขั้นตอนเปิดใช้งาน (ฝั่งเทคนิค)
 
-1. **สร้างตารางในฐานข้อมูล Supabase** เลือกวิธีใดวิธีหนึ่ง
-   - รัน `npx prisma db push` จากเครื่องที่มี `DATABASE_URL`
-   - หรือรัน SQL นี้ใน Supabase SQL Editor
+1. **Supabase** (สร้างให้แล้วในโปรเจกต์ `marketing-os`)
+   - ตาราง `public.hibi_wall_drawings` เก็บข้อมูลภาพ (เปิด RLS ไว้ ไม่มี policy สาธารณะ มีแค่เซิร์ฟเวอร์ที่อ่านเขียนได้)
+   - Storage bucket `hibi-wall` (public) เก็บไฟล์ PNG แยกโฟลเดอร์ตามวัน
+   - ถ้าต้องสร้างใหม่ในโปรเจกต์อื่น ใช้ SQL นี้
      ```sql
-     CREATE TABLE "wall_drawings" (
-       "id" TEXT PRIMARY KEY,
-       "shape" TEXT NOT NULL,
-       "color" TEXT NOT NULL,
-       "image" TEXT NOT NULL,
-       "name" TEXT,
-       "hidden" BOOLEAN NOT NULL DEFAULT false,
-       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+     create table public.hibi_wall_drawings (
+       id uuid primary key default gen_random_uuid(),
+       shape text not null,
+       color text not null,
+       name text,
+       image_path text not null,
+       status text not null default 'approved' check (status in ('pending','approved','hidden')),
+       visible_at timestamptz,
+       reviewed_at timestamptz,
+       device_id text,
+       ip_hash text,
+       created_at timestamptz not null default now()
      );
-     CREATE INDEX "wall_drawings_createdAt_idx" ON "wall_drawings"("createdAt");
+     create index on public.hibi_wall_drawings (status, visible_at desc);
+     create index on public.hibi_wall_drawings (created_at desc);
+     create index on public.hibi_wall_drawings (device_id, created_at desc);
+     create index on public.hibi_wall_drawings (ip_hash, created_at desc);
+     alter table public.hibi_wall_drawings enable row level security;
+     insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+     values ('hibi-wall', 'hibi-wall', true, 400000, array['image/png']);
      ```
 2. **ตั้งค่า Environment Variables ใน Vercel**
    | ชื่อ | ตัวอย่าง | ใช้ทำอะไร |
    |---|---|---|
-   | `WALL_ADMIN_KEY` | `hibi-xmas-8421` | รหัสสำหรับซ่อนภาพ |
+   | `SUPABASE_URL` | `https://abogzlkjdwhxjvzxemvd.supabase.co` | ที่อยู่โปรเจกต์ Supabase |
+   | `SUPABASE_SERVICE_ROLE_KEY` | (คัดลอกจาก Supabase › Project Settings › API keys › `service_role`) | กุญแจฝั่งเซิร์ฟเวอร์ **ห้ามใส่ใน `NEXT_PUBLIC_*` และห้ามแชร์** |
+   | `WALL_ADMIN_KEY` | `hibi-xmas-8421` | รหัสพนักงาน |
+   | `WALL_MODERATION` | `delay` หรือ `approve` | โหมดกรองภาพ (ไม่บังคับ) |
+   | `WALL_HOLD_SECONDS` | `20` | เวลารอก่อนขึ้นจอในโหมด `delay` (ไม่บังคับ) |
+   | `WALL_COOLDOWN_SECONDS` | `30` | ระยะห่างการส่งต่อเครื่อง (ไม่บังคับ) |
+   | `WALL_IP_LIMIT_PER_MIN` | `20` | จำนวนภาพสูงสุดต่อ IP ต่อนาที (ไม่บังคับ) |
    | `NEXT_PUBLIC_WALL_REWARD` | `แสดงหน้าจอนี้ที่เคาน์เตอร์ รับส่วนลด 10%` | ข้อความคูปอง (ไม่บังคับ) |
    | `NEXT_PUBLIC_WALL_DRAW_URL` | `hibigreentea.com/draw` | ลิงก์ที่ QR code บนจอเปิด (ไม่บังคับ ถ้าไม่ตั้ง จะใช้โดเมนเดียวกับหน้าจอผนัง + `/draw`) |
-3. Deploy แล้วเปิด `/wall` บนจอ และ `/draw` บนมือถือเพื่อทดสอบ
-4. ถ้ารันบนเครื่องโดยไม่มี `DATABASE_URL` ระบบจะเก็บภาพไว้ในหน่วยความจำ ใช้ซ้อมได้ แต่ภาพจะหายเมื่อปิดเซิร์ฟเวอร์
+   | `NEXT_PUBLIC_WALL_HASHTAG` | `#HibiWishWall` | แฮชแท็กบนรูป IG Story (ไม่บังคับ) |
+3. Deploy แล้วเปิด `/wall` บนจอ, `/draw` บนมือถือ และ `/wall/staff` บนมือถือพนักงานเพื่อทดสอบ
+4. ถ้ารันบนเครื่องโดยไม่ได้ตั้ง `SUPABASE_URL` กับ `SUPABASE_SERVICE_ROLE_KEY` ระบบจะเก็บภาพไว้ในหน่วยความจำ ใช้ซ้อมได้ แต่ภาพจะหายเมื่อปิดเซิร์ฟเวอร์ (หน้าพนักงานจะขึ้นเตือน)
 
 ---
 
@@ -149,7 +187,7 @@
 
 ## 9. ตัวชี้วัด
 
-- จำนวนภาพที่ส่งต่อวัน (ดูจากตาราง `wall_drawings`)
+- จำนวนภาพที่ส่งต่อวัน (ดูจากตาราง `hibi_wall_drawings` ใน Supabase เช่น `select date(created_at), count(*) from hibi_wall_drawings group by 1`)
 - จำนวนคูปองที่ลูกค้านำมาใช้ที่เคาน์เตอร์
 - จำนวนโพสต์ หรือสตอรี่ ที่แท็กร้าน และใช้แฮชแท็ก #HibiWishWall
 - ยอดขายช่วงกิจกรรมเทียบกับช่วงเดียวกันของเดือนก่อน
@@ -164,6 +202,10 @@
 | `src/lib/wall/engine.ts` | ระบบแอนิเมชันของจอ (ลอย เด้ง หิมะ ลม ดาวตก กระดาษสี) |
 | `app/wall/page.tsx` | หน้าจอใหญ่ในร้าน แนวตั้งเป็นค่าเริ่มต้น (โหมดผู้ดูแลเปิดด้วย `?key=` บังคับแนวจอด้วย `?layout=`) |
 | `app/api/wall/route.ts` | API รับภาพและดึงภาพใหม่ (จอจะเช็กทุก 2.5 วินาที) |
-| `app/api/wall/[id]/route.ts` | API ซ่อนภาพ (ต้องใช้ `WALL_ADMIN_KEY`) |
+| `app/api/wall/[id]/route.ts` | API พนักงาน: ขึ้นจอเลย / ซ่อน / คืน (ต้องใช้ `WALL_ADMIN_KEY`) |
+| `app/api/wall/staff/route.ts` | API รายการภาพล่าสุดพร้อมสถานะ สำหรับหน้าพนักงาน |
+| `app/wall/staff/page.tsx` | หน้าพนักงานบนมือถือ |
+| `public/wall/` | ภาพพื้นหลังจอ พื้นหลังมือถือ และกรอบ IG Story (ออกแบบด้วย Higgsfield) |
+| `docs/design/` | ภาพต้นแบบ UI จาก Higgsfield ที่ใช้เป็นแนวทางออกแบบ |
 | `src/lib/wall/shapes.ts` | รูปทรง สี และแปรงลวดลายทั้งหมด (เพิ่มหรือแก้ไขได้ที่ไฟล์นี้) |
-| `src/lib/wall/store.ts` | การบันทึกข้อมูล (ฐานข้อมูล หรือหน่วยความจำเมื่อไม่มีฐานข้อมูล) |
+| `src/lib/wall/store.ts` | การบันทึกข้อมูลใน Supabase (ตาราง + Storage) กรองภาพ และจำกัดการส่ง หรือเก็บในหน่วยความจำเมื่อไม่ได้ตั้งค่า |

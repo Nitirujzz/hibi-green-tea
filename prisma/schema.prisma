@@ -301,17 +301,3 @@ enum BookingStatus {
   CANCELLED
   COMPLETED
 }
-
-// Hibi Wish Wall: drawings that visitors send from their phone to the in-store screen
-model WallDrawing {
-  id        String   @id @default(cuid())
-  shape     String
-  color     String
-  image     String   @db.Text // PNG data URL (transparent background)
-  name      String?
-  hidden    Boolean  @default(false)
-  createdAt DateTime @default(now())
-
-  @@index([createdAt])
-  @@map("wall_drawings")
-}

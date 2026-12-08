@@ -99,6 +99,13 @@ export type BrushId = (typeof BRUSHES)[number]['id']
 export const MAX_NAME_LENGTH = 24
 export const MAX_IMAGE_BYTES = 400_000
 
+/** Drawings on the wall at once (portrait / landscape screen). */
+export const MAX_ON_WALL = { portrait: 55, landscape: 60 } as const
+/** How many recent drawings the wall loads to rotate older ones back in. */
+export const WALL_POOL_SIZE = 300
+/** Every this many ms, one drawing that has been up the longest swaps out for an older one. */
+export const ROTATE_EVERY_MS = 9000
+
 export function isValidShape(id: string) {
   return id === FREE_SHAPE_ID || WALL_SHAPES.some((s) => s.id === id)
 }
