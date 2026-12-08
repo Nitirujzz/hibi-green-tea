@@ -71,6 +71,16 @@ export const WALL_COLORS = [
 export const FREE_SHAPE_ID = 'free'
 export const FREE_COLOR_ID = 'none'
 
+// "Selfie bauble" mode: the guest's photo inside a Christmas bauble, decorated with the brushes.
+// Its color is the bauble's cap and rim, one of WALL_COLORS.
+export const SELFIE_SHAPE_ID = 'selfie'
+/** The bauble in the 100 x 100 box: the photo circle and the cap on top. */
+export const SELFIE_BAUBLE = { cx: 50, cy: 57, r: 38, capTop: 9, capHeight: 12, capWidth: 20 } as const
+/** Bump this when the consent text changes, so each row records which text the guest agreed to. */
+export const SELFIE_CONSENT_VERSION = '2026-12-v1'
+/** Days a selfie is kept before it is deleted (WALL_PHOTO_RETENTION_DAYS overrides on the server). */
+export const SELFIE_RETENTION_DAYS = 30
+
 // Pen colors for drawing and decorating
 export const PEN_COLORS = [
   '#ffffff',
@@ -99,6 +109,7 @@ export type BrushId = (typeof BRUSHES)[number]['id']
 export const MAX_NAME_LENGTH = 24
 /** Longest wish message a guest can type: short enough for two lines under the drawing. */
 export const MAX_MESSAGE_LENGTH = 40
+/** Longest data URL accepted for an image (about 300 KB of PNG or WebP). */
 export const MAX_IMAGE_BYTES = 400_000
 
 /** Drawings on the wall at once (portrait / landscape screen). */
@@ -109,7 +120,7 @@ export const WALL_POOL_SIZE = 300
 export const ROTATE_EVERY_MS = 9000
 
 export function isValidShape(id: string) {
-  return id === FREE_SHAPE_ID || WALL_SHAPES.some((s) => s.id === id)
+  return id === FREE_SHAPE_ID || id === SELFIE_SHAPE_ID || WALL_SHAPES.some((s) => s.id === id)
 }
 
 export function isValidColor(id: string, shape: string) {

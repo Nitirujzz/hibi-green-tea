@@ -6,9 +6,13 @@ import {
   BRUSHES,
   FREE_COLOR_ID,
   FREE_SHAPE_ID,
+  MAX_IMAGE_BYTES,
   MAX_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
   PEN_COLORS,
+  SELFIE_BAUBLE,
+  SELFIE_RETENTION_DAYS,
+  SELFIE_SHAPE_ID,
   WALL_COLORS,
   WALL_SHAPES,
   type BrushId,
@@ -16,12 +20,13 @@ import {
 } from '@/lib/wall/shapes'
 
 type Stroke = { brush: BrushId; color: string; size: number; points: [number, number][] }
-type Step = 'shape' | 'draw' | 'sent'
+type Step = 'shape' | 'camera' | 'draw' | 'sent'
 type SendResult = { status: 'scheduled' | 'pending'; showsInSeconds: number | null; cooldownSeconds: number }
 
 const CANVAS_SIZE = 600 // internal drawing resolution
 const EXPORT_SIZE = 360 // size of the PNG sent to the wall
 const PEN_SIZES = [6, 14]
+const PHOTO_SIZE = 600 // the selfie is cropped to this square
 
 // Stamps for the pattern brushes, in a -1..1 box
 const STAMPS: Record<string, Path2D | null> = { star: null, heart: null, leaf: null }
@@ -131,8 +136,10 @@ function paint(
   size: number,
   shape: WallShape | null,
   baseColor: string | null,
-  strokes: Stroke[]
+  strokes: Stroke[],
+  photo: HTMLCanvasElement | null = null
 ) {
+  if (photo) return paintSelfie(ctx, size, photo, baseColor || '#fbbf24', strokes)
   ctx.clearRect(0, 0, size, size)
   ctx.save()
   ctx.scale(size / 100, size / 100)
@@ -144,6 +151,108 @@ function paint(
   }
   for (const s of strokes) drawStroke(ctx, s, shape ? baseColor : null)
   ctx.restore()
+}
+
+// Strokes for the selfie go on their own layer, so the eraser removes ink and shows the photo again
+let strokeLayer: HTMLCanvasElement | null = null
+
+// The guest's photo inside a Christmas bauble: hanging loop, photo circle with gloss, rim, and cap
+function paintSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTMLCanvasElement, rim: string, strokes: Stroke[]) {
+  const { cx, cy, r, capTop, capHeight, capWidth } = SELFIE_BAUBLE
+  ctx.clearRect(0, 0, size, size)
+  ctx.save()
+  ctx.scale(size / 100, size / 100)
+
+  // hanging loop
+  ctx.strokeStyle = '#d9b35a'
+  ctx.lineWidth = 1.6
+  ctx.beginPath()
+  ctx.arc(cx, capTop - 2.6, 3.2, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // the photo, clipped to the ball, with a soft gloss and darker edge so it reads as glass
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.drawImage(photo, cx - r, cy - r, r * 2, r * 2)
+  const edge = ctx.createRadialGradient(cx, cy, r * 0.62, cx, cy, r)
+  edge.addColorStop(0, 'rgba(0,0,0,0)')
+  edge.addColorStop(1, 'rgba(0,0,0,.32)')
+  ctx.fillStyle = edge
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  const gloss = ctx.createRadialGradient(cx - r * 0.42, cy - r * 0.5, 1, cx - r * 0.42, cy - r * 0.5, r * 0.55)
+  gloss.addColorStop(0, 'rgba(255,255,255,.55)')
+  gloss.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = gloss
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  ctx.restore()
+
+  // rim
+  ctx.strokeStyle = rim
+  ctx.lineWidth = 3.4
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'
+  ctx.lineWidth = 0.8
+  ctx.beginPath()
+  ctx.arc(cx, cy, r - 1.7, Math.PI * 1.05, Math.PI * 1.6)
+  ctx.stroke()
+
+  // cap, over the top of the rim
+  const capX = cx - capWidth / 2
+  ctx.fillStyle = rim
+  ctx.beginPath()
+  ctx.roundRect(capX, capTop, capWidth, capHeight, 2.2)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(0,0,0,.16)'
+  for (let x = capX + 3; x < capX + capWidth - 1; x += 3.4) ctx.fillRect(x, capTop + 1.5, 0.9, capHeight - 3)
+  ctx.fillStyle = 'rgba(255,255,255,.4)'
+  ctx.fillRect(capX + 1, capTop + 1, capWidth - 2, capHeight * 0.28)
+  ctx.restore()
+
+  // the guest's decorations (unclipped, so a Santa hat can poke out of the ball)
+  if (!strokeLayer) strokeLayer = document.createElement('canvas')
+  if (strokeLayer.width !== size) strokeLayer.width = strokeLayer.height = size
+  const lctx = strokeLayer.getContext('2d')!
+  lctx.clearRect(0, 0, size, size)
+  lctx.save()
+  lctx.scale(size / 100, size / 100)
+  for (const s of strokes) drawStroke(lctx, s, null)
+  lctx.restore()
+  ctx.drawImage(strokeLayer, 0, 0)
+}
+
+// Square crop of a photo or video frame (a little above center, where faces usually are)
+function cropSquare(src: CanvasImageSource, w: number, h: number, mirror: boolean) {
+  const side = Math.min(w, h)
+  const c = document.createElement('canvas')
+  c.width = c.height = PHOTO_SIZE
+  const ctx = c.getContext('2d')!
+  if (mirror) {
+    ctx.translate(PHOTO_SIZE, 0)
+    ctx.scale(-1, 1)
+  }
+  ctx.drawImage(src, (w - side) / 2, (h - side) * 0.35, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE)
+  return c
+}
+
+// A selfie as a small file: WebP when the browser can make it, otherwise PNG, shrinking until it fits
+function exportPhotoImage(src: HTMLCanvasElement) {
+  for (const size of [src.width, 300, 240]) {
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    c.getContext('2d')!.drawImage(src, 0, 0, size, size)
+    for (const q of [0.88, 0.78, 0.65]) {
+      const webp = c.toDataURL('image/webp', q)
+      if (!webp.startsWith('data:image/webp')) break // no WebP encoder (older Safari)
+      if (webp.length <= MAX_IMAGE_BYTES) return webp
+    }
+    const png = c.toDataURL('image/png')
+    if (png.length <= MAX_IMAGE_BYTES) return png
+  }
+  return null
 }
 
 // White "sticker" border around a free drawing so it stands out on the wall
@@ -316,13 +425,19 @@ export default function DrawPage() {
   const [sentMessage, setSentMessage] = useState('')
   const [story, setStory] = useState<{ url: string; blob: Blob } | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [selfie, setSelfie] = useState(false) // selfie bauble mode
+  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null)
+  const [consent, setConsent] = useState(false)
+  const [camState, setCamState] = useState<'starting' | 'ready' | 'failed'>('starting')
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef<Stroke | null>(null)
   const pointerRef = useRef<number | null>(null)
   const exportRef = useRef<HTMLCanvasElement | null>(null)
-  const isFree = shape === null
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const isFree = shape === null && !selfie
   const baseColor = isFree ? null : WALL_COLORS.find((c) => c.id === colorId)!.hex
+  const selfiePhoto = selfie ? photo : null
 
   // remember the cooldown across reloads
   useEffect(() => {
@@ -339,8 +454,62 @@ export default function DrawPage() {
     const canvas = canvasRef.current
     if (!canvas) return
     const all = drawingRef.current ? [...strokes, drawingRef.current] : strokes
-    paint(canvas.getContext('2d')!, CANVAS_SIZE, shape, baseColor, all)
-  }, [strokes, shape, baseColor])
+    paint(canvas.getContext('2d')!, CANVAS_SIZE, shape, baseColor, all, selfiePhoto)
+  }, [strokes, shape, baseColor, selfiePhoto])
+
+  // front camera for the selfie bauble; stopped when leaving the camera screen
+  useEffect(() => {
+    if (step !== 'camera') return
+    let stream: MediaStream | null = null
+    let cancelled = false
+    setCamState('starting')
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCamState('failed')
+      return
+    }
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false })
+      .then(async (s) => {
+        if (cancelled) return s.getTracks().forEach((t) => t.stop())
+        stream = s
+        const v = videoRef.current
+        if (v) {
+          v.srcObject = s
+          await v.play().catch(() => undefined)
+        }
+        setCamState('ready')
+      })
+      .catch(() => !cancelled && setCamState('failed'))
+    return () => {
+      cancelled = true
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+  }, [step])
+
+  function takePhoto() {
+    const v = videoRef.current
+    if (!v || !v.videoWidth) return
+    setPhoto(cropSquare(v, v.videoWidth, v.videoHeight, true)) // mirrored, like the preview
+    setError(null)
+    setStep('draw')
+  }
+
+  async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    try {
+      const img = await loadImage(url)
+      setPhoto(cropSquare(img, img.naturalWidth, img.naturalHeight, false))
+      setError(null)
+      setStep('draw')
+    } catch {
+      setError('เปิดรูปนี้ไม่ได้ ลองรูปอื่นนะคะ')
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
 
   useEffect(() => {
     if (step === 'draw') redraw()
@@ -372,10 +541,21 @@ export default function DrawPage() {
   }
 
   function start(next: WallShape | null) {
+    setSelfie(false)
     setShape(next)
     setStrokes([])
     setBrush('pen')
     setStep('draw')
+  }
+
+  function startSelfie() {
+    setSelfie(true)
+    setShape(null)
+    setColorId('gold')
+    setStrokes([])
+    setBrush('pen')
+    setError(null)
+    setStep('camera')
   }
 
   function startCooldown(seconds: number) {
@@ -395,6 +575,14 @@ export default function DrawPage() {
       setError('วาดอะไรสักหน่อยก่อนส่งนะคะ ✏️')
       return
     }
+    if (selfie && !photo) {
+      setError('ถ่ายรูปก่อนนะคะ 📸')
+      return
+    }
+    if (selfie && !consent) {
+      setError('กรุณากดยินยอมให้แสดงภาพใบหน้าก่อนส่งนะคะ')
+      return
+    }
     if (waitSeconds > 0) {
       setError(`ส่งได้อีกครั้งใน ${waitSeconds} วินาทีนะคะ`)
       return
@@ -404,24 +592,27 @@ export default function DrawPage() {
     try {
       let out = document.createElement('canvas')
       out.width = out.height = EXPORT_SIZE
-      paint(out.getContext('2d')!, EXPORT_SIZE, shape, baseColor, strokes)
-      if (isFree) out = withStickerOutline(out)
+      paint(out.getContext('2d')!, EXPORT_SIZE, shape, baseColor, strokes, selfiePhoto)
+      if (isFree || selfie) out = withStickerOutline(out)
       // a bigger copy for the story image
       let big = document.createElement('canvas')
       big.width = big.height = 720
-      paint(big.getContext('2d')!, 720, shape, baseColor, strokes)
-      if (isFree) big = withStickerOutline(big)
+      paint(big.getContext('2d')!, 720, shape, baseColor, strokes, selfiePhoto)
+      if (isFree || selfie) big = withStickerOutline(big)
       exportRef.current = big
+      const image = selfie ? exportPhotoImage(out) : out.toDataURL('image/png')
+      if (!image) throw new Error('image too large')
 
       const res = await fetch('/api/wall', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-wall-device': deviceId() },
         body: JSON.stringify({
-          shape: shape ? shape.id : FREE_SHAPE_ID,
-          color: shape ? colorId : FREE_COLOR_ID,
-          image: out.toDataURL('image/png'),
+          shape: selfie ? SELFIE_SHAPE_ID : shape ? shape.id : FREE_SHAPE_ID,
+          color: isFree ? FREE_COLOR_ID : colorId,
+          image,
           name,
           message,
+          ...(selfie ? { consent: true } : {}),
         }),
       })
       if (res.status === 429) {
@@ -434,7 +625,7 @@ export default function DrawPage() {
       if (!res.ok) throw new Error(String(res.status))
       const data = (await res.json()) as SendResult
       setResult(data)
-      setPreview(out.toDataURL('image/png'))
+      setPreview(image)
       setSentMessage(message.replace(/\s+/g, ' ').trim())
       setSentAt(Date.now())
       setStory(null)
@@ -471,6 +662,9 @@ export default function DrawPage() {
 
   function restart() {
     setStrokes([])
+    setSelfie(false)
+    setPhoto(null)
+    setConsent(false)
     setName('')
     setMessage('')
     setError(null)
@@ -501,6 +695,22 @@ export default function DrawPage() {
 
         {step === 'shape' && (
           <section className="flex flex-1 flex-col gap-4">
+            <button
+              onClick={startSelfie}
+              className="relative flex items-center gap-4 overflow-hidden rounded-[28px] border-2 border-[#d9b35a] bg-gradient-to-br from-[#2f6b45] to-[#174a2e] px-5 py-4 text-left text-[#fdf6e3] shadow-[0_12px_30px_-12px_rgba(23,74,46,.9)] transition active:scale-[.98]"
+            >
+              <span className="absolute right-3 top-2 rounded-full bg-[#c8463d] px-2 py-0.5 text-[10px] font-bold tracking-wide">ใหม่!</span>
+              <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#fdf6e3]/15 text-3xl ring-[3px] ring-[#f2cf74]">
+                <span className="absolute -top-2.5 h-3 w-5 rounded-sm bg-[#f2cf74]" />
+                🤳
+              </span>
+              <span className="flex-1">
+                <span className="block text-lg font-bold">ลูกบอลหน้าฉัน</span>
+                <span className="text-sm text-[#fdf6e3]/80">ถ่ายเซลฟี่ แล้ววาดหมวกซานต้า หนวด เขากวางทับได้เลย</span>
+              </span>
+              <span className="text-2xl text-[#f2cf74]">›</span>
+            </button>
+
             <button onClick={() => start(null)} className={`${card} flex items-center gap-4 px-5 py-4 text-left transition active:scale-[.98]`}>
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#2f6b45] text-3xl shadow-inner">✍️</span>
               <span className="flex-1">
@@ -529,14 +739,75 @@ export default function DrawPage() {
           </section>
         )}
 
+        {step === 'camera' && (
+          <section className="flex flex-1 flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <button onClick={() => setStep('shape')} className="rounded-full bg-[#fffaf0]/80 px-3 py-1.5 text-sm font-medium text-[#2f6b45] shadow-sm">
+                ‹ กลับ
+              </button>
+              <span className="rounded-full bg-[#2f6b45] px-3 py-1.5 text-sm font-medium text-[#fdf6e3]">ถ่ายรูปลูกบอลหน้าฉัน</span>
+            </div>
+
+            <div className={`${card} p-4`}>
+              <div className="relative mx-auto aspect-square w-full max-w-[42dvh] overflow-hidden rounded-full bg-[#174a2e] ring-[6px] ring-[#f2cf74]">
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  autoPlay
+                  className={`h-full w-full -scale-x-100 object-cover ${camState === 'ready' ? '' : 'opacity-0'}`}
+                  style={{ objectPosition: '50% 35%' }}
+                />
+                {camState !== 'ready' && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-[#fdf6e3]/85">
+                    <span className="text-4xl">{camState === 'starting' ? '📷' : '🙈'}</span>
+                    {camState === 'starting' ? 'กำลังเปิดกล้อง… กด “อนุญาต” ถ้ามีถามนะคะ' : 'เปิดกล้องในหน้านี้ไม่ได้ ใช้ปุ่มด้านล่างแทนได้เลย'}
+                  </div>
+                )}
+                <div className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_40px_rgba(0,0,0,.35)]" />
+              </div>
+              <p className="mt-3 text-center text-xs text-[#1f3a2b]/65">จัดหน้าให้อยู่กลางวงกลม แล้วกดถ่าย</p>
+
+              {camState === 'ready' && (
+                <button
+                  onClick={takePhoto}
+                  className="mt-3 w-full rounded-full bg-gradient-to-b from-[#3d8256] to-[#2a5f3e] py-4 text-lg font-bold text-[#fdf6e3] shadow-[0_10px_24px_-8px_rgba(47,107,69,.8)] active:scale-[.98]"
+                >
+                  📸 ถ่ายเลย
+                </button>
+              )}
+              <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                <label className="cursor-pointer rounded-full border border-[#e6d6ad] bg-white/70 py-2.5 text-center font-medium">
+                  🤳 กล้องของเครื่อง
+                  <input type="file" accept="image/*" capture="user" className="hidden" onChange={pickPhoto} />
+                </label>
+                <label className="cursor-pointer rounded-full border border-[#e6d6ad] bg-white/70 py-2.5 text-center font-medium">
+                  🖼 เลือกจากอัลบั้ม
+                  <input type="file" accept="image/*" className="hidden" onChange={pickPhoto} />
+                </label>
+              </div>
+            </div>
+
+            {error && <p className="rounded-2xl bg-[#c8463d]/10 px-3 py-2 text-center text-sm font-medium text-[#a8342c]">{error}</p>}
+            <p className="px-2 text-center text-xs leading-relaxed text-[#1f3a2b]/60">
+              รูปจะยังไม่ถูกส่งไปไหนจนกว่าคุณจะกด “ยินยอม” และ “ส่งขึ้นจอ” ในขั้นต่อไป
+            </p>
+          </section>
+        )}
+
         {step === 'draw' && (
           <section className="flex flex-1 flex-col gap-3">
             <div className="flex items-center justify-between">
               <button onClick={() => setStep('shape')} className="rounded-full bg-[#fffaf0]/80 px-3 py-1.5 text-sm font-medium text-[#2f6b45] shadow-sm">
                 ‹ เปลี่ยนแบบ
               </button>
+              {selfie && (
+                <button onClick={() => setStep('camera')} className="rounded-full bg-[#fffaf0]/80 px-3 py-1.5 text-sm font-medium text-[#2f6b45] shadow-sm">
+                  📸 ถ่ายใหม่
+                </button>
+              )}
               <span className="rounded-full bg-[#2f6b45] px-3 py-1.5 text-sm font-medium text-[#fdf6e3]">
-                {shape ? `แต่ง${shape.label}` : 'วาดเองอิสระ'}
+                {selfie ? 'ลูกบอลหน้าฉัน' : shape ? `แต่ง${shape.label}` : 'วาดเองอิสระ'}
               </span>
             </div>
 
@@ -556,13 +827,15 @@ export default function DrawPage() {
                   onPointerCancel={onPointerUp}
                 />
               </div>
-              <p className="mt-1.5 text-center text-[11px] text-[#1f3a2b]/55">พื้นเขียวคือหน้าตาบนจอจริง</p>
+              <p className="mt-1.5 text-center text-[11px] text-[#1f3a2b]/55">
+                {selfie ? 'ลองวาดหมวกซานต้า 🎅 หนวด หรือเขากวางทับรูปดูสิ' : 'พื้นเขียวคือหน้าตาบนจอจริง'}
+              </p>
             </div>
 
             <div className={`${card} flex flex-col gap-3 p-3`}>
               {!isFree && (
                 <div className="flex items-center gap-2">
-                  <span className="w-12 shrink-0 text-xs font-medium text-[#1f3a2b]/70">สีพื้น</span>
+                  <span className="w-12 shrink-0 text-xs font-medium text-[#1f3a2b]/70">{selfie ? 'สีขอบ' : 'สีพื้น'}</span>
                   <div className="flex flex-1 justify-between">
                     {WALL_COLORS.map((c) => (
                       <button
@@ -673,11 +946,42 @@ export default function DrawPage() {
               className="rounded-full border border-[#e6d6ad] bg-[#fffaf0] px-5 py-3 text-[#1f3a2b] shadow-sm outline-none placeholder:text-[#1f3a2b]/45 focus:ring-2 focus:ring-[#2f6b45]"
             />
 
+            {selfie && (
+              <div className={`${card} px-4 py-3 ${consent ? '' : 'ring-2 ring-[#d9b35a]'}`}>
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => {
+                      setConsent(e.target.checked)
+                      if (e.target.checked) setError(null)
+                    }}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-[#2f6b45]"
+                  />
+                  <span className="text-sm leading-snug">
+                    <b>ยินยอมให้แสดงภาพใบหน้าของฉัน</b> พร้อมชื่อและคำอวยพร บนจอ Christmas Wish Wall ของ Hibi Green Tea
+                  </span>
+                </label>
+                <details className="mt-2 text-xs leading-relaxed text-[#1f3a2b]/75">
+                  <summary className="cursor-pointer font-medium text-[#2f6b45]">อ่านรายละเอียดการใช้ข้อมูล (PDPA)</summary>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                    <li>ผู้เก็บข้อมูล: ร้าน Hibi Green Tea</li>
+                    <li>ข้อมูลที่เก็บ: ภาพที่คุณถ่ายพร้อมสิ่งที่วาด ชื่อเล่น และคำอวยพร (ถ้ากรอก)</li>
+                    <li>วัตถุประสงค์: แสดงบนจอกิจกรรม Christmas Wish Wall ในร้าน และให้คุณบันทึกรูปไว้แชร์เอง ไม่นำไปใช้โฆษณาหรือส่งต่อให้ผู้อื่น</li>
+                    <li>พนักงานจะตรวจภาพก่อนขึ้นจอ ภาพที่ขึ้นจอแล้วเปิดดูได้ผ่านลิงก์ของหน้าจอ Wish Wall ด้วย</li>
+                    <li>ระยะเวลาเก็บ: ลบอัตโนมัติภายใน {SELFIE_RETENTION_DAYS} วัน</li>
+                    <li>สิทธิ์ของคุณ: ถอนความยินยอม หรือขอให้ลบภาพได้ทุกเมื่อ แจ้งพนักงานในร้านได้เลย</li>
+                    <li>ถ้าในรูปมีผู้อื่นหรือเด็ก กรุณาขออนุญาตเจ้าของภาพหรือผู้ปกครองก่อนส่ง</li>
+                  </ul>
+                </details>
+              </div>
+            )}
+
             {error && <p className="rounded-2xl bg-[#c8463d]/10 px-3 py-2 text-center text-sm font-medium text-[#a8342c]">{error}</p>}
 
             <button
               onClick={send}
-              disabled={sending || waitSeconds > 0}
+              disabled={sending || waitSeconds > 0 || (selfie && !consent)}
               className="mt-auto rounded-full bg-gradient-to-b from-[#3d8256] to-[#2a5f3e] py-4 text-lg font-bold text-[#fdf6e3] shadow-[0_10px_24px_-8px_rgba(47,107,69,.8)] transition active:scale-[.98] disabled:opacity-60"
             >
               {sending ? 'กำลังส่ง…' : waitSeconds > 0 ? `ส่งได้อีกครั้งใน ${waitSeconds} วิ` : 'ส่งขึ้นจอ ✨'}

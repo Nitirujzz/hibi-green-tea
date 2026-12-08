@@ -9,6 +9,10 @@
 //   "delay"   (default) a drawing waits WALL_HOLD_SECONDS (default 20) before it
 //             appears on the wall; staff can hide it during that time or later.
 //   "approve" a drawing waits until staff approve it.
+//
+// Selfies (drawings with the guest's photo) always wait for staff approval unless
+// WALL_PHOTO_MODERATION=delay, and are deleted after WALL_PHOTO_RETENTION_DAYS (default 30)
+// by deleteExpiredPhotos(). The guest's PDPA consent time and text version are stored with them.
 
 import { createHash, randomUUID } from 'node:crypto'
 
@@ -27,12 +31,19 @@ export type WallDrawingRecord = {
 export type StaffDrawingRecord = WallDrawingRecord & {
   status: DrawingStatus
   createdAt: string
+  hasPhoto: boolean
 }
 
 export type NewDrawing = {
   shape: string
   color: string
-  png: Buffer
+  image: Buffer
+  imageType: 'image/png' | 'image/webp'
+  /** The guest's photo is in the image (selfie bauble). */
+  hasPhoto: boolean
+  /** When the guest ticked the PDPA consent, and which consent text it was. */
+  consentAt: string | null
+  consentVersion: string | null
   name: string | null
   message: string | null
   deviceId: string | null
@@ -55,6 +66,10 @@ export const moderation = {
   deviceCooldownSeconds: clampInt(process.env.WALL_COOLDOWN_SECONDS, 30, 0, 3600),
   /** At most N drawings per minute from one IP (a shop Wi-Fi shares one IP, so keep it generous). */
   ipPerMinute: clampInt(process.env.WALL_IP_LIMIT_PER_MIN, 20, 1, 1000),
+  /** Selfies wait for staff approval unless this is "delay". */
+  photoMode: (process.env.WALL_PHOTO_MODERATION === 'delay' ? 'delay' : 'approve') as 'approve' | 'delay',
+  /** Selfies are deleted this many days after they were sent. */
+  photoRetentionDays: clampInt(process.env.WALL_PHOTO_RETENTION_DAYS, 30, 1, 365),
 }
 
 function clampInt(raw: string | undefined, fallback: number, min: number, max: number) {
@@ -84,9 +99,10 @@ type Row = {
   status: DrawingStatus
   visible_at: string | null
   created_at: string
+  has_photo: boolean
 }
 
-const ROW_COLUMNS = 'id,shape,color,name,message,image_path,status,visible_at,created_at'
+const ROW_COLUMNS = 'id,shape,color,name,message,image_path,status,visible_at,created_at,has_photo'
 
 function headers(extra: Record<string, string> = {}) {
   return {
@@ -124,6 +140,7 @@ function fromRow(row: Row): StaffDrawingRecord {
     visibleAt: row.visible_at,
     status: row.status,
     createdAt: row.created_at,
+    hasPhoto: Boolean(row.has_photo),
   }
 }
 
@@ -239,16 +256,18 @@ export async function retryAfterSeconds(deviceId: string | null, ipHash: string 
 /** Saves a drawing. It shows on the wall after the hold time, or after staff approve it. */
 export async function createDrawing(input: NewDrawing): Promise<StaffDrawingRecord> {
   const now = Date.now()
-  const status: DrawingStatus = moderation.mode === 'approve' ? 'pending' : 'approved'
+  const needsApproval = moderation.mode === 'approve' || (input.hasPhoto && moderation.photoMode === 'approve')
+  const status: DrawingStatus = needsApproval ? 'pending' : 'approved'
   const visibleAt = status === 'approved' ? new Date(now + moderation.holdSeconds * 1000).toISOString() : null
 
   if (usingSupabase) {
     const id = randomUUID()
-    const path = `${new Date(now).toISOString().slice(0, 10)}/${id}.png`
+    const ext = input.imageType === 'image/webp' ? 'webp' : 'png'
+    const path = `${new Date(now).toISOString().slice(0, 10)}/${id}.${ext}`
     const up = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, {
       method: 'POST',
-      headers: headers({ 'Content-Type': 'image/png', 'cache-control': 'max-age=31536000', 'x-upsert': 'false' }),
-      body: new Uint8Array(input.png),
+      headers: headers({ 'Content-Type': input.imageType, 'cache-control': 'max-age=31536000', 'x-upsert': 'false' }),
+      body: new Uint8Array(input.image),
     })
     if (!up.ok) throw new Error(`Supabase upload failed: ${up.status} ${await up.text()}`)
     const rows = await rest<Row[]>(`${TABLE}?select=${ROW_COLUMNS}`, {
@@ -265,6 +284,9 @@ export async function createDrawing(input: NewDrawing): Promise<StaffDrawingReco
         visible_at: visibleAt,
         device_id: input.deviceId,
         ip_hash: input.ipHash,
+        has_photo: input.hasPhoto,
+        consent_at: input.consentAt,
+        consent_version: input.consentVersion,
       }),
     })
     return fromRow(rows[0])
@@ -276,13 +298,14 @@ export async function createDrawing(input: NewDrawing): Promise<StaffDrawingReco
     color: input.color,
     name: input.name,
     message: input.message,
-    imageUrl: `data:image/png;base64,${input.png.toString('base64')}`,
+    imageUrl: `data:${input.imageType};base64,${input.image.toString('base64')}`,
     status,
     visibleAt,
     createdAt: new Date(now).toISOString(),
     deviceId: input.deviceId,
     ipHash: input.ipHash,
     reviewedAt: null,
+    hasPhoto: input.hasPhoto,
   }
   const rows = memoryRows()
   rows.push(row)
@@ -333,4 +356,44 @@ export async function applyStaffAction(id: string, action: StaffAction) {
   row.reviewedAt = now
   if (action !== 'hide') row.visibleAt = now
   return true
+}
+
+/**
+ * Deletes selfies older than the retention period: the image file first, then the row.
+ * Returns how many were deleted. Safe to call often; it does nothing when none are due.
+ */
+export async function deleteExpiredPhotos(): Promise<number> {
+  const cutoff = new Date(Date.now() - moderation.photoRetentionDays * 86_400_000).toISOString()
+  if (usingSupabase) {
+    let deleted = 0
+    for (;;) {
+      const q = new URLSearchParams({ select: 'id,image_path', has_photo: 'is.true', created_at: `lt.${cutoff}`, order: 'created_at.asc', limit: '100' })
+      const rows = await rest<{ id: string; image_path: string }[]>(`${TABLE}?${q}`)
+      if (!rows.length) return deleted
+      const del = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}`, {
+        method: 'DELETE',
+        headers: headers({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prefixes: rows.map((r) => r.image_path) }),
+      })
+      if (!del.ok) throw new Error(`Supabase storage delete failed: ${del.status} ${await del.text()}`)
+      await rest(`${TABLE}?id=in.(${rows.map((r) => r.id).join(',')})`, { method: 'DELETE' })
+      deleted += rows.length
+      if (rows.length < 100) return deleted
+    }
+  }
+  const rows = memoryRows()
+  const keep = rows.filter((r) => !(r.hasPhoto && r.createdAt < cutoff))
+  const deleted = rows.length - keep.length
+  rows.splice(0, rows.length, ...keep)
+  return deleted
+}
+
+let lastPhotoCleanup = 0
+/** Runs deleteExpiredPhotos at most once an hour per server instance; errors are logged, not thrown. */
+export function maybeDeleteExpiredPhotos() {
+  if (Date.now() - lastPhotoCleanup < 3_600_000) return
+  lastPhotoCleanup = Date.now()
+  deleteExpiredPhotos()
+    .then((n) => n && console.log(`[wall] deleted ${n} expired selfies`))
+    .catch((err) => console.error('[wall] selfie cleanup failed', err))
 }

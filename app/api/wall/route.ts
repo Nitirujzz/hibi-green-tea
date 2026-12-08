@@ -14,6 +14,8 @@ import {
   MAX_IMAGE_BYTES,
   MAX_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
+  SELFIE_CONSENT_VERSION,
+  SELFIE_SHAPE_ID,
   WALL_POOL_SIZE,
 } from '@/lib/wall/shapes'
 
@@ -45,7 +47,20 @@ function clientIp(req: NextRequest) {
   return (fwd ? fwd.split(',')[0] : req.headers.get('x-real-ip') || '').trim() || 'unknown'
 }
 
-// POST /api/wall  { shape, color, image, name? }  header x-wall-device: <random id>
+// Reads a data URL and checks the file signature, so only real PNG or WebP images reach storage
+function decodeImage(dataUrl: string): { image: Buffer; imageType: 'image/png' | 'image/webp' } | null {
+  if (dataUrl.length > MAX_IMAGE_BYTES) return null
+  const m = /^data:(image\/png|image\/webp);base64,/.exec(dataUrl)
+  if (!m) return null
+  const image = Buffer.from(dataUrl.slice(m[0].length), 'base64')
+  if (image.length < 100) return null
+  if (m[1] === 'image/png') return image.readUInt32BE(0) === 0x89504e47 ? { image, imageType: 'image/png' } : null
+  const isWebp = image.toString('ascii', 0, 4) === 'RIFF' && image.toString('ascii', 8, 12) === 'WEBP'
+  return isWebp ? { image, imageType: 'image/webp' } : null
+}
+
+// POST /api/wall  { shape, color, image, name?, message?, consent? }  header x-wall-device: <random id>
+// A selfie (shape "selfie") must carry consent: true, the guest's PDPA consent to show their face.
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>
   try {
@@ -67,14 +82,13 @@ export async function POST(req: NextRequest) {
   if (!isValidShape(shape) || !isValidColor(color, shape)) {
     return NextResponse.json({ error: 'invalid shape or color' }, { status: 400 })
   }
-  const prefix = 'data:image/png;base64,'
-  if (!image.startsWith(prefix) || image.length > MAX_IMAGE_BYTES) {
+  const decoded = decodeImage(image)
+  if (!decoded) {
     return NextResponse.json({ error: 'invalid image' }, { status: 400 })
   }
-  const png = Buffer.from(image.slice(prefix.length), 'base64')
-  // PNG signature check, so only real PNGs reach storage
-  if (png.length < 100 || png.readUInt32BE(0) !== 0x89504e47) {
-    return NextResponse.json({ error: 'invalid image' }, { status: 400 })
+  const hasPhoto = shape === SELFIE_SHAPE_ID
+  if (hasPhoto && body.consent !== true) {
+    return NextResponse.json({ error: 'consent required' }, { status: 400 })
   }
 
   try {
@@ -86,7 +100,18 @@ export async function POST(req: NextRequest) {
         { status: 429, headers: { 'Retry-After': String(wait) } }
       )
     }
-    const drawing = await createDrawing({ shape, color, png, name, message, deviceId, ipHash })
+    const drawing = await createDrawing({
+      shape,
+      color,
+      ...decoded,
+      hasPhoto,
+      consentAt: hasPhoto ? new Date().toISOString() : null,
+      consentVersion: hasPhoto ? SELFIE_CONSENT_VERSION : null,
+      name,
+      message,
+      deviceId,
+      ipHash,
+    })
     return NextResponse.json(
       {
         drawing: { id: drawing.id, imageUrl: drawing.imageUrl },

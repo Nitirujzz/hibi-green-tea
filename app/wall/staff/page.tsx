@@ -10,11 +10,14 @@ type StaffDrawing = {
   status: 'pending' | 'approved' | 'hidden'
   visibleAt: string | null
   createdAt: string
+  hasPhoto: boolean
 }
 type StaffData = {
   now: string
   mode: 'delay' | 'approve'
   holdSeconds: number
+  photoMode: 'delay' | 'approve'
+  photoRetentionDays: number
   storage: 'supabase' | 'memory'
   drawings: StaffDrawing[]
 }
@@ -139,6 +142,8 @@ export default function StaffPage() {
               {data.mode === 'approve'
                 ? 'โหมดอนุมัติก่อน: ภาพจะขึ้นจอเมื่อกด “ขึ้นจอเลย”'
                 : `โหมดหน่วงเวลา: ภาพรอ ${data.holdSeconds} วินาทีก่อนขึ้นจอ กด “ซ่อน” ได้ระหว่างนั้น`}
+              {data.photoMode === 'approve' && data.mode !== 'approve' && ' · 📸 ภาพที่มีหน้าคนต้องกดอนุมัติก่อน'}
+              {` · ภาพหน้าคนถูกลบอัตโนมัติหลัง ${data.photoRetentionDays} วัน`}
               {data.storage === 'memory' && ' · ⚠️ ยังไม่ได้เชื่อม Supabase (ข้อมูลอยู่ในหน่วยความจำ)'}
             </p>
           )}
@@ -175,7 +180,12 @@ export default function StaffPage() {
           const secs = d.visibleAt ? Math.max(0, Math.ceil((new Date(d.visibleAt).getTime() - now) / 1000)) : null
           return (
             <div key={d.id} className="overflow-hidden rounded-2xl border border-[#e6d6ad] bg-white shadow-sm">
-              <div className="bg-[#174a2e] p-3">
+              <div className="relative bg-[#174a2e] p-3">
+                {d.hasPhoto && (
+                  <span className="absolute left-2 top-2 rounded-full bg-[#fbbf24] px-2 py-0.5 text-[10px] font-bold text-[#1f3a2b] shadow">
+                    📸 หน้าคน · ยินยอมแล้ว
+                  </span>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={d.imageUrl} alt="" className={`mx-auto aspect-square w-full object-contain ${d.status === 'hidden' ? 'opacity-40' : ''}`} />
               </div>
