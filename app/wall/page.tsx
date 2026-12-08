@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
+import { listenWallChannel } from '@/lib/wall/realtime'
 import { MAX_ON_WALL, ROTATE_EVERY_MS } from '@/lib/wall/shapes'
 
 type Drawing = {
@@ -216,6 +217,20 @@ export default function WallPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Burst requests pushed the moment a guest presses the button (polling is the backup)
+  useEffect(
+    () =>
+      listenWallChannel((event, payload) => {
+        if (event !== 'burst' || typeof payload.id !== 'string') return
+        const key = `${payload.id}@${String(payload.at)}`
+        if (seenBursts.current.has(key)) return
+        seenBursts.current.add(key)
+        playBurst(payload.id)
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+
   // A guest pressed "burst" on their phone: bring the drawing onto the wall if it is
   // rotated off, then burst it (retrying while it is still growing in)
   function playBurst(id: string) {
@@ -227,7 +242,7 @@ export default function WallPage() {
       if (engineRef.current?.burst(id)) return
       if (++tries < 8) setTimeout(attempt, 500)
     }
-    setTimeout(attempt, 100)
+    attempt()
   }
 
   // Rotation: when there are more drawings than fit, swap the one that has been up

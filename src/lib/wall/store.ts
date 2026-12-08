@@ -338,7 +338,10 @@ export async function requestBurst(id: string, deviceId: string): Promise<number
       headers: { Prefer: 'return=representation' },
       body: JSON.stringify({ burst_at: now }),
     })
-    if (rows.length) return 0
+    if (rows.length) {
+      await broadcastBurst(id, now)
+      return 0
+    }
     // not updated: say how long to wait if it is only the cooldown
     const check = new URLSearchParams({ id: `eq.${id}`, device_id: `eq.${deviceId}`, status: 'eq.approved', select: 'burst_at' })
     const found = await rest<{ burst_at: string | null }[]>(`${TABLE}?${check}`)
@@ -354,6 +357,21 @@ export async function requestBurst(id: string, deviceId: string): Promise<number
   }
   row.burstAt = now
   return 0
+}
+
+/** Tells open wall screens at once (Supabase Realtime broadcast); polling still catches it if this fails. */
+async function broadcastBurst(id: string, at: string) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
+      method: 'POST',
+      headers: headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ messages: [{ topic: 'hibi-wall', event: 'burst', payload: { id, at }, private: false }] }),
+      cache: 'no-store',
+    })
+    if (!res.ok) console.error('[wall] burst broadcast failed', res.status, await res.text())
+  } catch (err) {
+    console.error('[wall] burst broadcast failed', err)
+  }
 }
 
 /** Burst requests from the last few seconds, for open wall screens to play. */

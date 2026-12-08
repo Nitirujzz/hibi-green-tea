@@ -100,10 +100,12 @@ const TAP_WINDOW_MS = 4000 // taps further apart than this start the count again
 // a burst: glitter flies out, gathers into the wish, holds, falls, then the drawing grows back
 const BURST_OUT = 0.45
 const BURST_GATHER = 1.5
-const BURST_HOLD = 6.1 // the wish stays up about 4.5 s
-const BURST_FALL = 7.4
-const BURST_RESPAWN = 7.7
-const MAX_GLITTER = 1000
+const BURST_HOLD = 8.1 // the wish stays up about 6.5 s
+const BURST_FALL = 9.4
+const BURST_RESPAWN = 9.7
+const MAX_GLITTER = 500
+// how bouncy things are (1 = the original feel); lower = softer bounces
+const BOUNCE = 0.7
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -404,9 +406,9 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       const list = [...bodies.values()].filter((b) => !b.leaving && !b.popped && b.appear >= 1)
       const b = list[Math.floor(Math.random() * list.length)]
       if (b) {
-        b.vy -= rand(160, 260)
-        b.vx += rand(-80, 80)
-        b.vsquash += 3.2
+        b.vy -= rand(160, 260) * BOUNCE
+        b.vx += rand(-80, 80) * BOUNCE
+        b.vsquash += 3.2 * BOUNCE
         b.vrot += rand(-1, 1) * 260
       }
       nextHop = rand(1.6, 3.2)
@@ -430,7 +432,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       // wind pushes small drawings more
       b.vx += wind * 260 * dt * (70 / b.r)
       const sp = Math.hypot(b.vx, b.vy)
-      const cap = b.launch > 0 ? 1600 : 700
+      const cap = b.launch > 0 ? 1600 * BOUNCE : 700
       if (sp > cap) {
         b.vx *= cap / sp
         b.vy *= cap / sp
@@ -441,17 +443,17 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       // screen edges
       if (b.x - b.r < 0) {
         b.x = b.r
-        if (b.vx < 0) { hit(b, -b.vx); b.vx = -b.vx * 0.85 }
+        if (b.vx < 0) { hit(b, -b.vx); b.vx = -b.vx * 0.85 * BOUNCE }
       } else if (b.x + b.r > W) {
         b.x = W - b.r
-        if (b.vx > 0) { hit(b, b.vx); b.vx = -b.vx * 0.85 }
+        if (b.vx > 0) { hit(b, b.vx); b.vx = -b.vx * 0.85 * BOUNCE }
       }
       if (b.y - b.r < 0) {
         b.y = b.r
-        if (b.vy < 0) { hit(b, -b.vy); b.vy = -b.vy * 0.85 }
+        if (b.vy < 0) { hit(b, -b.vy); b.vy = -b.vy * 0.85 * BOUNCE }
       } else if (b.y + b.r > H) {
         b.y = H - b.r
-        if (b.vy > 0) { hit(b, b.vy); b.vy = -b.vy * 0.85 }
+        if (b.vy > 0) { hit(b, b.vy); b.vy = -b.vy * 0.85 * BOUNCE }
       }
 
       // title and QR card
@@ -479,8 +481,8 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         }
         const vn = b.vx * nx + b.vy * ny
         if (vn < 0) {
-          b.vx -= 1.85 * vn * nx
-          b.vy -= 1.85 * vn * ny
+          b.vx -= (1 + 0.85 * BOUNCE) * vn * nx
+          b.vy -= (1 + 0.85 * BOUNCE) * vn * ny
           hit(b, -vn)
         }
       }
@@ -527,7 +529,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         c.y += ny * push * (ma / (ma + mc))
         const rv = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny
         if (rv < 0) {
-          const imp = (-(1 + 0.9) * rv) / (1 / ma + 1 / mc)
+          const imp = (-(1 + 0.9 * BOUNCE) * rv) / (1 / ma + 1 / mc)
           a.vx -= (imp / ma) * nx
           a.vy -= (imp / ma) * ny
           c.vx += (imp / mc) * nx
@@ -779,7 +781,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     b.taps = now - b.lastTap > TAP_WINDOW_MS ? 1 : b.taps + 1
     b.lastTap = now
     // little sparkle where the finger landed
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       const a = rand(0, Math.PI * 2)
       const s = rand(80, 240)
       confetti.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, rot: rand(0, 6.3), vr: rand(-9, 9), age: 0, life: rand(0.5, 0.9), color: GLITTER_COLORS[i % GLITTER_COLORS.length], shape: 1, s: rand(3, 5) })
@@ -800,7 +802,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       dx /= d
       dy /= d
     }
-    const power = (calm ? 500 : 1150) * (0.85 + 0.3 * Math.min(1, d / b.r))
+    const power = (calm ? 500 : 1150) * BOUNCE * (0.85 + 0.3 * Math.min(1, d / b.r))
     b.vx = dx * power
     b.vy = dy * power
     b.launch = 1.4
@@ -864,7 +866,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       g.fillText(l, tw / 2, 4 + lh * (i + 0.5))
     })
     const data = g.getImageData(0, 0, tw, th).data
-    let step = Math.max(3, Math.round(fs / 12))
+    let step = Math.max(4, Math.round(fs / 8.5))
     let pts: [number, number][] = []
     for (;;) {
       pts = []
@@ -908,7 +910,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     const text = b.caption || (b.name ? `จาก ${b.name}` : 'Merry Christmas')
     const { pts, layout } = letterPoints(text, W / 2, ty)
     const parts: Glitter[] = []
-    const loose = calm ? 0 : 40
+    const loose = calm ? 0 : 20
     for (let i = 0; i < pts.length + loose; i++) {
       const a = rand(0, Math.PI * 2)
       const s = rand(150, 900)
@@ -922,7 +924,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         fy: 0,
         tx: p ? p[0] : NaN,
         ty: p ? p[1] : NaN,
-        s: rand(1.3, 2.6),
+        s: rand(1.7, 3.1),
         color: GLITTER_COLORS[i % GLITTER_COLORS.length],
         ph: rand(0, 7),
         star: Math.random() < 0.12,
@@ -946,7 +948,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     b.el.style.pointerEvents = 'auto'
     b.vsquash += 3
     // a puff of sparkle where it comes back
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 6; i++) {
       const a = rand(0, Math.PI * 2)
       const s = rand(120, 320)
       confetti.push({ x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, rot: rand(0, 6.3), vr: rand(-9, 9), age: 0, life: rand(0.8, 1.4), color: GLITTER_COLORS[i % GLITTER_COLORS.length], shape: 1, s: rand(3, 6) })
@@ -1010,7 +1012,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       fctx.textBaseline = 'middle'
       fctx.shadowColor = 'rgba(242,207,116,.9)'
       fctx.shadowBlur = 28
-      fctx.fillStyle = 'rgba(242,207,116,.42)'
+      fctx.fillStyle = 'rgba(242,207,116,.55)'
       bu.text.lines.forEach((l, i) => fctx.fillText(l, bu.text!.x, bu.text!.y + bu.text!.lh * (i + 0.5)))
       fctx.shadowBlur = 0
     }
