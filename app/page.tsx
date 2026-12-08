@@ -1,13 +1,5 @@
-import Hero from '@/components/sections/Hero'
-import FeaturedProducts from '@/components/sections/FeaturedProducts'
-import CoursePreview from '@/components/sections/CoursePreview'
+import { redirect } from 'next/navigation'
 
 export default function Home() {
-  return (
-    <main className="min-h-screen">
-      <Hero />
-      <FeaturedProducts />
-      <CoursePreview />
-    </main>
-  )
+  redirect('/draw')
 }
