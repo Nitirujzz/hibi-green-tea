@@ -102,10 +102,12 @@ const BURST_OUT = 0.45
 const BURST_GATHER = 1.5
 const BURST_HOLD = 8.1 // the wish stays up about 6.5 s
 const BURST_FALL = 9.4
-const BURST_RESPAWN = 9.7
+// after the glitter falls, the plain gold wish stays on its own a little longer
+const TEXT_LINGER = 2.1
+const BURST_RESPAWN = BURST_HOLD + TEXT_LINGER + 0.2
 const MAX_GLITTER = 500
 // how bouncy things are (1 = the original feel); lower = softer bounces
-const BOUNCE = 0.7
+const BOUNCE = 0.56
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -870,15 +872,17 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     let pts: [number, number][] = []
     for (;;) {
       pts = []
-      for (let y = 0; y < th; y += step)
-        for (let x = 0; x < tw; x += step) if (data[(y * tw + x) * 4 + 3] > 128) pts.push([x, y])
+      // staggered rows spread the dots evenly over the letters
+      const rowH = Math.max(2, Math.round(step * 0.87))
+      for (let y = 0, row = 0; y < th; y += rowH, row++)
+        for (let x = row % 2 ? Math.round(step / 2) : 0; x < tw; x += step) if (data[(y * tw + x) * 4 + 3] > 128) pts.push([x, y])
       if (pts.length <= MAX_GLITTER || step > 40) break
       step += 1
     }
     const ox = clamp(cx, tw / 2 + 10, W - tw / 2 - 10) - tw / 2
     const oy = clamp(cy, th / 2 + 10, H - th / 2 - 10) - th / 2
     return {
-      pts: pts.map(([x, y]) => [ox + x + rand(-0.8, 0.8), oy + y + rand(-0.8, 0.8)] as [number, number]),
+      pts: pts.map(([x, y]) => [ox + x, oy + y] as [number, number]),
       layout: { lines: ls, font: `700 ${fs}px ${fontFamily}`, x: ox + tw / 2, y: oy + 4, lh },
     }
   }
@@ -904,7 +908,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       }
     }
     // the wish spells out in a free band: middle first, then above, then below
-    const used = new Set(bursts.filter((x) => x.age < BURST_FALL).map((x) => x.slot))
+    const used = new Set(bursts.filter((x) => x.age < BURST_HOLD + TEXT_LINGER).map((x) => x.slot))
     const slot = [0, 1, 2].find((s) => !used.has(s)) ?? -1
     const ty = slot === -1 ? b.y : H * [0.5, 0.32, 0.68][slot]
     const text = b.caption || (b.name ? `จาก ${b.name}` : 'Merry Christmas')
@@ -924,10 +928,10 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         fy: 0,
         tx: p ? p[0] : NaN,
         ty: p ? p[1] : NaN,
-        s: rand(1.7, 3.1),
+        s: rand(1.1, 1.4),
         color: GLITTER_COLORS[i % GLITTER_COLORS.length],
         ph: rand(0, 7),
-        star: Math.random() < 0.12,
+        star: Math.random() < 0.04,
       })
     }
     bursts.push({ bodyId: b.id, age: 0, parts, slot, text: layout })
@@ -1004,15 +1008,16 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     fctx.save()
     // a soft gold glow of the wish behind the glitter, so it reads at a glance
     for (const bu of bursts) {
-      if (!bu.text || bu.age < BURST_GATHER - 0.3 || bu.age > BURST_HOLD + 0.6) continue
-      const k = Math.min(1, (bu.age - (BURST_GATHER - 0.3)) / 0.6) * Math.min(1, (BURST_HOLD + 0.6 - bu.age) / 0.6)
+      const end = BURST_HOLD + TEXT_LINGER
+      if (!bu.text || bu.age < BURST_GATHER - 0.3 || bu.age > end) continue
+      const k = Math.min(1, (bu.age - (BURST_GATHER - 0.3)) / 0.6) * Math.min(1, (end - bu.age) / 0.8)
       fctx.globalAlpha = 0.9 * k
       fctx.font = bu.text.font
       fctx.textAlign = 'center'
       fctx.textBaseline = 'middle'
       fctx.shadowColor = 'rgba(242,207,116,.9)'
       fctx.shadowBlur = 28
-      fctx.fillStyle = 'rgba(242,207,116,.55)'
+      fctx.fillStyle = 'rgba(242,207,116,.65)'
       bu.text.lines.forEach((l, i) => fctx.fillText(l, bu.text!.x, bu.text!.y + bu.text!.lh * (i + 0.5)))
       fctx.shadowBlur = 0
     }
@@ -1025,7 +1030,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         const lettered = !Number.isNaN(p.tx)
         const life = lettered ? fade : Math.max(0, 1 - bu.age / 2.2)
         if (life <= 0) continue
-        const tw = 0.55 + 0.45 * Math.sin(t * 7 + p.ph * 3)
+        const tw = 0.8 + 0.2 * Math.sin(t * 7 + p.ph * 3)
         fctx.globalAlpha = life * (holding ? tw : 0.9)
         fctx.fillStyle = p.color
         if (p.star) sparkle(fctx, p.x, p.y, p.s * (holding ? 1.2 + tw * 0.6 : 1))
