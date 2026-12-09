@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { displayFont, thaiFont } from '@/lib/wall/fonts'
 import { brand, hexA } from '@/lib/wall/brand'
 import { wallSound } from '@/lib/wall/sound'
@@ -22,7 +22,7 @@ import {
 } from '@/lib/wall/shapes'
 
 type Stroke = { brush: BrushId; color: string; size: number; points: [number, number][] }
-type Step = 'shape' | 'camera' | 'draw' | 'sent'
+type Step = 'shape' | 'camera' | 'adjust' | 'draw' | 'sent'
 type SendResult = {
   drawing: { id: string; imageUrl: string }
   status: 'scheduled' | 'pending'
@@ -341,18 +341,48 @@ function paintTamaSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTM
   paintStrokeLayer(ctx, size, strokes)
 }
 
-// Square crop of a photo or video frame (a little above center, where faces usually are)
-function cropSquare(src: CanvasImageSource, w: number, h: number, mirror: boolean) {
-  const side = Math.min(w, h)
+// The guest's photo is kept whole (mirrored for the front camera, at most SOURCE_MAX px a side),
+// and a square crop of it, set by zoom and position, goes into the frame.
+const SOURCE_MAX = 1600
+const MAX_ZOOM = 4
+type Crop = { zoom: number; x: number; y: number } // x, y = crop center in source pixels
+
+function sourceCanvas(src: CanvasImageSource, w: number, h: number, mirror: boolean) {
+  const k = Math.min(1, SOURCE_MAX / Math.max(w, h))
   const c = document.createElement('canvas')
-  c.width = c.height = PHOTO_SIZE
+  c.width = Math.round(w * k)
+  c.height = Math.round(h * k)
   const ctx = c.getContext('2d')!
   if (mirror) {
-    ctx.translate(PHOTO_SIZE, 0)
+    ctx.translate(c.width, 0)
     ctx.scale(-1, 1)
   }
-  ctx.drawImage(src, (w - side) / 2, (h - side) * 0.35, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE)
+  ctx.drawImage(src, 0, 0, c.width, c.height)
   return c
+}
+
+// Start a little above center, where faces usually are
+function defaultCrop(src: HTMLCanvasElement): Crop {
+  const side = Math.min(src.width, src.height)
+  return { zoom: 1, x: src.width / 2, y: (src.height - side) * 0.35 + side / 2 }
+}
+
+// Keep the zoom in range and the crop inside the photo
+function clampCrop(src: HTMLCanvasElement, c: Crop): Crop {
+  const zoom = Math.min(MAX_ZOOM, Math.max(1, c.zoom))
+  const half = Math.min(src.width, src.height) / zoom / 2
+  const fit = (v: number, max: number) => Math.min(max - half, Math.max(half, v))
+  return { zoom, x: fit(c.x, src.width), y: fit(c.y, src.height) }
+}
+
+function cropPhoto(src: HTMLCanvasElement, c: Crop) {
+  const side = Math.min(src.width, src.height) / c.zoom
+  const out = document.createElement('canvas')
+  out.width = out.height = PHOTO_SIZE
+  const ctx = out.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(src, c.x - side / 2, c.y - side / 2, side, side, 0, 0, PHOTO_SIZE, PHOTO_SIZE)
+  return out
 }
 
 // A selfie as a small file: WebP when the browser can make it, otherwise PNG, shrinking until it fits
@@ -579,7 +609,9 @@ export default function DrawPage() {
   const [story, setStory] = useState<{ url: string; blob: Blob } | null>(null)
   const [sharing, setSharing] = useState(false)
   const [selfie, setSelfie] = useState(false) // selfie bauble mode
-  const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null)
+  const [photoSrc, setPhotoSrc] = useState<HTMLCanvasElement | null>(null)
+  const [crop, setCrop] = useState<Crop>({ zoom: 1, x: 0, y: 0 })
+  const photo = useMemo(() => (photoSrc ? cropPhoto(photoSrc, crop) : null), [photoSrc, crop])
   const [consent, setConsent] = useState(false)
   const [camState, setCamState] = useState<'starting' | 'ready' | 'failed'>('starting')
 
@@ -590,6 +622,8 @@ export default function DrawPage() {
   const pointerRef = useRef<number | null>(null)
   const exportRef = useRef<HTMLCanvasElement | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const adjustRef = useRef<HTMLCanvasElement>(null)
+  const adjustPointers = useRef(new Map<number, { x: number; y: number }>())
   const isFree = shape === null && !selfie
   const baseColor = isFree ? null : WALL_COLORS.find((c) => c.id === colorId)!.hex
   const selfiePhoto = selfie ? photo : null
@@ -646,9 +680,14 @@ export default function DrawPage() {
   function takePhoto() {
     const v = videoRef.current
     if (!v || !v.videoWidth) return
-    setPhoto(cropSquare(v, v.videoWidth, v.videoHeight, true)) // mirrored, like the preview
+    acceptPhoto(sourceCanvas(v, v.videoWidth, v.videoHeight, true)) // mirrored, like the preview
+  }
+
+  function acceptPhoto(src: HTMLCanvasElement) {
+    setPhotoSrc(src)
+    setCrop(defaultCrop(src))
     setError(null)
-    setStep('draw')
+    setStep('adjust')
   }
 
   async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -658,9 +697,7 @@ export default function DrawPage() {
     const url = URL.createObjectURL(file)
     try {
       const img = await loadImage(url)
-      setPhoto(cropSquare(img, img.naturalWidth, img.naturalHeight, false))
-      setError(null)
-      setStep('draw')
+      acceptPhoto(sourceCanvas(img, img.naturalWidth, img.naturalHeight, false))
     } catch {
       setError('เปิดรูปนี้ไม่ได้ ลองรูปอื่นนะคะ')
     } finally {
@@ -671,6 +708,63 @@ export default function DrawPage() {
   useEffect(() => {
     if (step === 'draw') redraw()
   }, [step, redraw])
+
+  // ---- adjust the photo: drag to move, pinch / wheel / slider to zoom ----
+  const photoWindowR = brand.selfie.frame === 'tama' ? TAMA_FACE.r : SELFIE_BAUBLE.r // in 0..100 canvas units
+
+  useEffect(() => {
+    if (step !== 'adjust' || !adjustRef.current) return
+    paint(adjustRef.current.getContext('2d')!, CANVAS_SIZE, null, baseColor, strokes, photo)
+  }, [step, photo, baseColor, strokes])
+
+  const moveCrop = useCallback(
+    (dxCss: number, dyCss: number, zoomBy: number, widthCss: number) => {
+      if (!photoSrc) return
+      setCrop((c) => {
+        const side = Math.min(photoSrc.width, photoSrc.height) / c.zoom
+        const srcPerCss = side / ((widthCss * 2 * photoWindowR) / 100)
+        return clampCrop(photoSrc, { zoom: c.zoom * zoomBy, x: c.x - dxCss * srcPerCss, y: c.y - dyCss * srcPerCss })
+      })
+    },
+    [photoSrc, photoWindowR],
+  )
+
+  function onAdjustDown(e: React.PointerEvent<HTMLCanvasElement>) {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    adjustPointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  }
+  function onAdjustMove(e: React.PointerEvent<HTMLCanvasElement>) {
+    const pts = adjustPointers.current
+    const prev = pts.get(e.pointerId)
+    if (!prev) return
+    const width = e.currentTarget.getBoundingClientRect().width
+    const next = { x: e.clientX, y: e.clientY }
+    if (pts.size === 1) {
+      moveCrop(next.x - prev.x, next.y - prev.y, 1, width)
+    } else {
+      const other = [...pts.entries()].find(([id]) => id !== e.pointerId)![1]
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y)
+      const after = Math.hypot(next.x - other.x, next.y - other.y)
+      // the midpoint moves half as far as this finger
+      moveCrop((next.x - prev.x) / 2, (next.y - prev.y) / 2, before > 0 ? after / before : 1, width)
+    }
+    pts.set(e.pointerId, next)
+  }
+  function onAdjustUp(e: React.PointerEvent<HTMLCanvasElement>) {
+    adjustPointers.current.delete(e.pointerId)
+  }
+
+  // mouse wheel zoom (desktop); a native listener so the page doesn't scroll
+  useEffect(() => {
+    const el = adjustRef.current
+    if (step !== 'adjust' || !el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      moveCrop(0, 0, Math.exp(-e.deltaY * 0.0015), el.getBoundingClientRect().width)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [step, moveCrop])
 
   function toCoords(e: React.PointerEvent<HTMLCanvasElement>): [number, number] {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -824,7 +918,7 @@ export default function DrawPage() {
   function restart() {
     setStrokes([])
     setSelfie(false)
-    setPhoto(null)
+    setPhotoSrc(null)
     setConsent(false)
     setName('')
     setMessage('')
@@ -995,6 +1089,79 @@ export default function DrawPage() {
           </section>
         )}
 
+        {step === 'adjust' && photoSrc && (
+          <section className="flex flex-1 flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <button onClick={() => setStep('camera')} className="rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
+                ‹ ถ่ายใหม่
+              </button>
+              <span className="rounded-full bg-w-primary px-3 py-1.5 text-sm font-medium text-w-on-primary">ปรับรูปให้พอดี</span>
+            </div>
+
+            <div className={`${card} p-2.5`}>
+              <div
+                className="rounded-[20px] bg-w-canvas bg-[radial-gradient(rgb(var(--w-gold)/.16)_1px,transparent_1px)] p-1 [background-size:16px_16px]"
+                style={{ boxShadow: 'inset 0 0 0 2px rgb(var(--w-gold2) / .55)' }}
+              >
+                <canvas
+                  ref={adjustRef}
+                  width={CANVAS_SIZE}
+                  height={CANVAS_SIZE}
+                  className="mx-auto block aspect-square w-full max-w-[46dvh] cursor-grab touch-none active:cursor-grabbing"
+                  onPointerDown={onAdjustDown}
+                  onPointerMove={onAdjustMove}
+                  onPointerUp={onAdjustUp}
+                  onPointerCancel={onAdjustUp}
+                />
+              </div>
+              <p className="mt-1.5 text-center text-[11px] text-w-ink/55">ลากเพื่อเลื่อนรูป · ใช้สองนิ้วถ่างหรือหุบเพื่อย่อขยาย</p>
+            </div>
+
+            <div className={`${card} flex flex-col gap-3 p-3`}>
+              <div className="flex items-center gap-2">
+                <button
+                  aria-label="ย่อ"
+                  onClick={() => moveCrop(0, 0, 1 / 1.2, 1)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-w-chip text-lg font-bold text-w-primary"
+                >
+                  −
+                </button>
+                <input
+                  type="range"
+                  aria-label="ย่อขยายรูป"
+                  min={1}
+                  max={MAX_ZOOM}
+                  step={0.01}
+                  value={crop.zoom}
+                  onChange={(e) => setCrop((c) => clampCrop(photoSrc, { ...c, zoom: Number(e.target.value) }))}
+                  className="flex-1 accent-[rgb(var(--w-primary))]"
+                />
+                <button
+                  aria-label="ขยาย"
+                  onClick={() => moveCrop(0, 0, 1.2, 1)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-w-chip text-lg font-bold text-w-primary"
+                >
+                  +
+                </button>
+              </div>
+              <div className="grid grid-cols-[auto_1fr] gap-2">
+                <button
+                  onClick={() => setCrop(defaultCrop(photoSrc))}
+                  className="rounded-full border border-w-border bg-white/70 px-4 py-3 text-sm font-medium"
+                >
+                  ↺ เริ่มใหม่
+                </button>
+                <button
+                  onClick={() => setStep('draw')}
+                  className="rounded-full bg-gradient-to-b from-w-btn-from to-w-btn-to py-3 text-base font-bold text-w-on-primary shadow-[0_10px_24px_-8px_rgb(var(--w-btn-from)/.8)] active:scale-[.98]"
+                >
+                  ✓ ใช้รูปนี้ แล้วไปแต่งต่อ
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {step === 'draw' && (
           <section className="flex flex-1 flex-col gap-3">
             <div className="flex items-center justify-between">
@@ -1002,13 +1169,20 @@ export default function DrawPage() {
                 ‹ เปลี่ยนแบบ
               </button>
               {selfie && (
-                <button onClick={() => setStep('camera')} className="rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
-                  📸 ถ่ายใหม่
-                </button>
+                <div className="flex gap-1.5">
+                  <button onClick={() => setStep('camera')} className="whitespace-nowrap rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
+                    📸 ถ่ายใหม่
+                  </button>
+                  <button onClick={() => setStep('adjust')} className="whitespace-nowrap rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
+                    🔍 ปรับรูป
+                  </button>
+                </div>
               )}
-              <span className="rounded-full bg-w-primary px-3 py-1.5 text-sm font-medium text-w-on-primary">
-                {selfie ? brand.selfie.short : shape ? `แต่ง${shape.label}` : 'วาดเองอิสระ'}
-              </span>
+              {!selfie && (
+                <span className="rounded-full bg-w-primary px-3 py-1.5 text-sm font-medium text-w-on-primary">
+                  {shape ? `แต่ง${shape.label}` : 'วาดเองอิสระ'}
+                </span>
+              )}
             </div>
 
             <div className={`${card} p-2.5`}>
