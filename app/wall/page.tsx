@@ -475,7 +475,9 @@ export default function WallPage() {
       {/* title */}
       <header
         ref={headerRef}
-        className={`pointer-events-none absolute left-1/2 top-1/2 z-[3] -translate-x-1/2 -translate-y-1/2 text-center transition-opacity ease-in-out ${
+        className={`pointer-events-none absolute left-1/2 z-[3] -translate-x-1/2 text-center transition-opacity ease-in-out ${
+          portrait ? 'top-[14vh]' : 'top-[19vh]'
+        } ${
           spotlight ? 'opacity-0 duration-500' : titleOn ? 'opacity-100 duration-[2500ms]' : 'opacity-0 duration-[2500ms]'
         }`}
       >
@@ -484,26 +486,26 @@ export default function WallPage() {
           <img
             src={brand.logo.src}
             alt={brand.name}
-            className={`mb-[1.4vmin] inline-block h-[12vmin] w-auto rounded-[2.4vmin] bg-w-on-primary/90 px-[2.4vmin] py-[1vmin] shadow-lg`}
+            className={`mb-[.7vmin] inline-block h-[6vmin] w-auto rounded-[1.4vmin] bg-w-on-primary/90 px-[1.4vmin] py-[.6vmin] shadow-lg`}
           />
         ) : (
-          <p className="font-[family-name:var(--font-wall-display)] text-[2vmin] font-semibold uppercase tracking-[0.55em] text-w-gold">
+          <p className="font-[family-name:var(--font-wall-display)] text-[1.4vmin] font-semibold uppercase tracking-[0.5em] text-w-gold">
             {brand.kicker}
           </p>
         )}
         <h1
           className={`wall-gold whitespace-nowrap font-[family-name:var(--font-wall-display)] font-bold leading-[1.05] ${
             brand.titleItalic ? 'italic' : ''
-          } ${portrait ? 'text-[9.4vmin]' : 'text-[7vmin]'}`}
+          } ${portrait ? 'text-[4.7vmin]' : 'text-[3.5vmin]'}`}
         >
           {brand.title.join(' ')}
         </h1>
-        <p className="mt-[.6vmin] text-[2.6vmin] font-medium text-w-on-primary/90 drop-shadow">ผนังคำอวยพรของทุกคน 🎄</p>
+        <p className="mt-[.3vmin] text-[1.5vmin] font-medium text-w-on-primary/90 drop-shadow">ผนังคำอวยพรของทุกคน 🎄</p>
       </header>
 
       {/* empty state */}
       {loaded && onWall.length === 0 && (
-        <div className="pointer-events-none absolute inset-x-0 top-[68%] z-[3] flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-[3] flex -translate-y-1/2 justify-center">
           <p className="rounded-full bg-w-wall-bg/60 px-[5vmin] py-[1.6vmin] text-center text-[3vmin] text-w-on-primary backdrop-blur-sm">
             สแกน QR แล้วเป็นคนแรกที่วาดบนผนังนี้ ✨
           </p>
