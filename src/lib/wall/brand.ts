@@ -50,7 +50,8 @@ export type Brand = {
   hashtag: string
   table: string
   bucket: string
-  images: { wall: string; phone: string; story: string; storyHasCard: boolean }
+  /** wallLandscape: optional wide background for a landscape screen (else wall is used, cropped). */
+  images: { wall: string; wallLandscape?: string; phone: string; story: string; storyHasCard: boolean }
   /** Mascot poses (transparent PNG/WebP). Optional. */
   mascot?: { wave: string; cheer: string; peek: string; heart: string }
   stickerOutline: string // cream border around free drawings
@@ -157,6 +158,7 @@ const TAMADA: Brand = {
   bucket: 'tamada-wall',
   images: {
     wall: '/brands/tamada/bg-wall.webp',
+    wallLandscape: '/brands/tamada/bg-wall-landscape.webp',
     phone: '/brands/tamada/bg-phone.webp',
     story: '/brands/tamada/bg-story.webp',
     storyHasCard: false,
@@ -232,7 +234,7 @@ const TAMADA: Brand = {
     canvas: '#a78a69',
     btnFrom: '#6b4c35',
     btnTo: '#3f291b',
-    wallBg: '#8c7155',
+    wallBg: '#5e2522',
     wallDeep: '#3f291b',
     titleFrom: '#ffffff',
     titleMid: '#fff9c5',

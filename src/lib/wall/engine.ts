@@ -7,8 +7,8 @@
 // - stars twinkle in the background and a shooting star crosses now and then
 // - a new drawing can be "celebrated": it pops in the middle with confetti and
 //   knocks its neighbours away
-// - guests can tap a drawing: it shoots away from the finger and bumps the others;
-//   the third tap bursts it into glitter that spells out its wish, then it grows back
+// - guests can tap a drawing: one tap bursts it into glitter that spells out its wish,
+//   then it grows back (TAPS_TO_BURST; set it higher to make the first taps fling it instead)
 
 import { brand, hexA } from './brand'
 
@@ -33,7 +33,7 @@ export type WallEngineOptions = {
 export type WallEngine = {
   sync(items: WallEngineItem[]): void
   celebrate(id: string): void
-  /** Burst a drawing into glitter that spells its wish (as if tapped three times). False if it is not ready. */
+  /** Burst a drawing into glitter that spells its wish (as if tapped). False if it is not ready. */
   burst(id: string): boolean
   gust(direction?: 1 | -1): void
   shootingStar(): void
@@ -101,7 +101,7 @@ const CONFETTI_COLORS = brand.id === 'hibi'
 const GLITTER_COLORS = brand.id === 'hibi'
   ? ['#fff3c4', '#f2cf74', '#fde68a', '#ffffff', '#fbbf24', '#fef7cd']
   : [brand.theme.titleMid, brand.theme.gold, brand.theme.titleTo, '#ffffff', brand.theme.accent, brand.theme.onPrimary]
-const TAPS_TO_BURST = 3
+const TAPS_TO_BURST = 1
 const TAP_WINDOW_MS = 4000 // taps further apart than this start the count again
 // a burst: glitter flies out, gathers into the wish, holds, falls, then the drawing grows back
 const BURST_OUT = 0.45

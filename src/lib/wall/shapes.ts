@@ -52,6 +52,8 @@ export const MAX_ON_WALL = { portrait: 55, landscape: 60 } as const
 export const WALL_POOL_SIZE = 300
 /** Every this many ms, one drawing that has been up the longest swaps out for an older one. */
 export const ROTATE_EVERY_MS = 9000
+/** Every this many ms the wall bursts one drawing it picks at random, so the screen stays lively. */
+export const AUTO_BURST_EVERY_MS = 3 * 60 * 1000
 
 export function isValidShape(id: string) {
   return id === FREE_SHAPE_ID || id === SELFIE_SHAPE_ID || WALL_SHAPES.some((s) => s.id === id)

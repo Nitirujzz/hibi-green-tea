@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
 import { listenWallChannel } from '@/lib/wall/realtime'
-import { MAX_ON_WALL, ROTATE_EVERY_MS } from '@/lib/wall/shapes'
+import { AUTO_BURST_EVERY_MS, MAX_ON_WALL, ROTATE_EVERY_MS } from '@/lib/wall/shapes'
 import { brand } from '@/lib/wall/brand'
 
 type Drawing = {
@@ -246,6 +246,23 @@ export default function WallPage() {
     attempt()
   }
 
+  // Every 3 minutes, burst one drawing on the wall picked at random (it grows back after).
+  // A drawing still growing in is skipped, so it tries the others in random order.
+  const onWallRef = useRef<Drawing[]>([])
+  onWallRef.current = onWall
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (document.hidden) return
+      const ids = onWallRef.current.map((d) => d.id)
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[ids[i], ids[j]] = [ids[j], ids[i]]
+      }
+      for (const id of ids) if (engineRef.current?.burst(id)) break
+    }, AUTO_BURST_EVERY_MS)
+    return () => clearInterval(t)
+  }, [])
+
   // Rotation: when there are more drawings than fit, swap the one that has been up
   // longest for the drawing that has been off the wall longest
   useEffect(() => {
@@ -363,7 +380,7 @@ export default function WallPage() {
     >
       <style>{`
         .wall {
-          background: ${brand.theme.wallBg} url('${brand.images.wall}') center ${portrait ? 'top' : '12%'} / cover no-repeat;
+          background: ${brand.theme.wallBg} url('${!portrait && brand.images.wallLandscape ? brand.images.wallLandscape : brand.images.wall}') center ${portrait ? 'top' : brand.images.wallLandscape ? 'center' : '12%'} / cover no-repeat;
         }
         .wall-gold {
           background: linear-gradient(180deg, ${brand.theme.titleFrom} 0%, ${brand.theme.titleMid} 45%, ${brand.theme.titleTo} 100%);
