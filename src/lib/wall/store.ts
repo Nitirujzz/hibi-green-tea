@@ -15,6 +15,7 @@
 // by deleteExpiredPhotos(). The guest's PDPA consent time and text version are stored with them.
 
 import { brand } from './brand'
+import { WALL_CHANNEL } from './realtime'
 import { createHash, randomUUID } from 'node:crypto'
 
 export type DrawingStatus = 'pending' | 'approved' | 'hidden'
@@ -153,7 +154,7 @@ function toPublic(r: StaffDrawingRecord): WallDrawingRecord {
 /* Memory fallback                                                     */
 /* ------------------------------------------------------------------ */
 
-type MemoryRow = StaffDrawingRecord & { deviceId: string | null; ipHash: string | null; reviewedAt: string | null }
+type MemoryRow = StaffDrawingRecord & { deviceId: string | null; ipHash: string | null; reviewedAt: string | null; burstAt?: string | null }
 const memory = globalThis as unknown as { __wallRows?: MemoryRow[] }
 function memoryRows() {
   if (!memory.__wallRows) memory.__wallRows = []
@@ -314,6 +315,80 @@ export async function createDrawing(input: NewDrawing): Promise<StaffDrawingReco
   return row
 }
 
+/** A guest can burst their own drawing on the wall at most once every this many seconds. */
+export const BURST_COOLDOWN_SECONDS = 12
+/** Wall screens act on burst requests made within this many seconds. */
+const BURST_WINDOW_SECONDS = 20
+
+/**
+ * The guest asks the wall to burst their drawing into glitter.
+ * Only the phone that sent the drawing (same device id) may do it, only once the drawing
+ * is on the wall, and at most once every BURST_COOLDOWN_SECONDS.
+ * Returns 0 when accepted, seconds to wait when too soon, or -1 when not allowed.
+ */
+export async function requestBurst(id: string, deviceId: string): Promise<number> {
+  const nowMs = Date.now()
+  const now = new Date(nowMs).toISOString()
+  const cutoff = new Date(nowMs - BURST_COOLDOWN_SECONDS * 1000).toISOString()
+  if (usingSupabase) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return -1
+    const q = new URLSearchParams({ id: `eq.${id}`, device_id: `eq.${deviceId}`, status: 'eq.approved', select: 'id' })
+    q.append('visible_at', `lte.${now}`)
+    q.append('or', `(burst_at.is.null,burst_at.lt.${cutoff})`)
+    const rows = await rest<{ id: string }[]>(`${TABLE}?${q}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ burst_at: now }),
+    })
+    if (rows.length) {
+      await broadcastBurst(id, now)
+      return 0
+    }
+    // not updated: say how long to wait if it is only the cooldown
+    const check = new URLSearchParams({ id: `eq.${id}`, device_id: `eq.${deviceId}`, status: 'eq.approved', select: 'burst_at' })
+    const found = await rest<{ burst_at: string | null }[]>(`${TABLE}?${check}`)
+    if (found[0]?.burst_at && found[0].burst_at >= cutoff) {
+      return Math.max(1, Math.ceil((new Date(found[0].burst_at).getTime() + BURST_COOLDOWN_SECONDS * 1000 - nowMs) / 1000))
+    }
+    return -1
+  }
+  const row = memoryRows().find((r) => r.id === id && r.deviceId === deviceId && r.status === 'approved')
+  if (!row || !row.visibleAt || row.visibleAt > now) return -1
+  if (row.burstAt && row.burstAt >= cutoff) {
+    return Math.max(1, Math.ceil((new Date(row.burstAt).getTime() + BURST_COOLDOWN_SECONDS * 1000 - nowMs) / 1000))
+  }
+  row.burstAt = now
+  return 0
+}
+
+/** Tells open wall screens at once (Supabase Realtime broadcast); polling still catches it if this fails. */
+async function broadcastBurst(id: string, at: string) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
+      method: 'POST',
+      headers: headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ messages: [{ topic: WALL_CHANNEL, event: 'burst', payload: { id, at }, private: false }] }),
+      cache: 'no-store',
+    })
+    if (!res.ok) console.error('[wall] burst broadcast failed', res.status, await res.text())
+  } catch (err) {
+    console.error('[wall] burst broadcast failed', err)
+  }
+}
+
+/** Burst requests from the last few seconds, for open wall screens to play. */
+export async function listRecentBursts(): Promise<{ id: string; at: string }[]> {
+  const since = new Date(Date.now() - BURST_WINDOW_SECONDS * 1000).toISOString()
+  if (usingSupabase) {
+    const q = new URLSearchParams({ select: 'id,burst_at', burst_at: `gt.${since}`, status: 'eq.approved', order: 'burst_at.asc', limit: '30' })
+    const rows = await rest<{ id: string; burst_at: string }[]>(`${TABLE}?${q}`)
+    return rows.map((r) => ({ id: r.id, at: r.burst_at }))
+  }
+  return memoryRows()
+    .filter((r) => r.status === 'approved' && r.burstAt && r.burstAt > since)
+    .map((r) => ({ id: r.id, at: r.burstAt! }))
+}
+
 /** Latest drawings with their status, for the staff page. */
 export async function listForStaff(limit: number): Promise<StaffDrawingRecord[]> {
   if (usingSupabase) {
@@ -324,7 +399,7 @@ export async function listForStaff(limit: number): Promise<StaffDrawingRecord[]>
   return memoryRows()
     .slice(-limit)
     .reverse()
-    .map(({ deviceId: _d, ipHash: _i, reviewedAt: _r, ...r }) => r)
+    .map(({ deviceId: _d, ipHash: _i, reviewedAt: _r, burstAt: _b, ...r }) => r)
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   createDrawing,
   hashIp,
   listHiddenIds,
+  listRecentBursts,
   listVisible,
   moderation,
   retryAfterSeconds,
@@ -30,12 +31,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'invalid since' }, { status: 400 })
   }
   try {
-    const [drawings, hiddenIds, total] = await Promise.all([
+    const [drawings, hiddenIds, total, bursts] = await Promise.all([
       listVisible(since, since ? 40 : WALL_POOL_SIZE),
       listHiddenIds(60),
       since ? Promise.resolve(null) : countVisible(),
+      listRecentBursts(),
     ])
-    return NextResponse.json({ drawings, hiddenIds, total })
+    return NextResponse.json({ drawings, hiddenIds, total, bursts })
   } catch (err) {
     console.error('[wall] GET failed', err)
     return NextResponse.json({ error: 'storage unavailable' }, { status: 503 })

@@ -22,7 +22,14 @@ import {
 
 type Stroke = { brush: BrushId; color: string; size: number; points: [number, number][] }
 type Step = 'shape' | 'camera' | 'draw' | 'sent'
-type SendResult = { status: 'scheduled' | 'pending'; showsInSeconds: number | null; cooldownSeconds: number }
+type SendResult = {
+  drawing: { id: string; imageUrl: string }
+  status: 'scheduled' | 'pending'
+  showsInSeconds: number | null
+  cooldownSeconds: number
+}
+/** After the drawing shows, the wall spotlights it for a few seconds before it joins the others. */
+const BURST_READY_EXTRA_S = 6
 
 const CANVAS_SIZE = 600 // internal drawing resolution
 const EXPORT_SIZE = 360 // size of the PNG sent to the wall
@@ -461,12 +468,16 @@ export default function DrawPage() {
   const [now, setNow] = useState(() => Date.now())
   const [sentAt, setSentAt] = useState(0)
   const [sentMessage, setSentMessage] = useState('')
+  const [burstUntil, setBurstUntil] = useState(0) // cooldown after pressing "burst"
+  const [burstNote, setBurstNote] = useState('')
   const [story, setStory] = useState<{ url: string; blob: Blob } | null>(null)
   const [sharing, setSharing] = useState(false)
   const [selfie, setSelfie] = useState(false) // selfie bauble mode
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null)
   const [consent, setConsent] = useState(false)
   const [camState, setCamState] = useState<'starting' | 'ready' | 'failed'>('starting')
+
+  const burstReadyAt = result && result.status === 'scheduled' ? sentAt + ((result.showsInSeconds ?? 0) + BURST_READY_EXTRA_S) * 1000 : 0
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef<Stroke | null>(null)
@@ -483,10 +494,12 @@ export default function DrawPage() {
     if (saved > Date.now()) setNextSendAt(saved)
   }, [])
   useEffect(() => {
-    if (nextSendAt <= now && !(result?.showsInSeconds && step === 'sent')) return
+    const burstTicking = step === 'sent' && result?.status === 'scheduled' && (burstUntil > now || burstReadyAt > now)
+    if (nextSendAt <= now && !(result?.showsInSeconds && step === 'sent') && !burstTicking) return
     const t = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(t)
-  }, [nextSendAt, now, result, step])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextSendAt, now, result, step, burstUntil])
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
@@ -666,6 +679,8 @@ export default function DrawPage() {
       setPreview(image)
       setSentMessage(message.replace(/\s+/g, ' ').trim())
       setSentAt(Date.now())
+      setBurstUntil(0)
+      setBurstNote('')
       setStory(null)
       if (data.cooldownSeconds) startCooldown(data.cooldownSeconds)
       setStep('sent')
@@ -709,6 +724,30 @@ export default function DrawPage() {
     setStory(null)
     setStep('shape')
   }
+
+  async function burstOnWall() {
+    if (!result) return
+    setBurstNote('')
+    try {
+      const res = await fetch(`/api/wall/${encodeURIComponent(result.drawing.id)}/burst`, {
+        method: 'POST',
+        headers: { 'x-wall-device': deviceId() },
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setBurstUntil(Date.now() + (Number(data.cooldownSeconds) || 12) * 1000)
+        setBurstNote('ดูที่จอเลย! รูปของคุณกำลังระเบิดเป็นกากเพชร ✨')
+      } else if (res.status === 429) {
+        setBurstUntil(Date.now() + (Number(data.retryAfter) || 5) * 1000)
+      } else if (res.status === 403) {
+        setBurstNote('ตอนนี้รูปนี้ระเบิดไม่ได้ (อาจถูกซ่อนจากจอแล้ว)')
+      } else setBurstNote('ส่งคำสั่งไม่สำเร็จ ลองอีกครั้งนะคะ')
+    } catch {
+      setBurstNote('ส่งคำสั่งไม่สำเร็จ ลองอีกครั้งนะคะ')
+    }
+  }
+  const burstReadyIn = Math.max(0, Math.ceil((burstReadyAt - now) / 1000))
+  const burstWait = Math.max(0, Math.ceil((burstUntil - now) / 1000))
 
   const reward = process.env.NEXT_PUBLIC_WALL_REWARD
   const showsIn = result?.showsInSeconds ? Math.max(0, result.showsInSeconds - Math.floor((now - sentAt) / 1000)) : 0
@@ -1057,6 +1096,25 @@ export default function DrawPage() {
                 <p className="mt-1 text-w-ink/80">ภาพของคุณขึ้นจอแล้ว มองหาบนจอ{brand.place}ได้เลย ✨</p>
               )}
             </div>
+
+            {result?.status === 'scheduled' && (
+              <div className="w-full">
+                <button
+                  onClick={burstOnWall}
+                  disabled={burstReadyIn > 0 || burstWait > 0}
+                  className={`w-full rounded-full bg-gradient-to-b py-3.5 text-base font-bold shadow-[0_10px_24px_-10px_rgb(var(--w-gold-text)/.9)] transition active:scale-[.97] disabled:opacity-60 ${brand.id === 'hibi' ? 'from-w-title-mid to-w-gold3 text-w-canvas' : 'from-w-title-mid to-w-title-to text-w-ink'}`}
+                >
+                  {burstReadyIn > 0
+                    ? `💥 ระเบิดรูปบนจอ (พร้อมใน ${burstReadyIn} วิ)`
+                    : burstWait > 0
+                      ? `💥 ระเบิดอีกครั้งได้ใน ${burstWait} วิ`
+                      : '💥 ระเบิดรูปของฉันบนจอ!'}
+                </button>
+                <p className="mt-1.5 text-xs text-w-ink/70">
+                  {burstNote || 'กดแล้วรูปบนจอจะแตกเป็นกากเพชร เขียนคำอวยพรของคุณ'}
+                </p>
+              </div>
+            )}
 
             <button
               onClick={shareStory}

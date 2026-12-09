@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
+import { listenWallChannel } from '@/lib/wall/realtime'
 import { MAX_ON_WALL, ROTATE_EVERY_MS } from '@/lib/wall/shapes'
 import { brand } from '@/lib/wall/brand'
 
@@ -68,6 +69,7 @@ export default function WallPage() {
   const lastShown = useRef(new Map<string, number>())
   const queue = useRef<Drawing[]>([])
   const lastSeen = useRef<string | null>(null)
+  const seenBursts = useRef(new Set<string>())
   const layoutRef = useRef<LayoutName>('portrait')
 
   const stageRef = useRef<HTMLDivElement>(null)
@@ -123,8 +125,11 @@ export default function WallPage() {
         list.push({ left: -50, top: -50, right: w + 50, bottom: h * (h >= w ? 0.09 : 0.1) })
         return list
       },
+      // staff mode: a tap hides the drawing; otherwise the engine plays with it
       onItemClick: (id) => {
-        if (adminRef.current) void hide(id)
+        if (!adminRef.current) return false
+        void hide(id)
+        return true
       },
       reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     })
@@ -163,7 +168,7 @@ export default function WallPage() {
         const qs = lastSeen.current ? `?since=${encodeURIComponent(lastSeen.current)}` : ''
         const res = await fetch(`/api/wall${qs}`, { cache: 'no-store' })
         if (res.ok) {
-          const data: { drawings: Drawing[]; hiddenIds: string[]; total: number | null } = await res.json()
+          const data: { drawings: Drawing[]; hiddenIds: string[]; total: number | null; bursts?: { id: string; at: string }[] } = await res.json()
           const isFirstLoad = lastSeen.current === null
           const last = data.drawings.at(-1)
           if (last?.visibleAt) lastSeen.current = last.visibleAt
@@ -183,7 +188,15 @@ export default function WallPage() {
               return list
             })
             setLoaded(true)
+            // bursts asked for before this screen opened are not replayed
+            for (const b of data.bursts ?? []) seenBursts.current.add(`${b.id}@${b.at}`)
           } else {
+            for (const b of data.bursts ?? []) {
+              const key = `${b.id}@${b.at}`
+              if (seenBursts.current.has(key) || hidden.has(b.id)) continue
+              seenBursts.current.add(key)
+              playBurst(b.id)
+            }
             if (fresh.length) setTotal((t) => t + fresh.length)
             queue.current.push(...fresh)
             setOnWall((prev) => {
@@ -204,6 +217,34 @@ export default function WallPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Burst requests pushed the moment a guest presses the button (polling is the backup)
+  useEffect(
+    () =>
+      listenWallChannel((event, payload) => {
+        if (event !== 'burst' || typeof payload.id !== 'string') return
+        const key = `${payload.id}@${String(payload.at)}`
+        if (seenBursts.current.has(key)) return
+        seenBursts.current.add(key)
+        playBurst(payload.id)
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+
+  // A guest pressed "burst" on their phone: bring the drawing onto the wall if it is
+  // rotated off, then burst it (retrying while it is still growing in)
+  function playBurst(id: string) {
+    const d = pool.current.find((x) => x.id === id)
+    if (!d) return
+    setOnWall((prev) => (prev.some((x) => x.id === id) ? prev : putOnWall(prev, d)))
+    let tries = 0
+    const attempt = () => {
+      if (engineRef.current?.burst(id)) return
+      if (++tries < 8) setTimeout(attempt, 500)
+    }
+    attempt()
+  }
 
   // Rotation: when there are more drawings than fit, swap the one that has been up
   // longest for the drawing that has been off the wall longest
