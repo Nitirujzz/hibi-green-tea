@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:#2a1412;font-family:'Mali',sans-serif;
 .wallbox{flex:1;position:relative;min-height:0;overflow:hidden}
 .wallbox>div{height:100%}
 .phonebox{width:410px;flex:none;overflow-y:auto;background:#1c0d0c;border-left:1px solid rgba(249,246,239,.12)}
-.stage.phone .phonebox{width:100%;display:flex;justify-content:center}
-.phone{width:100%;max-width:440px;margin:0 auto;min-height:100%}
+.stage.phone .phonebox{width:100%;display:block}
+.phonebox>.phone{width:100%;max-width:440px;margin:0 auto;min-height:100%}
 .stage.both .phone main{min-height:100%}
 @media (max-width:600px){.bar .note{display:none}}
