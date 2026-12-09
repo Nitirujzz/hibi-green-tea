@@ -88,7 +88,7 @@ export default function StaffPage() {
 
   if (!key) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#f7f1e3] p-6">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-w-page p-6">
         <form
           className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-lg"
           onSubmit={(e) => {
@@ -100,10 +100,10 @@ export default function StaffPage() {
             }
           }}
         >
-          <h1 className="text-xl font-bold text-[#1f3a2b]">หน้าพนักงาน Wish Wall</h1>
-          <p className="mt-1 text-sm text-[#1f3a2b]/70">ใส่รหัสพนักงาน (WALL_ADMIN_KEY)</p>
+          <h1 className="text-xl font-bold text-w-ink">หน้าพนักงาน Wish Wall</h1>
+          <p className="mt-1 text-sm text-w-ink/70">ใส่รหัสพนักงาน (WALL_ADMIN_KEY)</p>
           <input name="key" type="password" className="mt-4 w-full rounded-xl border px-4 py-3" autoFocus />
-          <button className="mt-3 w-full rounded-full bg-[#2f6b45] py-3 font-bold text-white">เข้าใช้งาน</button>
+          <button className="mt-3 w-full rounded-full bg-w-primary py-3 font-bold text-white">เข้าใช้งาน</button>
         </form>
       </main>
     )
@@ -122,8 +122,8 @@ export default function StaffPage() {
   const list = groups[filter]
 
   return (
-    <main className="min-h-[100dvh] bg-[#f7f1e3] text-[#1f3a2b]">
-      <header className="sticky top-0 z-10 border-b border-[#e6d6ad] bg-[#fffaf0]/95 px-4 pb-3 pt-4 backdrop-blur">
+    <main className="min-h-[100dvh] bg-w-page text-w-ink">
+      <header className="sticky top-0 z-10 border-b border-w-border bg-w-card/95 px-4 pb-3 pt-4 backdrop-blur">
         <div className="mx-auto max-w-3xl">
           <div className="flex items-center justify-between">
             <h1 className="text-lg font-bold">🎄 หน้าพนักงาน Wish Wall</h1>
@@ -132,13 +132,13 @@ export default function StaffPage() {
                 localStorage.removeItem(KEY_STORE)
                 setKey(null)
               }}
-              className="text-xs text-[#1f3a2b]/60 underline"
+              className="text-xs text-w-ink/60 underline"
             >
               ออกจากระบบ
             </button>
           </div>
           {data && (
-            <p className="mt-0.5 text-xs text-[#1f3a2b]/70">
+            <p className="mt-0.5 text-xs text-w-ink/70">
               {data.mode === 'approve'
                 ? 'โหมดอนุมัติก่อน: ภาพจะขึ้นจอเมื่อกด “ขึ้นจอเลย”'
                 : `โหมดหน่วงเวลา: ภาพรอ ${data.holdSeconds} วินาทีก่อนขึ้นจอ กด “ซ่อน” ได้ระหว่างนั้น`}
@@ -159,30 +159,30 @@ export default function StaffPage() {
                 key={f}
                 onClick={() => setFilter(f)}
                 className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-                  filter === f ? 'bg-[#2f6b45] text-white' : 'bg-[#f3ead3]'
+                  filter === f ? 'bg-w-primary text-white' : 'bg-w-chip'
                 }`}
               >
                 {label} {groups[f].length > 0 && <span className="ml-1 rounded-full bg-white/25 px-1.5">{groups[f].length}</span>}
               </button>
             ))}
           </div>
-          {error && <p className="mt-2 text-sm text-[#a8342c]">{error}</p>}
+          {error && <p className="mt-2 text-sm text-w-error">{error}</p>}
         </div>
       </header>
 
       <div className="mx-auto grid max-w-3xl grid-cols-2 gap-3 p-4 sm:grid-cols-3">
         {list.length === 0 && (
-          <p className="col-span-full py-16 text-center text-sm text-[#1f3a2b]/60">
+          <p className="col-span-full py-16 text-center text-sm text-w-ink/60">
             {filter === 'waiting' ? 'ไม่มีภาพรอขึ้นจอ' : filter === 'live' ? 'ยังไม่มีภาพบนจอ' : 'ไม่มีภาพที่ซ่อนไว้'}
           </p>
         )}
         {list.map((d) => {
           const secs = d.visibleAt ? Math.max(0, Math.ceil((new Date(d.visibleAt).getTime() - now) / 1000)) : null
           return (
-            <div key={d.id} className="overflow-hidden rounded-2xl border border-[#e6d6ad] bg-white shadow-sm">
-              <div className="relative bg-[#174a2e] p-3">
+            <div key={d.id} className="overflow-hidden rounded-2xl border border-w-border bg-white shadow-sm">
+              <div className="relative bg-w-canvas p-3">
                 {d.hasPhoto && (
-                  <span className="absolute left-2 top-2 rounded-full bg-[#fbbf24] px-2 py-0.5 text-[10px] font-bold text-[#1f3a2b] shadow">
+                  <span className="absolute left-2 top-2 rounded-full bg-w-gold px-2 py-0.5 text-[10px] font-bold text-w-ink shadow">
                     📸 หน้าคน · ยินยอมแล้ว
                   </span>
                 )}
@@ -190,9 +190,9 @@ export default function StaffPage() {
                 <img src={d.imageUrl} alt="" className={`mx-auto aspect-square w-full object-contain ${d.status === 'hidden' ? 'opacity-40' : ''}`} />
               </div>
               <div className="p-2.5">
-                <p className="truncate text-sm font-semibold">{d.name || <span className="text-[#1f3a2b]/40">ไม่ระบุชื่อ</span>}</p>
-                {d.message && <p className="mt-0.5 line-clamp-3 break-words text-xs text-[#1f3a2b]/85">“{d.message}”</p>}
-                <p className="text-[11px] text-[#1f3a2b]/60">
+                <p className="truncate text-sm font-semibold">{d.name || <span className="text-w-ink/40">ไม่ระบุชื่อ</span>}</p>
+                {d.message && <p className="mt-0.5 line-clamp-3 break-words text-xs text-w-ink/85">“{d.message}”</p>}
+                <p className="text-[11px] text-w-ink/60">
                   {new Date(d.createdAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}
                   {d.status === 'pending' && ' · รออนุมัติ'}
                   {d.status === 'approved' && secs ? ` · ขึ้นจอใน ${secs} วิ` : ''}
@@ -202,7 +202,7 @@ export default function StaffPage() {
                     <button
                       disabled={busy === d.id}
                       onClick={() => act(d.id, 'approve')}
-                      className="flex-1 rounded-full bg-[#2f6b45] py-2 text-xs font-bold text-white disabled:opacity-50"
+                      className="flex-1 rounded-full bg-w-primary py-2 text-xs font-bold text-white disabled:opacity-50"
                     >
                       ✓ ขึ้นจอเลย
                     </button>
@@ -211,7 +211,7 @@ export default function StaffPage() {
                     <button
                       disabled={busy === d.id}
                       onClick={() => act(d.id, 'hide')}
-                      className="flex-1 rounded-full bg-[#c8463d] py-2 text-xs font-bold text-white disabled:opacity-50"
+                      className="flex-1 rounded-full bg-w-accent py-2 text-xs font-bold text-white disabled:opacity-50"
                     >
                       ✕ ซ่อน
                     </button>
@@ -219,7 +219,7 @@ export default function StaffPage() {
                     <button
                       disabled={busy === d.id}
                       onClick={() => act(d.id, 'restore')}
-                      className="flex-1 rounded-full bg-[#f3ead3] py-2 text-xs font-bold disabled:opacity-50"
+                      className="flex-1 rounded-full bg-w-chip py-2 text-xs font-bold disabled:opacity-50"
                     >
                       ↺ คืนขึ้นจอ
                     </button>

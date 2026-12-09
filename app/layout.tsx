@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { brand } from '@/lib/wall/brand'
 
 export const metadata: Metadata = {
-  title: 'Hibi Green Tea · Christmas Wish Wall',
-  description: 'วาดรูป เขียนคำอวยพร แล้วส่งขึ้นจอในร้าน Hibi Green Tea',
+  title: `${brand.name} · Christmas Wish Wall`,
+  description: `วาดรูป เขียนคำอวยพร แล้วส่งขึ้นจอ${brand.place} ${brand.name}`,
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

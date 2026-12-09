@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
 import { MAX_ON_WALL, ROTATE_EVERY_MS } from '@/lib/wall/shapes'
+import { brand } from '@/lib/wall/brand'
 
 type Drawing = {
   id: string
@@ -36,7 +37,7 @@ function QrCode({ text, className }: { text: string; className?: string }) {
   return (
     <svg viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className={className} role="img" aria-label="QR code สำหรับเปิดหน้าวาด">
       <rect width={size} height={size} fill="#fff" />
-      <path d={d} fill="#123524" />
+      <path d={d} fill={brand.theme.wallDeep} />
     </svg>
   )
 }
@@ -314,17 +315,17 @@ export default function WallPage() {
 
   return (
     <main
-      className="wall relative h-[100dvh] w-screen overflow-hidden text-[#fdf6e3]"
+      className="wall relative h-[100dvh] w-screen overflow-hidden text-w-on-primary"
       style={{ cursor: adminKey || mouseActive ? 'default' : 'none' }}
       onMouseMove={wakeMouse}
       onDoubleClick={adminKey ? undefined : toggleFullscreen}
     >
       <style>{`
         .wall {
-          background: #10301f url('/wall/bg-wall.webp') center ${portrait ? 'top' : '12%'} / cover no-repeat;
+          background: ${brand.theme.wallBg} url('${brand.images.wall}') center ${portrait ? 'top' : '12%'} / cover no-repeat;
         }
         .wall-gold {
-          background: linear-gradient(180deg, #fff3c4 0%, #f2cf74 45%, #c7962f 100%);
+          background: linear-gradient(180deg, ${brand.theme.titleFrom} 0%, ${brand.theme.titleMid} 45%, ${brand.theme.titleTo} 100%);
           -webkit-background-clip: text; background-clip: text; color: transparent;
           filter: drop-shadow(0 .4vmin .8vmin rgba(0,0,0,.45));
         }
@@ -343,7 +344,7 @@ export default function WallPage() {
       `}</style>
 
       {/* soft vignette so the drawings stand out on the painted background */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(5,20,12,.45)_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgb(var(--w-wall-deep)/.45)_100%)]" />
 
       {/* animation stage: the engine draws twinkles, drawings, snow, wind and confetti here */}
       <div ref={stageRef} className="absolute inset-0" />
@@ -355,23 +356,32 @@ export default function WallPage() {
           portrait ? 'left-1/2 top-[11.5vh] -translate-x-1/2' : 'left-[3vw] top-[14vh] text-left'
         }`}
       >
-        <p className="font-[family-name:var(--font-wall-display)] text-[2vmin] font-semibold uppercase tracking-[0.55em] text-[#f2cf74]">
-          ✦ Hibi Green Tea ✦
-        </p>
+        {brand.logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={brand.logo.src}
+            alt={brand.name}
+            className={`mb-[1vmin] inline-block h-[9vmin] w-auto rounded-[2.4vmin] bg-w-on-primary/90 px-[2.4vmin] py-[1vmin] shadow-lg`}
+          />
+        ) : (
+          <p className="font-[family-name:var(--font-wall-display)] text-[2vmin] font-semibold uppercase tracking-[0.55em] text-w-gold">
+            {brand.kicker}
+          </p>
+        )}
         <h1
-          className={`wall-gold whitespace-nowrap font-[family-name:var(--font-wall-display)] font-bold italic leading-[1.05] ${
-            portrait ? 'text-[9.4vmin]' : 'text-[7vmin]'
-          }`}
+          className={`wall-gold whitespace-nowrap font-[family-name:var(--font-wall-display)] font-bold leading-[1.05] ${
+            brand.titleItalic ? 'italic' : ''
+          } ${portrait ? 'text-[9.4vmin]' : 'text-[7vmin]'}`}
         >
-          Christmas Wish Wall
+          {brand.title.join(' ')}
         </h1>
-        <p className="mt-[.6vmin] text-[2.6vmin] font-medium text-[#fdf6e3]/90 drop-shadow">ผนังคำอวยพรของทุกคน 🎄</p>
+        <p className="mt-[.6vmin] text-[2.6vmin] font-medium text-w-on-primary/90 drop-shadow">ผนังคำอวยพรของทุกคน 🎄</p>
       </header>
 
       {/* empty state */}
       {loaded && onWall.length === 0 && (
         <div className="pointer-events-none absolute inset-0 z-[3] flex items-center justify-center">
-          <p className="rounded-full bg-[#10301f]/60 px-[5vmin] py-[2vmin] text-center text-[3.6vmin] text-[#fdf6e3] backdrop-blur-sm">
+          <p className="rounded-full bg-w-wall-bg/60 px-[5vmin] py-[2vmin] text-center text-[3.6vmin] text-w-on-primary backdrop-blur-sm">
             สแกน QR แล้วเป็นคนแรกที่วาดบนผนังนี้ ✨
           </p>
         </div>
@@ -379,22 +389,22 @@ export default function WallPage() {
 
       {/* new arrival spotlight */}
       {spotlight && (
-        <div className="pointer-events-none absolute inset-0 z-20 bg-[#06170d]/55 backdrop-blur-[2px]" style={{ animation: 'fadeIn .4s' }}>
+        <div className="pointer-events-none absolute inset-0 z-20 bg-w-wall-deep/55 backdrop-blur-[2px]" style={{ animation: 'fadeIn .4s' }}>
           <div key={spotlight.id} className="spot absolute left-1/2 top-1/2 flex flex-col items-center">
-            <p className="mb-[2.5vmin] rounded-full border border-[#f2cf74]/60 bg-[#10301f]/80 px-[3.5vmin] py-[1vmin] text-[3vmin] font-semibold text-[#f2cf74]">
+            <p className="mb-[2.5vmin] rounded-full border border-w-gold/60 bg-w-wall-bg/80 px-[3.5vmin] py-[1vmin] text-[3vmin] font-semibold text-w-gold">
               ✨ คำอวยพรใหม่มาแล้ว ✨
             </p>
             <div className="relative">
-              <div className="halo absolute inset-[-8vmin] rounded-full bg-[conic-gradient(from_0deg,transparent,rgba(242,207,116,.35),transparent_30%,rgba(242,207,116,.3),transparent_60%,rgba(242,207,116,.35),transparent)] blur-[1vmin]" />
+              <div className="halo absolute inset-[-8vmin] rounded-full bg-[conic-gradient(from_0deg,transparent,rgb(var(--w-gold)/.35),transparent_30%,rgb(var(--w-gold)/.3),transparent_60%,rgb(var(--w-gold)/.35),transparent)] blur-[1vmin]" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={spotlight.imageUrl} alt="" className="relative w-[58vmin] drop-shadow-[0_2vmin_3vmin_rgba(0,0,0,.5)]" />
             </div>
             {(spotlight.message || spotlight.name) && (
-              <div className="relative mt-[3.5vmin] max-w-[84vw] rounded-[2.4vmin] border-[.35vmin] border-[#f2cf74] bg-[#fdf6e3] px-[4.5vmin] py-[1.6vmin] text-center text-[#174a2e] shadow-xl">
-                <span className="absolute -top-[1.6vmin] left-1/2 h-[3vmin] w-[3vmin] -translate-x-1/2 rotate-45 border-l-[.35vmin] border-t-[.35vmin] border-[#f2cf74] bg-[#fdf6e3]" />
+              <div className="relative mt-[3.5vmin] max-w-[84vw] rounded-[2.4vmin] border-[.35vmin] border-w-gold bg-w-on-primary px-[4.5vmin] py-[1.6vmin] text-center text-w-canvas shadow-xl">
+                <span className="absolute -top-[1.6vmin] left-1/2 h-[3vmin] w-[3vmin] -translate-x-1/2 rotate-45 border-l-[.35vmin] border-t-[.35vmin] border-w-gold bg-w-on-primary" />
                 {spotlight.message && <p className="relative text-[5vmin] font-bold leading-snug">“{spotlight.message}”</p>}
                 {spotlight.name && (
-                  <p className={`relative font-semibold ${spotlight.message ? 'mt-[.6vmin] text-[3vmin] text-[#b8862b]' : 'text-[4.6vmin]'}`}>
+                  <p className={`relative font-semibold ${spotlight.message ? 'mt-[.6vmin] text-[3vmin] text-w-gold-text' : 'text-[4.6vmin]'}`}>
                     จาก {spotlight.name}
                   </p>
                 )}
@@ -407,31 +417,36 @@ export default function WallPage() {
       {/* counter */}
       <div
         ref={badgeRef}
-        className={`absolute z-10 flex items-center gap-[1.4vmin] rounded-full border-[.3vmin] border-[#f2cf74]/70 bg-[#10301f]/85 px-[2.6vmin] py-[1.2vmin] shadow-xl backdrop-blur ${
+        className={`absolute z-10 flex items-center gap-[1.4vmin] rounded-full border-[.3vmin] border-w-gold/70 bg-w-wall-bg/85 px-[2.6vmin] py-[1.2vmin] shadow-xl backdrop-blur ${
           portrait ? 'bottom-[3.2vh] left-[3.5vw]' : 'bottom-[3.5vh] left-[2vw]'
         }`}
       >
         <span className="text-[3.6vmin]">🎄</span>
         <div className="leading-none">
-          <p className="font-[family-name:var(--font-wall-display)] text-[4.6vmin] font-bold text-[#f2cf74]">{total.toLocaleString()}</p>
-          <p className="mt-[.5vmin] text-[1.9vmin] text-[#fdf6e3]/85">คำอวยพรบนผนัง</p>
+          <p className="font-[family-name:var(--font-wall-display)] text-[4.6vmin] font-bold text-w-gold">{total.toLocaleString()}</p>
+          <p className="mt-[.5vmin] text-[1.9vmin] text-w-on-primary/85">คำอวยพรบนผนัง</p>
         </div>
       </div>
 
       {/* how to join */}
       <aside
         ref={cardRef}
-        className={`bob absolute z-10 w-max max-w-[60vw] rounded-[3vmin] border-[.45vmin] border-[#d9b35a] bg-[#fdf6e3] p-[2vmin] text-[#174a2e] shadow-[0_2vmin_4vmin_rgba(0,0,0,.45)] ${
+        className={`bob absolute z-10 w-max max-w-[60vw] rounded-[3vmin] border-[.45vmin] border-w-gold2 bg-w-on-primary p-[2vmin] text-w-canvas shadow-[0_2vmin_4vmin_rgba(0,0,0,.45)] ${
           portrait ? 'bottom-[2.6vh] right-[3.5vw]' : 'bottom-[3vh] right-[2vw]'
         }`}
       >
-        <span className="absolute -left-[2.4vmin] -top-[3vmin] -rotate-12 text-[5.5vmin] drop-shadow">🎀</span>
+        {brand.mascot ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={brand.mascot.wave} alt="" className="absolute -left-[9vmin] -top-[11vmin] w-[15vmin] -rotate-6 drop-shadow-lg" />
+        ) : (
+          <span className="absolute -left-[2.4vmin] -top-[3vmin] -rotate-12 text-[5.5vmin] drop-shadow">🎀</span>
+        )}
         <div className="flex items-center gap-[2.2vmin]">
           {drawUrl && <QrCode text={drawUrl} className="h-[19vmin] w-[19vmin] shrink-0 rounded-[1.2vmin]" />}
           <div className="max-w-[26vmin] pr-[1vmin]">
-            <p className="font-[family-name:var(--font-wall-display)] text-[2vmin] font-semibold italic text-[#b8862b]">Scan &amp; draw</p>
+            <p className={`font-[family-name:var(--font-wall-display)] text-[2vmin] font-semibold ${brand.titleItalic ? 'italic' : ''} text-w-gold-text`}>Scan &amp; draw</p>
             <p className="text-[3.8vmin] font-bold leading-[1.15]">สแกนแล้ว<br />วาดเลย!</p>
-            <p className="mt-[.8vmin] text-[1.9vmin] leading-snug text-[#174a2e]/80">วาดรูป เขียนคำอวยพร แล้วส่งขึ้นจอนี้</p>
+            <p className="mt-[.8vmin] text-[1.9vmin] leading-snug text-w-canvas/80">วาดรูป เขียนคำอวยพร แล้วส่งขึ้นจอนี้</p>
           </div>
         </div>
       </aside>

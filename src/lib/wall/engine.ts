@@ -1,4 +1,4 @@
-// Hibi Wish Wall animation engine.
+// Wish Wall animation engine.
 // Framework-free: the wall page hands it a root element and the list of drawings,
 // and it runs everything that moves:
 // - drawings float, bounce off the screen edges, the title, the QR card and each other,
@@ -7,6 +7,8 @@
 // - stars twinkle in the background and a shooting star crosses now and then
 // - a new drawing can be "celebrated": it pops in the middle with confetti and
 //   knocks its neighbours away
+
+import { brand } from './brand'
 
 /**
  * caption: the guest's short wish, always shown under the drawing (at most two lines).
@@ -67,7 +69,9 @@ type Dust = { x: number; y: number; age: number; life: number; s: number }
 type Swirl = { x: number; y: number; len: number; age: number; life: number; curl: number; dir: number; wob: number }
 type Confetti = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; age: number; life: number; color: string; shape: 0 | 1 | 2; s: number }
 
-const CONFETTI_COLORS = ['#fbbf24', '#4ade80', '#fef7cd', '#dc2b45', '#f9a8d4', '#ffffff']
+const CONFETTI_COLORS = brand.id === 'hibi'
+  ? ['#fbbf24', '#4ade80', '#fef7cd', '#dc2b45', '#f9a8d4', '#ffffff']
+  : [...brand.colors.map((c) => c.hex), '#ffffff']
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -236,9 +240,9 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         maxWidth: `${Math.round(size * 1.25)}px`,
         padding: `${Math.max(2, Math.round(size * 0.018))}px ${Math.max(6, Math.round(size * 0.05))}px`,
         borderRadius: `${fontPx}px`,
-        background: 'rgba(253,246,227,.94)',
-        color: '#174a2e',
-        border: '1px solid rgba(217,179,90,.8)',
+        background: 'rgb(var(--w-on-primary) / .94)',
+        color: 'rgb(var(--w-canvas))',
+        border: '1px solid rgb(var(--w-gold2) / .8)',
         boxShadow: '0 3px 8px rgba(0,0,0,.3)',
         font: `600 ${fontPx}px/1.3 var(--font-wall-thai, Mali), system-ui, sans-serif`,
         textAlign: 'center',
@@ -263,9 +267,9 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         whiteSpace: 'nowrap',
         padding: `3px ${fontPx * 0.8}px`,
         borderRadius: '999px',
-        background: 'rgba(16,48,31,.92)',
-        color: '#f2cf74',
-        border: '1px solid rgba(242,207,116,.7)',
+        background: 'rgb(var(--w-wall-deep) / .92)',
+        color: 'rgb(var(--w-gold))',
+        border: '1px solid rgb(var(--w-gold) / .7)',
         boxShadow: '0 3px 8px rgba(0,0,0,.35)',
         font: `600 ${fontPx}px/1.3 var(--font-wall-thai, Mali), system-ui, sans-serif`,
         opacity: '0',

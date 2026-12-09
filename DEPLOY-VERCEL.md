@@ -130,6 +130,33 @@ on conflict (id) do nothing;
 | ส่งเซลฟี่แล้วได้ `400 consent required` | ไม่ได้ติ๊กยินยอม (ปกติปุ่มส่งจะกดไม่ได้อยู่แล้ว) |
 | แขกหลายคนในร้านโดนบล็อกพร้อมกัน | ทั้งร้านใช้ IP เดียวกัน ให้เพิ่ม `WALL_IP_LIMIT_PER_MIN` |
 
+## 7. เพิ่มเว็บของแบรนด์อื่น (เช่น Tamada Clinic)
+
+โค้ดชุดเดียวรันได้หลายแบรนด์ แต่ละแบรนด์เป็น**โปรเจกต์ Vercel แยก** ที่ import repo เดียวกัน แล้วเลือกแบรนด์ด้วย `NEXT_PUBLIC_WALL_BRAND`
+
+**Tamada Clinic**
+1. vercel.com/new → Import `nitirujzz/hibi-green-tea` อีกครั้ง ตั้งชื่อโปรเจกต์ เช่น `tamada-wish-wall`
+2. Environment Variables:
+
+| ชื่อ | ค่า |
+|---|---|
+| `NEXT_PUBLIC_WALL_BRAND` | `tamada` |
+| `SUPABASE_URL` | เหมือน Hibi: `https://abogzlkjdwhxjvzxemvd.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | เหมือน Hibi |
+| `WALL_ADMIN_KEY` | รหัสใหม่ของคลินิก (อย่าใช้ซ้ำกับ Hibi) |
+| `CRON_SECRET` | ข้อความสุ่มใหม่ |
+| `NEXT_PUBLIC_WALL_DRAW_URL` | ใส่หลัง deploy เสร็จ เช่น `https://tamada-wish-wall.vercel.app/draw` แล้ว Redeploy |
+
+3. Deploy แล้วเช็กตามข้อ 5 โดยใช้ลิงก์ของโปรเจกต์ใหม่
+
+ข้อมูลแยกจาก Hibi ทั้งหมด: Tamada ใช้ตาราง `tamada_wall_drawings` และที่เก็บรูป `tamada-wall` (สร้างใน Supabase ไว้แล้ว โครงเหมือนของ Hibi ทุกคอลัมน์) หน้าพนักงานของแต่ละเว็บเห็นเฉพาะรูปของแบรนด์ตัวเอง
+
+**เพิ่มแบรนด์ใหม่**
+1. เพิ่มค่าตั้งของแบรนด์ใน `src/lib/wall/brand.ts` (ชื่อ ข้อความ สี รูปทรง ตาราง ที่เก็บรูป) และใส่ชื่อในตัวแปร `BRANDS`
+2. ใส่รูปใน `public/brands/<id>/` (พื้นหลังจอ พื้นหลังมือถือ พื้นหลัง Story โลโก้ มาสคอต)
+3. สร้างตารางและที่เก็บรูปใน Supabase ด้วย SQL ในข้อ 4 โดยเปลี่ยน `hibi_wall_drawings` และ `hibi-wall` เป็นชื่อของแบรนด์ใหม่
+4. สร้างโปรเจกต์ Vercel ใหม่ตามขั้นตอนข้างบน
+
 ## ไฟล์สำคัญ
 
 - `src/lib/wall/store.ts`: เชื่อม Supabase (REST/Storage) และมีโหมดหน่วยความจำสำรอง

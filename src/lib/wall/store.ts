@@ -1,8 +1,8 @@
 // Storage for Wish Wall drawings.
 //
 // With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set, drawings live in Supabase:
-// the PNG goes to the public Storage bucket "hibi-wall" and a row goes to the
-// table public.hibi_wall_drawings (see docs/wish-wall.md for the SQL).
+// the image goes to the brand's public Storage bucket (e.g. "hibi-wall") and a row goes to
+// the brand's table (e.g. public.hibi_wall_drawings); see brand.ts and docs/wish-wall.md for the SQL.
 // Without them, drawings are kept in memory so the activity can be tried locally.
 //
 // Moderation (WALL_MODERATION):
@@ -14,6 +14,7 @@
 // WALL_PHOTO_MODERATION=delay, and are deleted after WALL_PHOTO_RETENTION_DAYS (default 30)
 // by deleteExpiredPhotos(). The guest's PDPA consent time and text version are stored with them.
 
+import { brand } from './brand'
 import { createHash, randomUUID } from 'node:crypto'
 
 export type DrawingStatus = 'pending' | 'approved' | 'hidden'
@@ -52,8 +53,8 @@ export type NewDrawing = {
 
 export type StaffAction = 'approve' | 'hide' | 'restore'
 
-const BUCKET = 'hibi-wall'
-const TABLE = 'hibi_wall_drawings'
+const BUCKET = brand.bucket
+const TABLE = brand.table
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '')
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
