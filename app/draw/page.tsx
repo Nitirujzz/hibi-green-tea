@@ -1124,7 +1124,7 @@ export default function DrawPage() {
               {sharing ? 'กำลังสร้างรูป…' : '📸 แชร์ลง IG Story'}
             </button>
             <p className="-mt-2 text-xs text-w-ink/60">
-              แท็ก {process.env.NEXT_PUBLIC_WALL_HASHTAG || brand.hashtag} ให้เราเห็นด้วยนะ 💚
+              แท็ก {process.env.NEXT_PUBLIC_WALL_HASHTAG || brand.hashtag} ให้เราเห็นด้วยนะ {brand.id === 'hibi' ? '💚' : '💖'}
             </p>
 
             {reward && (
