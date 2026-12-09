@@ -47,3 +47,7 @@ dev.db-journal
 # uploads
 /public/uploads
 !.env.example
+tools/wall-demo/out/
+tools/wall-demo/tw.css
+tools/wall-demo/tw.config.cjs
+tools/wall-demo/extra.html
