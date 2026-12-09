@@ -54,6 +54,10 @@ export const WALL_POOL_SIZE = 300
 export const ROTATE_EVERY_MS = 9000
 /** Every this many ms the wall bursts one drawing it picks at random, so the screen stays lively. */
 export const AUTO_BURST_EVERY_MS = 3 * 60 * 1000
+/** The title (logo, "Christmas Wish Wall" and its line) fades out this often, so drawings can use the middle... */
+export const TITLE_CYCLE_MS = 5 * 60 * 1000
+/** ...for this long, then fades back in. */
+export const TITLE_OFF_MS = 20 * 1000
 
 export function isValidShape(id: string) {
   return id === FREE_SHAPE_ID || id === SELFIE_SHAPE_ID || WALL_SHAPES.some((s) => s.id === id)

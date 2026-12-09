@@ -26,6 +26,8 @@ export type WallEngineOptions = {
   obstacles?: () => Rect[]
   /** Called when a drawing is tapped. Return true to take over the tap (the staff "hide" mode). */
   onItemClick?: (id: string) => boolean | void
+  /** Called when a drawing bursts into glitter (tap, phone button, or the automatic burst). */
+  onBurst?: (id: string) => void
   /** Calmer motion for viewers who ask for reduced motion. */
   reducedMotion?: boolean
 }
@@ -894,6 +896,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
   }
 
   function burst(b: Body) {
+    opts.onBurst?.(b.id)
     b.popped = true
     b.taps = 0
     b.launch = 0

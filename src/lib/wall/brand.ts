@@ -58,7 +58,20 @@ export type Brand = {
   shapes: BrandShape[]
   colors: BrandColor[]
   penColors: string[]
-  selfie: { enabled: boolean; rimColorId: string }
+  /**
+   * Selfie mode. frame "bauble": the photo in a Christmas bauble (the color is its rim and cap).
+   * frame "tama": the photo is the face of the Tama ghost mascot (the color is its body).
+   */
+  selfie: {
+    enabled: boolean
+    rimColorId: string
+    frame: 'bauble' | 'tama'
+    title: string // card title
+    short: string // badge while decorating (fits one line)
+    desc: string // card line under the title
+    hint: string // under the canvas while decorating
+    colorLabel: string // label of the color row
+  }
   theme: BrandTheme
   fonts: 'hibi' | 'tamada'
 }
@@ -113,7 +126,16 @@ const HIBI: Brand = {
     { id: 'cream', hex: '#fef7cd', label: 'ครีม' },
   ],
   penColors: ['#ffffff', '#fef7cd', '#fbbf24', '#dc2b45', '#f9a8d4', '#4ade80', '#16a34a', '#c2410c', '#78350f'],
-  selfie: { enabled: true, rimColorId: 'gold' },
+  selfie: {
+    enabled: true,
+    rimColorId: 'gold',
+    frame: 'bauble',
+    title: 'ลูกบอลหน้าฉัน',
+    short: 'ลูกบอลหน้าฉัน',
+    desc: 'ถ่ายเซลฟี่ แล้ววาดหมวกซานต้า หนวด เขากวางทับได้เลย',
+    hint: 'ลองวาดหมวกซานต้า 🎅 หนวด หรือเขากวางทับรูปดูสิ',
+    colorLabel: 'สีขอบ',
+  },
   theme: {
     page: '#f7f1e3',
     ink: '#1f3a2b',
@@ -149,7 +171,7 @@ const TAMADA: Brand = {
   controller: 'Tamada Clinic (ธรรมดาคลินิก)',
   place: 'ในคลินิก',
   kicker: '✦ TAMADA CLINIC ✦',
-  logo: { src: '/brands/tamada/logo.webp', width: 1200, height: 340 },
+  logo: { src: '/brands/tamada/logo.webp', width: 1200, height: 328 },
   title: ['Christmas', 'Wish Wall'],
   titleItalic: false,
   subtitle: 'วาดความสุข ส่งคำอวยพร ขึ้นจอที่คลินิก ✨',
@@ -216,7 +238,16 @@ const TAMADA: Brand = {
     { id: 'cocoa', hex: '#3f291b', label: 'โกโก้' },
   ],
   penColors: ['#ffffff', '#f9f6ef', '#fff294', '#ff7dbe', '#fccae6', '#e3f6ff', '#d6b99d', '#a78a69', '#3f291b'],
-  selfie: { enabled: true, rimColorId: 'pink' },
+  selfie: {
+    enabled: true,
+    rimColorId: 'ivory',
+    frame: 'tama',
+    title: 'เมื่อฉันเป็นน้องทามะ',
+    short: 'น้องทามะของฉัน',
+    desc: 'ถ่ายเซลฟี่ แปลงร่างเป็นน้องทามะ เลือกสีตัว แล้วแต่งได้ตามใจ',
+    hint: 'เลือกสีตัวน้องทามะ แล้ววาดหมวกซานต้า 🎅 โบว์ หรือแก้มแดงดูสิ',
+    colorLabel: 'สีตัว',
+  },
   theme: {
     page: '#f9f6ef',
     ink: '#3f291b',

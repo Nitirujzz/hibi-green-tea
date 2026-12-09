@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
 import { listenWallChannel } from '@/lib/wall/realtime'
-import { AUTO_BURST_EVERY_MS, MAX_ON_WALL, ROTATE_EVERY_MS } from '@/lib/wall/shapes'
+import { AUTO_BURST_EVERY_MS, MAX_ON_WALL, ROTATE_EVERY_MS, TITLE_CYCLE_MS, TITLE_OFF_MS } from '@/lib/wall/shapes'
+import { wallSound } from '@/lib/wall/sound'
 import { brand } from '@/lib/wall/brand'
 
 type Drawing = {
@@ -116,7 +117,7 @@ export default function WallPage() {
         return h >= w ? 11 * vmin + hash(id, 4) * 3.5 * vmin : 10 * vmin + hash(id, 4) * 3.5 * vmin
       },
       obstacles: () => {
-        const list = [toLocal(headerRef.current, 12), toLocal(cardRef.current, 8), toLocal(badgeRef.current, 6)].filter(
+        const list = [titleOnRef.current ? toLocal(headerRef.current, 12) : null, toLocal(cardRef.current, 8), toLocal(badgeRef.current, 6)].filter(
           (r): r is Rect => r !== null
         )
         // keep the painted garland along the top clear
@@ -125,6 +126,7 @@ export default function WallPage() {
         list.push({ left: -50, top: -50, right: w + 50, bottom: h * (h >= w ? 0.09 : 0.1) })
         return list
       },
+      onBurst: () => wallSound.burst(),
       // staff mode: a tap hides the drawing; otherwise the engine plays with it
       onItemClick: (id) => {
         if (!adminRef.current) return false
@@ -296,7 +298,10 @@ export default function WallPage() {
     }
     const t = setInterval(() => {
       const next = queue.current.shift()
-      if (next) setSpotlight(next)
+      if (next) {
+        setSpotlight(next)
+        wallSound.arrive()
+      }
     }, 300)
     return () => clearInterval(t)
   }, [spotlight])
@@ -354,6 +359,66 @@ export default function WallPage() {
     }
   }, [toggleFullscreen])
 
+  // The title sits in the middle of the screen. Every TITLE_CYCLE_MS it fades out for
+  // TITLE_OFF_MS, so the drawings can float through the middle, then fades back in.
+  // While it is hidden it stops being an obstacle for the drawings.
+  const [titleOn, setTitleOn] = useState(true)
+  const titleOnRef = useRef(true)
+  titleOnRef.current = titleOn
+  useEffect(() => {
+    let back: ReturnType<typeof setTimeout> | undefined
+    const t = setInterval(() => {
+      setTitleOn(false)
+      back = setTimeout(() => setTitleOn(true), TITLE_OFF_MS)
+    }, TITLE_CYCLE_MS)
+    return () => {
+      clearInterval(t)
+      clearTimeout(back)
+    }
+  }, [])
+
+  // Christmas music and sound effects. Browsers only play sound after a click or key press,
+  // so the first click or key anywhere on the wall starts it (the button turns it off and on).
+  const [soundOn, setSoundOn] = useState(true)
+  const [soundReady, setSoundReady] = useState(false)
+  const soundOnRef = useRef(true)
+  useEffect(() => {
+    const saved = localStorage.getItem('wall-sound')
+    if (saved === 'off') {
+      setSoundOn(false)
+      soundOnRef.current = false
+    }
+    const start = () => {
+      if (!wallSound.unlock()) return
+      setSoundReady(true)
+      wallSound.setMusic(soundOnRef.current)
+      wallSound.setSfx(soundOnRef.current)
+    }
+    window.addEventListener('pointerdown', start)
+    window.addEventListener('keydown', start)
+    // where the browser allows sound without a click (e.g. Chrome kiosk with
+    // --autoplay-policy=no-user-gesture-required), start right away
+    wallSound.unlock()
+    const tryAuto = setTimeout(() => {
+      if (wallSound.ready) start()
+    }, 400)
+    return () => {
+      clearTimeout(tryAuto)
+      window.removeEventListener('pointerdown', start)
+      window.removeEventListener('keydown', start)
+      wallSound.setMusic(false)
+    }
+  }, [])
+  const toggleSound = () => {
+    const on = !soundOn
+    setSoundOn(on)
+    soundOnRef.current = on
+    localStorage.setItem('wall-sound', on ? 'on' : 'off')
+    if (wallSound.unlock()) setSoundReady(true)
+    wallSound.setMusic(on)
+    wallSound.setSfx(on)
+  }
+
   // Keep the screen awake while the wall is open (where the browser supports it)
   useEffect(() => {
     let lock: WakeLockSentinel | null = null
@@ -410,8 +475,8 @@ export default function WallPage() {
       {/* title */}
       <header
         ref={headerRef}
-        className={`pointer-events-none absolute z-[3] text-center ${
-          portrait ? 'left-1/2 top-[11.5vh] -translate-x-1/2' : 'left-[3vw] top-[14vh] text-left'
+        className={`pointer-events-none absolute left-1/2 top-1/2 z-[3] -translate-x-1/2 -translate-y-1/2 text-center transition-opacity ease-in-out ${
+          spotlight ? 'opacity-0 duration-500' : titleOn ? 'opacity-100 duration-[2500ms]' : 'opacity-0 duration-[2500ms]'
         }`}
       >
         {brand.logo ? (
@@ -419,7 +484,7 @@ export default function WallPage() {
           <img
             src={brand.logo.src}
             alt={brand.name}
-            className={`mb-[1vmin] inline-block h-[9vmin] w-auto rounded-[2.4vmin] bg-w-on-primary/90 px-[2.4vmin] py-[1vmin] shadow-lg`}
+            className={`mb-[1.4vmin] inline-block h-[12vmin] w-auto rounded-[2.4vmin] bg-w-on-primary/90 px-[2.4vmin] py-[1vmin] shadow-lg`}
           />
         ) : (
           <p className="font-[family-name:var(--font-wall-display)] text-[2vmin] font-semibold uppercase tracking-[0.55em] text-w-gold">
@@ -438,8 +503,8 @@ export default function WallPage() {
 
       {/* empty state */}
       {loaded && onWall.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 z-[3] flex items-center justify-center">
-          <p className="rounded-full bg-w-wall-bg/60 px-[5vmin] py-[2vmin] text-center text-[3.6vmin] text-w-on-primary backdrop-blur-sm">
+        <div className="pointer-events-none absolute inset-x-0 top-[68%] z-[3] flex justify-center">
+          <p className="rounded-full bg-w-wall-bg/60 px-[5vmin] py-[1.6vmin] text-center text-[3vmin] text-w-on-primary backdrop-blur-sm">
             สแกน QR แล้วเป็นคนแรกที่วาดบนผนังนี้ ✨
           </p>
         </div>
@@ -516,6 +581,20 @@ export default function WallPage() {
         }`}
       >
         {isFull ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ'} <span className="text-white/50">(F)</span>
+      </button>
+
+      <button
+        onClick={(e) => {
+          e.stopPropagation()
+          toggleSound()
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        className={`absolute left-3 top-14 z-30 rounded-full bg-black/45 px-4 py-2 text-sm text-white/85 backdrop-blur transition-opacity duration-300 ${
+          mouseActive || adminKey || (soundOn && !soundReady) ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        {!soundOn ? '🔇 เปิดเพลง' : soundReady ? '🔊 ปิดเพลง' : '🎵 คลิกที่จอเพื่อเปิดเพลง'}
       </button>
 
       {adminKey && (

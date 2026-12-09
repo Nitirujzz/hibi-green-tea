@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { displayFont, thaiFont } from '@/lib/wall/fonts'
 import { brand, hexA } from '@/lib/wall/brand'
+import { wallSound } from '@/lib/wall/sound'
 import {
   BRUSHES,
   FREE_COLOR_ID,
@@ -150,6 +151,7 @@ function paint(
   strokes: Stroke[],
   photo: HTMLCanvasElement | null = null
 ) {
+  if (photo && brand.selfie.frame === 'tama') return paintTamaSelfie(ctx, size, photo, baseColor || '#ffffff', strokes)
   if (photo) return paintSelfie(ctx, size, photo, baseColor || brand.theme.gold, strokes)
   ctx.clearRect(0, 0, size, size)
   ctx.save()
@@ -224,6 +226,11 @@ function paintSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTMLCan
   ctx.restore()
 
   // the guest's decorations (unclipped, so a Santa hat can poke out of the ball)
+  paintStrokeLayer(ctx, size, strokes)
+}
+
+// The guest's decorations on their own layer (unclipped, so a Santa hat can poke out)
+function paintStrokeLayer(ctx: CanvasRenderingContext2D, size: number, strokes: Stroke[]) {
   if (!strokeLayer) strokeLayer = document.createElement('canvas')
   if (strokeLayer.width !== size) strokeLayer.width = strokeLayer.height = size
   const lctx = strokeLayer.getContext('2d')!
@@ -233,6 +240,105 @@ function paintSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTMLCan
   for (const s of strokes) drawStroke(lctx, s, null)
   lctx.restore()
   ctx.drawImage(strokeLayer, 0, 0)
+}
+
+// Relative brightness of "#rrggbb", 0 (black) to 1 (white)
+function lightness(hex: string) {
+  const n = parseInt(hex.slice(1), 16)
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+}
+
+// "When I'm Tama": the guest's face in the face of the Tama ghost, its body in the chosen color,
+// with little arms (one waving) and rosy cheeks
+const TAMA_BODY =
+  'M50 8 C73 8 85 27 85 50 L85 84 C81 92 76 87 72 93 C68 98 62 90 58 95 C54 99 48 90 44 95 ' +
+  'C40 99 34 90 30 95 C25 99 19 90 15 91 L15 50 C15 27 27 8 50 8 Z'
+const TAMA_FACE = { cx: 50, cy: 44, r: 25 } as const
+function paintTamaSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTMLCanvasElement, body: string, strokes: Stroke[]) {
+  const { cx, cy, r } = TAMA_FACE
+  const line = lightness(body) < 0.35 ? brand.theme.gold2 : brand.theme.ink
+  ctx.clearRect(0, 0, size, size)
+  ctx.save()
+  ctx.scale(size / 100, size / 100)
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+
+  // arms behind the body: the left one waving up, the right one resting
+  const arm = (x: number, y: number, rot: number) => {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(rot)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2)
+    ctx.fillStyle = body
+    ctx.fill()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = line
+    ctx.stroke()
+    ctx.restore()
+  }
+  arm(12, 54, -0.9)
+  arm(88, 66, 0.35)
+
+  // body with a soft highlight
+  const path = new Path2D(TAMA_BODY)
+  ctx.fillStyle = body
+  ctx.fill(path)
+  ctx.save()
+  ctx.clip(path)
+  const shine = ctx.createRadialGradient(36, 24, 2, 40, 34, 52)
+  shine.addColorStop(0, 'rgba(255,255,255,.55)')
+  shine.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = shine
+  ctx.fillRect(0, 0, 100, 100)
+  const shade = ctx.createLinearGradient(0, 60, 0, 100)
+  shade.addColorStop(0, 'rgba(0,0,0,0)')
+  shade.addColorStop(1, 'rgba(0,0,0,.12)')
+  ctx.fillStyle = shade
+  ctx.fillRect(0, 0, 100, 100)
+  ctx.restore()
+  ctx.lineWidth = 2.2
+  ctx.strokeStyle = line
+  ctx.stroke(path)
+
+  // the face: the guest's photo in a round window
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.drawImage(photo, cx - r, cy - r, r * 2, r * 2)
+  const edge = ctx.createRadialGradient(cx, cy, r * 0.7, cx, cy, r)
+  edge.addColorStop(0, 'rgba(0,0,0,0)')
+  edge.addColorStop(1, 'rgba(0,0,0,.22)')
+  ctx.fillStyle = edge
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  ctx.restore()
+  ctx.lineWidth = 1.8
+  ctx.strokeStyle = line
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // rosy cheeks and two little sparkles, like the mascot
+  ctx.fillStyle = hexA(brand.theme.accent, 0.5)
+  for (const x of [29, 71]) {
+    ctx.beginPath()
+    ctx.ellipse(x, 76, 5.5, 3, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.fillStyle = brand.theme.gold
+  for (const [x, y, k] of [[9, 30, 3.2], [92, 36, 2.4]] as const) {
+    ctx.beginPath()
+    ctx.moveTo(x, y - k)
+    ctx.quadraticCurveTo(x, y, x + k, y)
+    ctx.quadraticCurveTo(x, y, x, y + k)
+    ctx.quadraticCurveTo(x, y, x - k, y)
+    ctx.quadraticCurveTo(x, y, x, y - k)
+    ctx.fill()
+  }
+  ctx.restore()
+
+  paintStrokeLayer(ctx, size, strokes)
 }
 
 // Square crop of a photo or video frame (a little above center, where faces usually are)
@@ -621,6 +727,7 @@ export default function DrawPage() {
   const waitSeconds = Math.max(0, Math.ceil((nextSendAt - now) / 1000))
 
   async function send() {
+    wallSound.unlock() // the tap on "send" lets the phone play the little jingle later
     const hasInk = strokes.some((s) => s.brush !== 'eraser')
     if (isFree && !hasInk) {
       setError('วาดอะไรสักหน่อยก่อนส่งนะคะ ✏️')
@@ -684,6 +791,7 @@ export default function DrawPage() {
       setStory(null)
       if (data.cooldownSeconds) startCooldown(data.cooldownSeconds)
       setStep('sent')
+      wallSound.sent()
     } catch {
       setError('ส่งไม่สำเร็จ ลองอีกครั้งนะคะ')
     } finally {
@@ -783,13 +891,21 @@ export default function DrawPage() {
                 className="relative flex items-center gap-4 overflow-hidden rounded-[28px] border-2 border-w-gold2 bg-gradient-to-br from-w-primary to-w-canvas px-5 py-4 text-left text-w-on-primary shadow-[0_12px_30px_-12px_rgb(var(--w-canvas)/.9)] transition active:scale-[.98]"
               >
                 <span className="absolute right-3 top-2 rounded-full bg-w-accent px-2 py-0.5 text-[10px] font-bold tracking-wide">ใหม่!</span>
-                <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-w-on-primary/15 text-3xl ring-[3px] ring-w-gold">
-                  <span className="absolute -top-2.5 h-3 w-5 rounded-sm bg-w-gold" />
-                  🤳
-                </span>
+                {brand.selfie.frame === 'tama' && brand.mascot ? (
+                  <span className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={brand.mascot.wave} alt="" className="h-16 w-16 object-contain drop-shadow" />
+                    <span className="absolute -bottom-1 -right-1 text-xl">🤳</span>
+                  </span>
+                ) : (
+                  <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-w-on-primary/15 text-3xl ring-[3px] ring-w-gold">
+                    <span className="absolute -top-2.5 h-3 w-5 rounded-sm bg-w-gold" />
+                    🤳
+                  </span>
+                )}
                 <span className="flex-1">
-                  <span className="block text-lg font-bold">ลูกบอลหน้าฉัน</span>
-                  <span className="text-sm text-w-on-primary/80">ถ่ายเซลฟี่ แล้ววาดหมวกซานต้า หนวด เขากวางทับได้เลย</span>
+                  <span className="block text-lg font-bold">{brand.selfie.title}</span>
+                  <span className="text-sm text-w-on-primary/80">{brand.selfie.desc}</span>
                 </span>
                 <span className="text-2xl text-w-gold">›</span>
               </button>
@@ -829,7 +945,7 @@ export default function DrawPage() {
               <button onClick={() => setStep('shape')} className="rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
                 ‹ กลับ
               </button>
-              <span className="rounded-full bg-w-primary px-3 py-1.5 text-sm font-medium text-w-on-primary">ถ่ายรูปลูกบอลหน้าฉัน</span>
+              <span className="rounded-full bg-w-primary px-3 py-1.5 text-sm font-medium text-w-on-primary">ถ่ายรูป{brand.selfie.title}</span>
             </div>
 
             <div className={`${card} p-4`}>
@@ -891,7 +1007,7 @@ export default function DrawPage() {
                 </button>
               )}
               <span className="rounded-full bg-w-primary px-3 py-1.5 text-sm font-medium text-w-on-primary">
-                {selfie ? 'ลูกบอลหน้าฉัน' : shape ? `แต่ง${shape.label}` : 'วาดเองอิสระ'}
+                {selfie ? brand.selfie.short : shape ? `แต่ง${shape.label}` : 'วาดเองอิสระ'}
               </span>
             </div>
 
@@ -912,14 +1028,14 @@ export default function DrawPage() {
                 />
               </div>
               <p className="mt-1.5 text-center text-[11px] text-w-ink/55">
-                {selfie ? 'ลองวาดหมวกซานต้า 🎅 หนวด หรือเขากวางทับรูปดูสิ' : 'พื้นนี้คือสีบนจอจริง'}
+                {selfie ? brand.selfie.hint : 'พื้นนี้คือสีบนจอจริง'}
               </p>
             </div>
 
             <div className={`${card} flex flex-col gap-3 p-3`}>
               {!isFree && (
                 <div className="flex items-center gap-2">
-                  <span className="w-12 shrink-0 text-xs font-medium text-w-ink/70">{selfie ? 'สีขอบ' : 'สีพื้น'}</span>
+                  <span className="w-12 shrink-0 text-xs font-medium text-w-ink/70">{selfie ? brand.selfie.colorLabel : 'สีพื้น'}</span>
                   <div className="flex flex-1 justify-between">
                     {WALL_COLORS.map((c) => (
                       <button
