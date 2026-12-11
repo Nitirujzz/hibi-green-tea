@@ -71,22 +71,22 @@ S.push(`<div class="bg" style="background-image:url(${ART}latte.png)"></div>
 <div class="abs" style="left:92px;top:140px;color:${CR}">
  <div class="eb">แก้วที่ถูกสั่งมากที่สุด</div>
  <div class="h" style="font:700 80px/1.12 P;margin-top:22px">Matcha Latte<br>(Milk Whisk)</div>
- <div class="h" style="margin-top:12px"><span style="font:700 150px/1 P;color:${G};letter-spacing:-.02em">1,889</span><span style="font:600 70px P;margin-left:18px">แก้ว</span></div>
+ <div class="h" style="margin-top:12px"><span style="font:700 150px/1 P;color:${G};letter-spacing:-.02em">6,612</span><span style="font:600 70px P;margin-left:18px">แก้ว</span></div>
  <div class="h" style="font:400 38px B;margin-top:18px">ราว 1 ใน 5 ของเครื่องดื่มทั้งหมด <b style="font:700 40px P;color:${G}">20.8%</b></div>
 </div>
-<div class="abs" style="left:92px;right:92px;top:690px">${rows([['Matcha Latte (Milk Whisk)','1,889','20.8',100],['Hibi Cold Whisk Latte','1,460','16.1',77.3],['Clear Matcha Coconut','1,081','11.9',57.2],['Coconut on Cloud','735','8.1',38.9],['Yame Saemidori','437','4.8',23.1]],'แก้ว',1)}
- <div style="font:400 30px B;color:${CR};opacity:.7;margin-top:-4px">ช่วง 3 เดือนล่าสุด (ก.ย.–ธ.ค.)</div></div>${foot(4,1)}`);
+<div class="abs" style="left:92px;right:92px;top:690px">${rows([['Matcha Latte (Milk Whisk)','6,612','20.8',100],['Hibi Cold Whisk Latte','5,110','16.1',77.3],['Clear Matcha Coconut','3,784','11.9',57.2],['Coconut on Cloud','2,573','8.1',38.9],['Yame Saemidori','1,530','4.8',23.1]],'แก้ว',1)}
+ <div style="font:400 30px B;color:${CR};opacity:.7;margin-top:-4px">ประมาณการตลอดปี (1 เม.ย. – 10 ธ.ค. 2026)</div></div>${foot(4,1)}`);
 // 5 top pastries
 S.push(`<div class="bg" style="background-image:url(${ART}shiopan.png)"></div>
 <div class="bg" style="background:linear-gradient(180deg,#f6f1e800 0%,#f6f1e800 28%,#f6f1e8cc 46%,#f6f1e8 62%)"></div>${bar(5,0)}
 <div class="abs" style="left:92px;top:140px;color:${DK}">
  <div class="eb" style="color:#a87a33">ขนมคู่ใจ</div>
  <div class="h" style="font:700 88px/1.12 P;margin-top:22px">Classic<br>Shio Pan</div>
- <div class="h" style="margin-top:12px"><span style="font:700 150px/1 P;letter-spacing:-.02em">680</span><span style="font:600 70px P;margin-left:18px">ชิ้น</span></div>
+ <div class="h" style="margin-top:12px"><span style="font:700 150px/1 P;letter-spacing:-.02em">2,380</span><span style="font:600 70px P;margin-left:18px">ชิ้น</span></div>
  <div class="h" style="font:400 38px B;margin-top:18px">ราว 2 ใน 10 ของขนมทั้งหมด <b style="font:700 40px P;color:#a87a33">22.6%</b></div>
 </div>
-<div class="abs" style="left:92px;right:92px;top:690px">${rows([['Classic Shio Pan','680','22.6',100],['Tiramisu Matcha (Homemade)','516','17.2',75.9],['Mochi Butter Bun','465','15.5',68.4],['Premium Banana Cheese Cake','363','12.1',53.4],['Noisette Financier','252','8.4',37.1]],'ชิ้น',0)}
- <div style="font:400 30px B;color:${DK};opacity:.65;margin-top:-4px">ช่วง 3 เดือนล่าสุด (ก.ย.–ธ.ค.)</div></div>${foot(5,0)}`);
+<div class="abs" style="left:92px;right:92px;top:690px">${rows([['Classic Shio Pan','2,380','22.6',100],['Tiramisu Matcha (Homemade)','1,806','17.2',75.9],['Mochi Butter Bun','1,628','15.5',68.4],['Premium Banana Cheese Cake','1,271','12.1',53.4],['Noisette Financier','882','8.4',37.1]],'ชิ้น',0)}
+ <div style="font:400 30px B;color:${DK};opacity:.65;margin-top:-4px">ประมาณการตลอดปี (1 เม.ย. – 10 ธ.ค. 2026)</div></div>${foot(5,0)}`);
 
 // 6 milk vs coconut
 S.push(`<div class="bg" style="background:#1a2f24"></div><div class="bg" style="top:280px;bottom:-280px;background-image:url(${ART}milkcoco.png)"></div>
