@@ -1,0 +1,95 @@
+// HIBI Wrapped 2026 carousel: Higgsfield art plates (../art, no text) + exact Thai text/numbers in HTML.
+// usage: node build.js   -> ../out/wrapped_0N.png (1080x1350)
+const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
+const ROOT=path.resolve(__dirname,'..');const ART='file://'+ROOT+'/art/';const OUT=ROOT+'/out';fs.mkdirSync(OUT,{recursive:true});
+const TOTAL=5;
+const F=(fam,file,w)=>`@font-face{font-family:${fam};font-weight:${w};src:url(file:///root/.fonts/${file}.woff2)}`;
+const css=[400,500,600,700].flatMap(w=>[F('P',`Prompt-${w}-thai`,w),F('P',`Prompt-${w}-latin`,w)]).join('')
+ +[400,600].flatMap(w=>[F('B',`IBMPlexSansThai-${w}-thai`,w),F('B',`IBMPlexSansThai-${w}-latin`,w)]).join('');
+const G='#d4a35a',CR='#f6f1e8',DK='#203a2e',SG='#d9e5d9';
+const base=`${css}
+*{box-sizing:border-box;margin:0}html,body{width:1080px;height:1350px;overflow:hidden}
+body{position:relative;font-family:B;-webkit-font-smoothing:antialiased}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.abs{position:absolute}.h{font-family:P;white-space:nowrap}
+.bar{position:absolute;top:44px;left:92px;right:92px;display:flex;gap:12px}.bar i{flex:1;height:7px;border-radius:4px}
+.foot{position:absolute;left:92px;right:92px;bottom:80px;display:flex;justify-content:space-between;align-items:center}
+.brand{font:600 30px P;letter-spacing:.32em}.pg{font:400 30px P;letter-spacing:.06em}
+.eb{font:500 38px P;color:${G}}`;
+const bar=(n,dark)=>`<div class="bar">${Array.from({length:TOTAL},(_,i)=>`<i style="background:${i<n?G:(dark?'#ffffff2e':'#2039302a')}"></i>`).join('')}</div>`;
+const foot=(n,dark)=>`<div class="foot" style="color:${dark?CR:DK}"><span class="brand">HIBI MATCHA</span><span class="pg" style="opacity:.75">${String(n).padStart(2,'0')} / ${String(TOTAL).padStart(2,'0')}</span></div>`;
+const rows=(items,unit,dark)=>items.map(([name,q,pct,w],i)=>`
+ <div style="margin-bottom:18px"><div style="display:flex;justify-content:space-between;font:500 33px P;color:${dark?CR:DK};white-space:nowrap">
+  <span>${i+1}. ${name}</span><span>${q} ${unit} · ${pct}%</span></div>
+  <div style="margin-top:14px;height:18px;border-radius:9px;background:${dark?'#ffffff1f':'#20393014'}"><div style="height:100%;width:${w}%;border-radius:9px;background:${i==0?G:(dark?SG:DK)}"></div></div></div>`).join('');
+
+const S=[];
+// 1 cover
+S.push(`<div class="bg" style="background:radial-gradient(120% 90% at 20% 10%,#2a3d2c 0%,#1d2f22 55%,#122016 100%)"></div>
+<div class="abs" style="right:-40px;bottom:40px;width:820px;height:1025px;background:url(${ART}cover.png) center/cover;-webkit-mask-image:radial-gradient(ellipse 48% 40% at 64% 70%,#000 55%,transparent 100%)"></div>${bar(1,1)}
+<div class="abs" style="left:92px;top:200px;color:${CR}">
+ <div class="eb">HIBI Matcha Cafe</div>
+ <div class="h" style="font:700 230px/1 P;color:${G};margin-top:22px;letter-spacing:-.02em">2026</div>
+ <div class="h" style="font:700 140px/1.02 P;margin-top:14px;letter-spacing:-.01em">HIBI<br>Wrapped</div>
+ <div class="h" style="font:600 64px/1.3 P;margin-top:40px">ปีนี้ของเรา กับคุณ</div>
+ <div style="font:400 36px/1.55 B;margin-top:22px;opacity:.88;white-space:nowrap">5 สาขา · 1 เม.ย. – 10 ธ.ค. 2026<br>ปัดไปดูสิ่งที่สูงที่สุดของ HIBI</div>
+</div>${foot(1,1)}`);
+// 2 cups + matcha used
+S.push(`<div class="bg" style="background-image:url(${ART}cups.png);background-position:center 70%"></div>
+<div class="bg" style="background:linear-gradient(180deg,#1a2f24 0%,#1a2f24f2 34%,#1a2f2400 58%,#1a2f2400 72%,#1a2f24cc 100%)"></div>${bar(2,1)}
+<div class="abs" style="left:92px;top:150px;color:${CR}">
+ <div class="eb">ทั้งปี 2026 เราเสิร์ฟไป</div>
+ <div class="h" style="font:600 64px/1.2 P;margin-top:34px;color:${SG}">ประมาณ</div>
+ <div class="h" style="margin-top:0"><span style="font:700 200px/1 P;color:${G};letter-spacing:-.02em">62,884</span><span style="font:600 84px P;margin-left:22px">แก้ว</span></div>
+</div>
+<div class="abs" style="left:92px;right:92px;top:880px;height:290px;background:${CR};border-radius:44px;box-shadow:0 30px 60px #0008;display:flex;align-items:center;padding:0 56px;gap:44px">
+ <svg width="140" height="190" viewBox="0 0 140 190"><rect x="6" y="2" width="128" height="30" rx="8" fill="${G}"/><rect x="14" y="28" width="112" height="160" rx="16" fill="#2c4a3b"/><rect x="34" y="72" width="72" height="72" rx="10" fill="${CR}"/><circle cx="70" cy="108" r="22" fill="#7ea15c"/></svg>
+ <div style="color:${DK}"><div style="font:400 36px B;opacity:.75">มัทฉะที่เราใช้ตลอดปี</div>
+  <div class="h"><span style="font:700 112px/1.05 P;letter-spacing:-.02em">314,000</span><span style="font:600 50px P;margin-left:16px">กรัม</span></div>
+  <div class="h" style="font:600 42px P;color:#a87a33">เท่ากับ 314 กิโลกรัม</div></div>
+</div>${foot(2,1)}`);
+// 3 origins
+const card=(img,chip,name,kanji,n)=>`<div style="position:relative;height:310px;border-radius:40px;overflow:hidden;background:url(${ART}${img}.png) center/cover">
+ <div style="position:absolute;inset:0;background:linear-gradient(180deg,#152a2066 0%,#152a20e6 78%)"></div>
+ <div style="position:absolute;right:30px;top:24px;font:700 64px/1 IPAPGothic;color:#ffffff30">${kanji}</div>
+ <div style="position:absolute;left:38px;top:36px;background:${G};color:${DK};font:500 28px P;padding:8px 22px;border-radius:999px;white-space:nowrap">${chip}</div>
+ <div class="h" style="--n:${n||'74px'};position:absolute;left:38px;bottom:84px;font:700 var(--n,74px)/1 P;color:${CR}">${name}</div>
+ <div style="position:absolute;left:38px;bottom:34px;display:flex;align-items:center;gap:16px;color:${CR};font:400 34px IPAPGothic"><span style="width:44px;height:4px;background:${G};display:inline-block"></span>${kanji}</div></div>`;
+S.push(`<div class="bg" style="background:${CR}"></div><div class="abs" style="right:-260px;top:-330px;width:720px;height:720px;border-radius:50%;background:${SG}"></div>${bar(3,0)}
+<div class="abs" style="left:92px;top:150px;color:${DK}">
+ <div class="eb" style="color:#a87a33">ต้นกำเนิดมัทฉะ HIBI</div>
+ <div class="h" style="font:700 84px/1.22 P;margin-top:22px">นำเข้ามัทฉะจาก<br>4 แหล่งปลูกของญี่ปุ่น</div>
+</div>
+<div class="abs" style="left:92px;right:92px;top:460px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
+ ${card('yame','เกาะคิวชู · Fukuoka','Yame','八女')}${card('uji','คันไซ · Kyoto','Uji','宇治')}
+ ${card('kagoshima','เกาะคิวชู','Kagoshima','鹿児島','62px')}${card('shizuoka','ภาคชูบุ','Shizuoka','静岡')}
+</div>
+<div class="abs" style="left:92px;top:1150px;font:400 36px B;color:${DK};white-space:nowrap">จาก 4 แหล่งปลูกมัทฉะชื่อดัง สู่แก้วของคุณที่ HIBI</div>${foot(3,0)}`);
+// 4 top drinks
+S.push(`<div class="bg" style="background-image:url(${ART}latte.png)"></div>
+<div class="bg" style="background:linear-gradient(180deg,#1a2f2400 0%,#1a2f2400 30%,#1a2f24b3 52%,#1a2f24 70%)"></div>${bar(4,1)}
+<div class="abs" style="left:92px;top:140px;color:${CR}">
+ <div class="eb">แก้วที่ถูกสั่งมากที่สุด</div>
+ <div class="h" style="font:700 80px/1.12 P;margin-top:22px">Matcha Latte<br>(Milk Whisk)</div>
+ <div class="h" style="margin-top:12px"><span style="font:700 150px/1 P;color:${G};letter-spacing:-.02em">1,889</span><span style="font:600 70px P;margin-left:18px">แก้ว</span></div>
+ <div class="h" style="font:400 38px B;margin-top:18px">ราว 1 ใน 5 ของเครื่องดื่มทั้งหมด <b style="font:700 40px P;color:${G}">20.8%</b></div>
+</div>
+<div class="abs" style="left:92px;right:92px;top:690px">${rows([['Matcha Latte (Milk Whisk)','1,889','20.8',100],['Hibi Cold Whisk Latte','1,460','16.1',77.3],['Clear Matcha Coconut','1,081','11.9',57.2],['Coconut on Cloud','735','8.1',38.9],['Yame Saemidori','437','4.8',23.1]],'แก้ว',1)}
+ <div style="font:400 30px B;color:${CR};opacity:.7;margin-top:-4px">ช่วง 3 เดือนล่าสุด (ก.ย.–ธ.ค.)</div></div>${foot(4,1)}`);
+// 5 top pastries
+S.push(`<div class="bg" style="background-image:url(${ART}shiopan.png)"></div>
+<div class="bg" style="background:linear-gradient(180deg,#f6f1e800 0%,#f6f1e800 28%,#f6f1e8cc 46%,#f6f1e8 62%)"></div>${bar(5,0)}
+<div class="abs" style="left:92px;top:140px;color:${DK}">
+ <div class="eb" style="color:#a87a33">ขนมคู่ใจ</div>
+ <div class="h" style="font:700 88px/1.12 P;margin-top:22px">Classic<br>Shio Pan</div>
+ <div class="h" style="margin-top:12px"><span style="font:700 150px/1 P;letter-spacing:-.02em">680</span><span style="font:600 70px P;margin-left:18px">ชิ้น</span></div>
+ <div class="h" style="font:400 38px B;margin-top:18px">ราว 2 ใน 10 ของขนมทั้งหมด <b style="font:700 40px P;color:#a87a33">22.6%</b></div>
+</div>
+<div class="abs" style="left:92px;right:92px;top:690px">${rows([['Classic Shio Pan','680','22.6',100],['Tiramisu Matcha (Homemade)','516','17.2',75.9],['Mochi Butter Bun','465','15.5',68.4],['Premium Banana Cheese Cake','363','12.1',53.4],['Noisette Financier','252','8.4',37.1]],'ชิ้น',0)}
+ <div style="font:400 30px B;color:${DK};opacity:.65;margin-top:-4px">ช่วง 3 เดือนล่าสุด (ก.ย.–ธ.ค.)</div></div>${foot(5,0)}`);
+
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1350},deviceScaleFactor:1});
+ for(let i=0;i<S.length;i++){const hf=`${OUT}/.slide.html`;fs.writeFileSync(hf,`<html><head><meta charset="utf-8"><style>${base}</style></head><body>${S[i]}</body></html>`);await p.goto('file://'+hf,{waitUntil:'load'});
+  await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(150);
+  await p.screenshot({path:`${OUT}/wrapped_0${i+1}.png`});}
+ fs.unlinkSync(`${OUT}/.slide.html`);await b.close();console.log('ok',S.length)})();
