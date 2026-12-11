@@ -95,13 +95,13 @@ S.push(`<div class="bg" style="background:#1a2f24"></div><div class="bg" style="
  <div class="eb">ศึกแห่งปี</div>
  <div class="h" style="font:700 96px/1.1 P;margin-top:18px">ทีมนม <span style="color:${G};font-size:64px">vs</span> ทีมมะพร้าว</div>
  <div style="display:flex;justify-content:space-between;margin-top:36px;white-space:nowrap">
-  <div><div style="font:500 34px P;color:${SG}">ทีมนม</div><div><span style="font:700 120px/1 P">3,349</span><span style="font:600 44px P;margin-left:12px">แก้ว</span></div></div>
-  <div style="text-align:right"><div style="font:500 34px P;color:${G}">ทีมมะพร้าว</div><div><span style="font:700 120px/1 P;color:${G}">1,816</span><span style="font:600 44px P;margin-left:12px">แก้ว</span></div></div></div>
+  <div><div style="font:500 34px P;color:${SG}">ทีมนม</div><div><span style="font:700 120px/1 P">11,722</span><span style="font:600 44px P;margin-left:12px">แก้ว</span></div></div>
+  <div style="text-align:right"><div style="font:500 34px P;color:${G}">ทีมมะพร้าว</div><div><span style="font:700 120px/1 P;color:${G}">6,356</span><span style="font:600 44px P;margin-left:12px">แก้ว</span></div></div></div>
  <div style="display:flex;height:22px;border-radius:11px;overflow:hidden;margin-top:26px"><div style="width:64.8%;background:${SG}"></div><div style="flex:1;background:${G}"></div></div>
  <div style="display:flex;justify-content:space-between;font:500 30px P;margin-top:10px;opacity:.85"><span>65%</span><span>35%</span></div>
  <div style="margin-top:34px;display:flex;align-items:center;gap:14px;white-space:nowrap"><span style="font:600 34px P;color:${G};margin-right:6px">ท็อปปิ้งฮิต</span>
   ${['Crispy Coco','Matcha Cloud','Milk Mochi'].map(t=>`<span style="font:500 30px P;background:#ffffff1c;border:2px solid #ffffff33;padding:8px 22px;border-radius:999px">${t}</span>`).join('')}</div>
- <div style="font:400 28px B;opacity:.7;margin-top:16px">ช่วง 3 เดือนล่าสุด (ก.ย.–ธ.ค.)</div>
+ <div style="font:400 28px B;opacity:.7;margin-top:16px">ประมาณการตลอดปี (1 เม.ย. – 10 ธ.ค. 2026)</div>
 </div>
 ${foot(6,1)}`);
 // 7 peaks
