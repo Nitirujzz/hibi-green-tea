@@ -2,7 +2,7 @@
 // usage: node build.js   -> ../out/wrapped_0N.png (1080x1350)
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 const ROOT=path.resolve(__dirname,'..');const ART='file://'+ROOT+'/art/';const OUT=ROOT+'/out';fs.mkdirSync(OUT,{recursive:true});
-const TOTAL=5;
+const TOTAL=9;
 const F=(fam,file,w)=>`@font-face{font-family:${fam};font-weight:${w};src:url(file:///root/.fonts/${file}.woff2)}`;
 const css=[400,500,600,700].flatMap(w=>[F('P',`Prompt-${w}-thai`,w),F('P',`Prompt-${w}-latin`,w)]).join('')
  +[400,600].flatMap(w=>[F('B',`IBMPlexSansThai-${w}-thai`,w),F('B',`IBMPlexSansThai-${w}-latin`,w)]).join('');
@@ -42,11 +42,11 @@ S.push(`<div class="bg" style="background-image:url(${ART}cups.png);background-p
  <div class="h" style="font:600 64px/1.2 P;margin-top:34px;color:${SG}">ประมาณ</div>
  <div class="h" style="margin-top:0"><span style="font:700 200px/1 P;color:${G};letter-spacing:-.02em">62,884</span><span style="font:600 84px P;margin-left:22px">แก้ว</span></div>
 </div>
-<div class="abs" style="left:92px;right:92px;top:880px;height:290px;background:${CR};border-radius:44px;box-shadow:0 30px 60px #0008;display:flex;align-items:center;padding:0 56px;gap:44px">
+<div class="abs" style="left:92px;right:92px;top:850px;height:330px;background:${CR};border-radius:44px;box-shadow:0 30px 60px #0008;display:flex;align-items:center;padding:0 56px;gap:44px">
  <svg width="140" height="190" viewBox="0 0 140 190"><rect x="6" y="2" width="128" height="30" rx="8" fill="${G}"/><rect x="14" y="28" width="112" height="160" rx="16" fill="#2c4a3b"/><rect x="34" y="72" width="72" height="72" rx="10" fill="${CR}"/><circle cx="70" cy="108" r="22" fill="#7ea15c"/></svg>
  <div style="color:${DK}"><div style="font:400 36px B;opacity:.75">มัทฉะที่เราใช้ตลอดปี</div>
   <div class="h"><span style="font:700 112px/1.05 P;letter-spacing:-.02em">314,000</span><span style="font:600 50px P;margin-left:16px">กรัม</span></div>
-  <div class="h" style="font:600 42px P;color:#a87a33">เท่ากับ 314 กิโลกรัม</div></div>
+  <div class="h" style="font:600 42px P;color:#a87a33">เท่ากับ 314 กิโลกรัม</div><div class="h" style="font:400 34px B;margin-top:6px;opacity:.75">เฉลี่ยประมาณ 5 กรัมต่อแก้ว</div></div>
 </div>${foot(2,1)}`);
 // 3 origins
 const card=(img,chip,name,kanji,n)=>`<div style="position:relative;height:310px;border-radius:40px;overflow:hidden;background:url(${ART}${img}.png) center/cover">
@@ -88,8 +88,62 @@ S.push(`<div class="bg" style="background-image:url(${ART}shiopan.png)"></div>
 <div class="abs" style="left:92px;right:92px;top:690px">${rows([['Classic Shio Pan','680','22.6',100],['Tiramisu Matcha (Homemade)','516','17.2',75.9],['Mochi Butter Bun','465','15.5',68.4],['Premium Banana Cheese Cake','363','12.1',53.4],['Noisette Financier','252','8.4',37.1]],'ชิ้น',0)}
  <div style="font:400 30px B;color:${DK};opacity:.65;margin-top:-4px">ช่วง 3 เดือนล่าสุด (ก.ย.–ธ.ค.)</div></div>${foot(5,0)}`);
 
+// 6 milk vs coconut
+S.push(`<div class="bg" style="background:#1a2f24"></div><div class="bg" style="top:280px;bottom:-280px;background-image:url(${ART}milkcoco.png)"></div>
+<div class="bg" style="background:linear-gradient(180deg,#1a2f24 0%,#1a2f24f0 44%,#1a2f2400 66%,#1a2f2400 86%,#1a2f24b3 100%)"></div>${bar(6,1)}
+<div class="abs" style="left:92px;right:92px;top:140px;color:${CR}">
+ <div class="eb">ศึกแห่งปี</div>
+ <div class="h" style="font:700 96px/1.1 P;margin-top:18px">ทีมนม <span style="color:${G};font-size:64px">vs</span> ทีมมะพร้าว</div>
+ <div style="display:flex;justify-content:space-between;margin-top:36px;white-space:nowrap">
+  <div><div style="font:500 34px P;color:${SG}">ทีมนม</div><div><span style="font:700 120px/1 P">3,349</span><span style="font:600 44px P;margin-left:12px">แก้ว</span></div></div>
+  <div style="text-align:right"><div style="font:500 34px P;color:${G}">ทีมมะพร้าว</div><div><span style="font:700 120px/1 P;color:${G}">1,816</span><span style="font:600 44px P;margin-left:12px">แก้ว</span></div></div></div>
+ <div style="display:flex;height:22px;border-radius:11px;overflow:hidden;margin-top:26px"><div style="width:64.8%;background:${SG}"></div><div style="flex:1;background:${G}"></div></div>
+ <div style="display:flex;justify-content:space-between;font:500 30px P;margin-top:10px;opacity:.85"><span>65%</span><span>35%</span></div>
+ <div style="margin-top:34px;display:flex;align-items:center;gap:14px;white-space:nowrap"><span style="font:600 34px P;color:${G};margin-right:6px">ท็อปปิ้งฮิต</span>
+  ${['Crispy Coco','Matcha Cloud','Milk Mochi'].map(t=>`<span style="font:500 30px P;background:#ffffff1c;border:2px solid #ffffff33;padding:8px 22px;border-radius:999px">${t}</span>`).join('')}</div>
+ <div style="font:400 28px B;opacity:.7;margin-top:16px">ช่วง 3 เดือนล่าสุด (ก.ย.–ธ.ค.)</div>
+</div>
+${foot(6,1)}`);
+// 7 peaks
+S.push(`<div class="bg" style="background:#1a2f24"></div><div class="bg" style="left:170px;right:-170px;background-image:url(${ART}june.png)"></div>
+<div class="bg" style="background:linear-gradient(100deg,#1a2f24 0%,#1a2f24 22%,#1a2f24e0 48%,#1a2f2400 74%)"></div>${bar(7,1)}
+<div class="abs" style="left:92px;top:150px;color:${CR}">
+ <div class="eb">จุดสูงสุดของปี</div>
+ <div style="font:400 32px B;opacity:.75;margin-top:8px">1 เม.ย. – 10 ธ.ค. 2026</div>
+ <div style="font:500 38px P;margin-top:60px;color:${SG}">เดือนที่คึกคักที่สุด</div>
+ <div class="h" style="font:700 230px/1.05 P;color:${G}">มิ.ย.</div>
+ <div class="h" style="font:600 60px P;margin-top:-6px">มิถุนายน</div>
+ <div style="display:flex;align-items:center;gap:40px;margin-top:80px">
+  <div style="width:220px;height:240px;border-radius:32px;overflow:hidden;background:${CR};box-shadow:0 20px 40px #0007;text-align:center">
+   <div style="background:${G};color:${DK};font:600 38px/70px P">มิ.ย.</div><div style="font:700 130px/170px P;color:${DK}">12</div></div>
+  <div><div style="font:500 38px P;color:${SG}">วันที่พีกที่สุด</div><div class="h" style="font:700 64px/1.2 P">ศุกร์ 12 มิ.ย.</div></div>
+ </div>
+</div>${foot(7,1)}`);
+// 8 branches
+const bc=(top,body)=>`<div class="abs" style="left:92px;right:92px;top:${top}px;height:255px;border-radius:40px;padding:0 50px;display:flex;align-items:center;gap:44px;${body[0]}">${body[1]}</div>`;
+S.push(`<div class="bg" style="background:${CR}"></div><div class="abs" style="right:-260px;top:-330px;width:720px;height:720px;border-radius:50%;background:${SG}"></div>${bar(8,0)}
+<div class="abs" style="left:92px;top:140px;color:${DK}"><div class="eb" style="color:#a87a33">5 สาขาของเรา</div>
+ <div class="h" style="font:700 84px/1.2 P;margin-top:16px">สาขาแห่งปี</div></div>
+${bc(360,[`background:${DK};color:${CR}`,`<svg width="190" height="190" style="flex:none;margin:0 55px" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#ffffff22" stroke-width="5"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="${G}" stroke-width="5" stroke-dasharray="30 70" stroke-dashoffset="25" stroke-linecap="round"/><text x="21" y="24.5" text-anchor="middle" font-family="P" font-weight="700" font-size="10" fill="${CR}">3/10</text></svg>
+ <div><div style="font:500 34px P;color:${G}">สาขาอันดับ 1</div><div class="h" style="font:700 88px/1.15 P">สามย่าน</div><div style="font:400 32px B;opacity:.85">ราว 3 ใน 10 ของยอดทั้งปี</div></div>`])}
+${bc(645,[`background:#fff;color:${DK};box-shadow:0 14px 40px #20393014`,`<div class="h" style="font:700 104px/1 P;color:#a87a33;width:300px;flex:none">+38%</div>
+ <div><div style="font:500 34px P;opacity:.7">โตเร็วที่สุด</div><div class="h" style="font:700 80px/1.15 P">นาคนิวาส 48</div></div>`])}
+${bc(930,[`background:${SG};color:${DK}`,`<div style="width:300px;flex:none;text-align:center"><div class="h" style="font:700 140px/1 P">29</div><div style="font:600 34px P">วันติด</div></div>
+ <div><div style="font:500 34px P;opacity:.7">สตรีคยาวที่สุด</div><div class="h" style="font:700 72px/1.15 P">นวมินทร์ 111</div><div style="font:400 32px B;opacity:.8">คึกคักต่อเนื่อง 29 วัน</div></div>`])}
+${foot(8,0)}`);
+// 9 thanks
+S.push(`<div class="bg" style="background:#1a2f24"></div><div class="bg" style="top:200px;bottom:-200px;background-image:url(${ART}cheers.png)"></div>
+<div class="bg" style="background:linear-gradient(180deg,#1a2f24 0%,#1a2f24 36%,#1a2f2400 62%,#1a2f2400 84%,#1a2f24d9 100%)"></div>${bar(9,1)}
+<div class="abs" style="left:92px;right:92px;top:140px;color:${CR}">
+ <div class="eb">HIBI Wrapped 2026</div>
+ <div class="h" style="font:700 120px/1.1 P;margin-top:22px">ขอบคุณทุกแก้ว</div>
+ <div class="h" style="font:700 120px/1.1 P;color:${G}">ในปี 2026</div>
+ <div style="font:400 38px/1.5 B;margin-top:26px;opacity:.9">ที่ทำให้ปีนี้ของ HIBI มีความหมาย<br>เจอกันอีกในปีหน้านะ</div>
+ <div style="font:600 36px P;color:${G};margin-top:22px">#HIBIWrapped #HIBIMatchaCafe</div>
+</div>${foot(9,1)}`);
+
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1350},deviceScaleFactor:1});
  for(let i=0;i<S.length;i++){const hf=`${OUT}/.slide.html`;fs.writeFileSync(hf,`<html><head><meta charset="utf-8"><style>${base}</style></head><body>${S[i]}</body></html>`);await p.goto('file://'+hf,{waitUntil:'load'});
   await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(150);
-  await p.screenshot({path:`${OUT}/wrapped_0${i+1}.png`});}
+  await p.screenshot({path:`${OUT}/wrapped_${String(i+1).padStart(2,'0')}.png`});}
  fs.unlinkSync(`${OUT}/.slide.html`);await b.close();console.log('ok',S.length)})();
