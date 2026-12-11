@@ -72,7 +72,6 @@ S.push(`<div class="bg" style="background-image:url(${ART}latte.png)"></div>
  <div class="eb">แก้วที่ถูกสั่งมากที่สุด</div>
  <div class="h" style="font:700 80px/1.12 P;margin-top:22px">Matcha Latte<br>(Milk Whisk)</div>
  <div class="h" style="margin-top:12px"><span style="font:700 150px/1 P;color:${G};letter-spacing:-.02em">6,612</span><span style="font:600 70px P;margin-left:18px">แก้ว</span></div>
- <div class="h" style="font:400 38px B;margin-top:18px">ราว 1 ใน 5 ของเครื่องดื่มทั้งหมด <b style="font:700 40px P;color:${G}">20.8%</b></div>
 </div>
 <div class="abs" style="left:92px;right:92px;top:690px">${rows([['Matcha Latte (Milk Whisk)','6,612','20.8',100],['Hibi Cold Whisk Latte','5,110','16.1',77.3],['Clear Matcha Coconut','3,784','11.9',57.2],['Coconut on Cloud','2,573','8.1',38.9],['Yame Saemidori','1,530','4.8',23.1]],'แก้ว',1)}
  <div style="font:400 30px B;color:${CR};opacity:.7;margin-top:-4px">ประมาณการตลอดปี (1 เม.ย. – 10 ธ.ค. 2026)</div></div>${foot(4,1)}`);
