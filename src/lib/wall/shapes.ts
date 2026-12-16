@@ -50,8 +50,15 @@ export const MAX_IMAGE_BYTES = 400_000
 export const MAX_ON_WALL = { portrait: 55, landscape: 60 } as const
 /** How many recent drawings the wall loads to rotate older ones back in. */
 export const WALL_POOL_SIZE = 300
-/** Every this many ms, one drawing that has been up the longest swaps out for an older one. */
+/**
+ * One drawing that has been up the longest swaps out for one waiting off the wall. The pace
+ * follows the queue: every waiting drawing should come round within ROTATE_CYCLE_MS (200 guests
+ * on a 60-drawing wall: a swap every 3 s), but never faster than ROTATE_MIN_MS or slower than
+ * ROTATE_EVERY_MS.
+ */
 export const ROTATE_EVERY_MS = 9000
+export const ROTATE_MIN_MS = 3000
+export const ROTATE_CYCLE_MS = 6 * 60 * 1000
 /** Every this many ms the wall bursts one drawing it picks at random, so the screen stays lively. */
 export const AUTO_BURST_EVERY_MS = 3 * 60 * 1000
 /** The title (logo, "Christmas Wish Wall" and its line) fades out this often, so drawings can use the middle... */

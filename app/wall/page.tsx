@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
 import { listenWallChannel } from '@/lib/wall/realtime'
-import { AUTO_BURST_EVERY_MS, MAX_ON_WALL, ROTATE_EVERY_MS, SELFIE_SHAPE_ID, TITLE_CYCLE_MS, TITLE_OFF_MS } from '@/lib/wall/shapes'
+import { AUTO_BURST_EVERY_MS, MAX_ON_WALL, ROTATE_CYCLE_MS, ROTATE_EVERY_MS, ROTATE_MIN_MS, SELFIE_SHAPE_ID, TITLE_CYCLE_MS, TITLE_OFF_MS } from '@/lib/wall/shapes'
 import { wallSound } from '@/lib/wall/sound'
 import { brand } from '@/lib/wall/brand'
 
@@ -274,10 +274,16 @@ export default function WallPage() {
   }, [])
 
   // Rotation: when there are more drawings than fit, swap the one that has been up
-  // longest for the drawing that has been off the wall longest
+  // longest for the drawing that has been off the wall longest. The more are waiting,
+  // the faster it swaps, so everyone's drawing comes round within a few minutes.
   useEffect(() => {
+    let last = Date.now()
     const t = setInterval(() => {
       if (queue.current.length) return // let new arrivals have the moment
+      const waitingNow = Math.max(1, pool.current.length - MAX_ON_WALL[layoutRef.current])
+      const every = Math.min(ROTATE_EVERY_MS, Math.max(ROTATE_MIN_MS, ROTATE_CYCLE_MS / waitingNow))
+      if (Date.now() - last < every) return
+      last = Date.now()
       setOnWall((prev) => {
         const onIds = new Set(prev.map((d) => d.id))
         const waiting = pool.current.filter((d) => !onIds.has(d.id))
@@ -291,7 +297,7 @@ export default function WallPage() {
         const base = out && prev.length >= MAX_ON_WALL[layoutRef.current] ? prev.filter((d) => d.id !== out.id) : prev
         return putOnWall(base, incoming)
       })
-    }, ROTATE_EVERY_MS)
+    }, 500)
     return () => clearInterval(t)
   }, [])
 

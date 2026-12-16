@@ -28,7 +28,13 @@ function sampleImage(shapeIndex: number, colorIndex: number) {
     `<g fill="#fff294"><circle cx="34" cy="40" r="3"/><circle cx="64" cy="36" r="2.4"/><circle cx="52" cy="78" r="2.6"/></g></svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
-seed(SAMPLES.map(([si, ci, name, message]) => ({ shape: brand.shapes[si % brand.shapes.length].id, color: brand.colors[ci % brand.colors.length].id, name, message, imageUrl: sampleImage(si, ci) })))
+// ?seed=200 fills the wall with that many drawings, to see a full event (half of them lambs, which walk)
+const extra = Math.min(500, Number(new URLSearchParams(location.search).get('seed')) || 0)
+const samples: [number, number, string | null, string][] = [
+  ...SAMPLES,
+  ...Array.from({ length: extra }, (_, i): [number, number, string | null, string] => [i % 2 ? i % brand.shapes.length : 0, i % brand.colors.length, `แขก ${i + 1}`, SAMPLES[i % SAMPLES.length][3]]),
+]
+seed(samples.map(([si, ci, name, message]) => ({ shape: brand.shapes[si % brand.shapes.length].id, color: brand.colors[ci % brand.colors.length].id, name, message, imageUrl: sampleImage(si, ci) })))
 
 type View = 'both' | 'wall' | 'phone'
 

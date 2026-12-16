@@ -358,19 +358,34 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
           for (const [x0, x1] of legs.runs) c.rect(u(x0 - 1), u(legs.hip), u(x1 + 1) - u(x0 - 1), px - u(legs.hip))
         })
         legs.runs.forEach(([x0, x1], i) => {
+          // each leg gets a small canvas of its own, just big enough for the leg and its shadow
+          const lx = u(x0 - 1)
+          const ly = u(legs.hip - 5)
+          const lw = u(x1 + 1) - lx
+          const lh = px - ly
           const leg = document.createElement('canvas')
+          leg.width = Math.max(1, Math.round(lw))
+          leg.height = Math.max(1, Math.round(lh))
+          const pct = (v: number) => `${(v / px) * 120 - 10}%`
           Object.assign(leg.style, {
             position: 'absolute',
-            left: '-10%',
-            top: '-10%',
-            width: '120%',
-            height: '120%',
+            left: pct(lx),
+            top: pct(ly),
+            width: `${(lw / px) * 120}%`,
+            height: `${(lh / px) * 120}%`,
             display: 'block',
-            transformOrigin: `${at((x0 + x1) / 2)}% ${at(legs.hip - 2)}%`,
+            // swing from the hip
+            transformOrigin: `50% ${((u(legs.hip - 2) - ly) / lh) * 100}%`,
             animation: `wallLegSwing .62s ease-in-out ${i % 2 ? '-.31s' : '0s'} infinite`,
           })
           el.insertBefore(leg, cv)
-          paint(leg, (c) => c.rect(u(x0 - 1), u(legs.hip - 5), u(x1 + 1) - u(x0 - 1), px - u(legs.hip - 5)))
+          const c = leg.getContext('2d')
+          if (!c) return
+          c.translate(-lx, -ly)
+          c.shadowColor = 'rgba(0,0,0,.35)'
+          c.shadowBlur = 10 * dpr
+          c.shadowOffsetY = 6 * dpr
+          c.drawImage(img, pad, pad, span, span)
         })
       }
       probe.src = item.image

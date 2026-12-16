@@ -31,7 +31,7 @@ const json = (body: unknown, status = 200) =>
 
 /** A few drawings already on the wall, so the demo does not start empty. */
 export function seed(items: { shape: string; color: string; name: string | null; message: string | null; imageUrl: string }[]) {
-  const t = Date.now() - 60_000
+  const t = Date.now() - (items.length + 60) * 1000 // all already up when the page opens
   items.forEach((it, i) => rows.push({ ...it, id: `seed-${i}`, visibleAt: new Date(t + i * 1000).toISOString(), device: null }))
 }
 
