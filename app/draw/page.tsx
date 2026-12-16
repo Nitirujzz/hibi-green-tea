@@ -794,7 +794,10 @@ async function makeStoryImage(drawing: HTMLCanvasElement, name: string, message:
   ctx.restore()
   if (!brand.images.storyHasCard && brand.mascot) {
     const m = await loadImage(brand.mascot.peek).catch(() => null)
-    if (m) ctx.drawImage(m, cx + box / 2 - 150, cy + box / 2 - 150, 260, (260 * m.height) / m.width)
+    if (m) {
+      const k = 260 / Math.max(m.width, m.height) // fit in 260 px, whatever its shape
+      ctx.drawImage(m, cx + box / 2 - 150, cy + box / 2 - 150, m.width * k, m.height * k)
+    }
   }
 
   const thai = thaiFont.style.fontFamily
