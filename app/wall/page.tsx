@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import makeQrMatrix from '@/lib/wall/qrcode'
 import { createWallEngine, type Rect, type WallEngine } from '@/lib/wall/engine'
 import { listenWallChannel } from '@/lib/wall/realtime'
-import { AUTO_BURST_EVERY_MS, MAX_ON_WALL, ROTATE_EVERY_MS, TITLE_CYCLE_MS, TITLE_OFF_MS } from '@/lib/wall/shapes'
+import { AUTO_BURST_EVERY_MS, MAX_ON_WALL, ROTATE_EVERY_MS, SELFIE_SHAPE_ID, TITLE_CYCLE_MS, TITLE_OFF_MS } from '@/lib/wall/shapes'
 import { wallSound } from '@/lib/wall/sound'
-import { brand } from '@/lib/wall/brand'
+import { brand, LAMB_LEGS } from '@/lib/wall/brand'
 
 type Drawing = {
   id: string
@@ -146,7 +146,15 @@ export default function WallPage() {
 
   // Keep the engine in step with what is on the wall
   useEffect(() => {
-    engineRef.current?.sync(onWall.map((d) => ({ id: d.id, image: d.imageUrl, caption: d.message, name: d.name })))
+    engineRef.current?.sync(
+      onWall.map((d) => ({
+        id: d.id,
+        image: d.imageUrl,
+        caption: d.message,
+        name: d.name,
+        legs: d.shape === 'lamb' || (d.shape === SELFIE_SHAPE_ID && brand.selfie.frame === 'lamb') ? LAMB_LEGS : null,
+      })),
+    )
   }, [onWall])
 
   // Trim to the screen's capacity when the orientation changes

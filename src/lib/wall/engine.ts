@@ -16,7 +16,9 @@ import { brand, hexA } from './brand'
  * caption: the guest's short wish, always shown under the drawing (at most two lines).
  * name: shown only while the mouse is over the drawing.
  */
-export type WallEngineItem = { id: string; image: string; caption?: string | null; name?: string | null }
+/** Legs to cut out of the picture and walk, in 0..100 picture units (a lamb). */
+export type WallLegs = { xs: readonly number[]; cut: number; bottom: number; w: number }
+export type WallEngineItem = { id: string; image: string; caption?: string | null; name?: string | null; legs?: WallLegs | null }
 export type Rect = { left: number; top: number; right: number; bottom: number }
 
 export type WallEngineOptions = {
@@ -72,6 +74,7 @@ type Body = {
   lastTap: number
   launch: number // seconds left of a tap launch: faster, less pull toward home
   popped: boolean // burst into glitter, hidden until it grows back
+  walks: boolean // has walking legs: waddles side to side with little hops
 }
 
 type Flake = { x: number; y: number; r: number; vy: number; amp: number; ph: number; rot: number; vr: number; crystal: boolean }
@@ -235,6 +238,15 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     return best
   }
 
+  // the keyframes for walking legs, added to the page once
+  function ensureLegStyle() {
+    if (document.getElementById('wall-leg-style')) return
+    const st = document.createElement('style')
+    st.id = 'wall-leg-style'
+    st.textContent = '@keyframes wallLegSwing { 0%, 100% { transform: rotate(16deg) } 50% { transform: rotate(-16deg) } }'
+    document.head.appendChild(st)
+  }
+
   function addBody(item: WallEngineItem) {
     const el = document.createElement('div')
     const size = opts.sizeFor(item.id, W, H)
@@ -258,17 +270,55 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     cv.dataset.wallItem = item.id
     Object.assign(cv.style, { position: 'absolute', left: '-10%', top: '-10%', width: '120%', height: '120%', display: 'block' })
     el.appendChild(cv)
+    // A lamb's legs are cut out into their own canvases, behind the body, and swing in turn
+    const legs = item.legs && !calm ? item.legs : null
+    const legCanvases = legs
+      ? legs.xs.map((x, i) => {
+          const leg = document.createElement('canvas')
+          // the picture fills 1/12..11/12 of the canvas; swing each leg from its hip
+          const at = (u: number) => (1 / 12 + (u / 100) * (10 / 12)) * 100
+          Object.assign(leg.style, {
+            position: 'absolute',
+            left: '-10%',
+            top: '-10%',
+            width: '120%',
+            height: '120%',
+            display: 'block',
+            transformOrigin: `${at(x)}% ${at(legs.cut - 4)}%`,
+            animation: `wallLegSwing .62s ease-in-out ${i % 2 ? '-.31s' : '0s'} infinite`,
+          })
+          el.insertBefore(leg, cv)
+          return leg
+        })
+      : []
+    if (legs) ensureLegStyle()
     img.onload = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       const px = Math.round(size * 1.2 * dpr)
-      cv.width = cv.height = px
-      const c = cv.getContext('2d')
-      if (!c) return
       const pad = px / 12
-      c.shadowColor = 'rgba(0,0,0,.35)'
-      c.shadowBlur = 10 * dpr
-      c.shadowOffsetY = 6 * dpr
-      c.drawImage(img, pad, pad, px - pad * 2, px - pad * 2)
+      const span = px - pad * 2
+      const paint = (target: HTMLCanvasElement, clip?: (c: CanvasRenderingContext2D) => void) => {
+        target.width = target.height = px
+        const c = target.getContext('2d')
+        if (!c) return
+        if (clip) {
+          c.beginPath()
+          clip(c)
+          c.clip()
+        }
+        c.shadowColor = 'rgba(0,0,0,.35)'
+        c.shadowBlur = 10 * dpr
+        c.shadowOffsetY = 6 * dpr
+        c.drawImage(img, pad, pad, span, span)
+      }
+      const u = (v: number) => pad + (v / 100) * span
+      if (!legs) return paint(cv)
+      // the body: everything above the hips
+      paint(cv, (c) => c.rect(0, 0, px, u(legs.cut)))
+      // each leg: its column from a little above the hips down to the hoof (and its shadow)
+      legs.xs.forEach((x, i) =>
+        paint(legCanvases[i], (c) => c.rect(u(x - legs.w / 2 - 1.5), u(legs.cut - 6), u(legs.w + 3) - pad, px - u(legs.cut - 6))),
+      )
     }
     img.src = item.image
     // Guest text is set with textContent, so it always stays plain text.
@@ -280,7 +330,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       Object.assign(tag.style, {
         position: 'absolute',
         left: '50%',
-        top: '95%',
+        top: legs ? '101%' : '95%', // under a lamb's hooves
         transform: 'translateX(-50%)',
         width: 'max-content',
         maxWidth: `${Math.round(size * 1.25)}px`,
@@ -376,6 +426,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       lastTap: 0,
       launch: 0,
       popped: false,
+      walks: !!item.legs && !calm,
     }
     bodies.set(item.id, b)
     return b
@@ -573,10 +624,17 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       const a = b.appear
       const grow = a >= 1 ? 1 : 1 + 2.7 * Math.pow(a - 1, 3) + 1.7 * Math.pow(a - 1, 2) // ease-out-back
       const breathe = 1 + Math.sin(t * 1.7 + b.p3) * 0.015
-      const bob = Math.sin(t * 1.3 + b.p1) * 3
+      let bob = Math.sin(t * 1.3 + b.p1) * 3
+      let rot = b.rot
+      if (b.walks) {
+        // a waddle in step with the legs (.62 s a stride): rock side to side, hop on each step
+        const step = (t * Math.PI * 2) / 0.62
+        rot += Math.sin(step) * 5
+        bob -= Math.abs(Math.sin(step)) * b.size * 0.03
+      }
       const sx = grow * breathe * (1 + b.squash)
       const sy = grow * breathe * (1 - b.squash)
-      b.el.style.transform = `translate3d(${b.x - b.size / 2}px,${b.y - b.size / 2 + bob}px,0) rotate(${b.rot}deg) scale(${sx},${sy})`
+      b.el.style.transform = `translate3d(${b.x - b.size / 2}px,${b.y - b.size / 2 + bob}px,0) rotate(${rot}deg) scale(${sx},${sy})`
     }
 
     // particles

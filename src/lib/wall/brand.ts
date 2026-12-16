@@ -95,14 +95,24 @@ export type Brand = {
 function circle(x: number, y: number, r: number) {
   return `M${x - r} ${y} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`
 }
-// A fluffy lamb: wool body, round head, ears and four legs
+/**
+ * Where a lamb's four legs are, in 0..100 drawing units. Both the lamb outline and the
+ * lamb selfie keep everything else above `cut`, so the wall can cut the legs out of
+ * the picture and walk them (see engine.ts).
+ */
+export const LAMB_LEGS = { xs: [35, 45, 55, 65], top: 74, cut: 84, bottom: 97, w: 7.5 } as const
+
+// A fluffy lamb: wool body, a big round head, ears, a tail puff and four legs
 const LAMB_PATH = [
-  ...[[30, 62, 13], [44, 56, 14], [58, 56, 14], [72, 62, 13], [36, 74, 13], [52, 76, 14], [68, 74, 13], [50, 64, 18]].map(([x, y, r]) => circle(x, y, r)),
-  circle(50, 32, 18),
-  ...[[38, 16, 7], [50, 12, 8], [62, 16, 7]].map(([x, y, r]) => circle(x, y, r)),
-  circle(28, 30, 7),
-  circle(72, 30, 7),
-  ...[30, 42, 56, 68].map((x) => `M${x} 80 v16 h6 v-16 Z`),
+  ...[[30, 60, 12], [43, 54, 13], [57, 54, 13], [70, 60, 12], [36, 71, 12], [50, 72, 12], [64, 71, 12], [50, 63, 16]].map(([x, y, r]) =>
+    circle(x, y, r),
+  ),
+  circle(80, 56, 6),
+  circle(50, 33, 20),
+  ...[[38, 15, 7], [50, 11, 8], [62, 15, 7]].map(([x, y, r]) => circle(x, y, r)),
+  circle(26, 33, 7),
+  circle(74, 33, 7),
+  ...LAMB_LEGS.xs.map((x) => `M${x - LAMB_LEGS.w / 2} ${LAMB_LEGS.top} v${LAMB_LEGS.bottom - LAMB_LEGS.top} h${LAMB_LEGS.w} v${LAMB_LEGS.top - LAMB_LEGS.bottom} Z`),
 ].join(' ')
 
 const HIBI: Brand = {

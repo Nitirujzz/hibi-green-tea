@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { displayFont, thaiFont } from '@/lib/wall/fonts'
-import { brand, hexA } from '@/lib/wall/brand'
+import { brand, hexA, LAMB_LEGS } from '@/lib/wall/brand'
 import { wallSound } from '@/lib/wall/sound'
 import Booth from './Booth'
 import {
@@ -371,42 +371,57 @@ function paintLambSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTM
   const { cx, cy, r } = LAMB_FACE
   const dark = lightness(wool) < 0.4
   const line = dark ? '#2b1d17' : '#4a3328'
-  const hoof = dark ? '#1f1510' : '#5b3f31'
+  const leg = dark ? '#3a2a22' : '#6e4d3d'
+  const hoof = dark ? '#1f1510' : '#3d2a21'
   ctx.clearRect(0, 0, size, size)
   ctx.save()
   ctx.scale(size / 100, size / 100)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
 
-  // legs
-  for (const x of [33, 43, 57, 67]) {
-    ctx.fillStyle = hoof
+  // four little legs with dark hooves (the wall walks them, so keep them below LAMB_LEGS.cut)
+  for (const x of LAMB_LEGS.xs) {
+    const w = LAMB_LEGS.w
+    const top = LAMB_LEGS.top
+    const bottom = LAMB_LEGS.bottom - 1
+    ctx.fillStyle = leg
     ctx.strokeStyle = line
-    ctx.lineWidth = 1.4
+    ctx.lineWidth = 1.3
     ctx.beginPath()
-    ctx.roundRect(x - 3.4, 80, 6.8, 15, 3)
+    ctx.roundRect(x - w / 2, top, w, bottom - top, w / 2)
     ctx.fill()
     ctx.stroke()
+    ctx.fillStyle = hoof
+    ctx.beginPath()
+    ctx.roundRect(x - w / 2, bottom - 4.2, w, 4.2, [0, 0, w / 2, w / 2])
+    ctx.fill()
+    // a shine on each hoof
+    ctx.fillStyle = 'rgba(255,255,255,.35)'
+    ctx.beginPath()
+    ctx.ellipse(x - 1.4, bottom - 2.4, 1.1, 0.7, 0, 0, Math.PI * 2)
+    ctx.fill()
   }
-  // wool body
-  const body: [number, number, number][] = [[50, 74, 15], ...woolPuffs(50, 74, 24, 11, 12, 8)]
+  // a tail puff peeking out on the right
+  paintCloud(ctx, [[79, 66, 5], [82, 62, 3.6]], wool, line, 1)
+  // a round, fluffy body that ends above the hips
+  const body: [number, number, number][] = [[50, 71, 13], ...woolPuffs(50, 71, 22, 7.5, 12, 7)]
   paintCloud(ctx, body, wool, line, 1.1)
 
-  // ears, behind the head
+  // floppy ears, behind the head
   for (const side of [-1, 1]) {
     ctx.save()
-    ctx.translate(cx + side * 27, cy - 3)
-    ctx.rotate(side * 0.5)
+    ctx.translate(cx + side * 25, cy + 2)
+    ctx.rotate(side * 0.95)
     ctx.fillStyle = wool
     ctx.strokeStyle = line
     ctx.lineWidth = 1.6
     ctx.beginPath()
-    ctx.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2)
+    ctx.ellipse(0, 0, 10, 5.2, 0, 0, Math.PI * 2)
     ctx.fill()
     ctx.stroke()
-    ctx.fillStyle = '#f6b3bd'
+    ctx.fillStyle = '#f7a9b6'
     ctx.beginPath()
-    ctx.ellipse(side * 1.5, 0, 5.5, 2.6, 0, 0, Math.PI * 2)
+    ctx.ellipse(side * 1.8, 0, 6, 2.7, 0, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
   }
@@ -434,35 +449,64 @@ function paintLambSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTM
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
   ctx.stroke()
-  // a little wool fringe over the top of the face
+  // a little wool fringe over the top of the face, with a curl
   paintCloud(ctx, [[cx - 8, cy - r + 1, 5], [cx, cy - r - 0.5, 5.6], [cx + 8, cy - r + 1, 5]], wool, line, 0.9)
+  ctx.strokeStyle = line
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.arc(cx + 0.6, cy - r - 1.2, 1.8, Math.PI * 0.9, Math.PI * 2.3)
+  ctx.stroke()
+  // a red bow on the wool, top left
+  ctx.save()
+  ctx.translate(cx - 13, cy - r - 2)
+  ctx.rotate(-0.35)
+  ctx.fillStyle = '#c8323a'
+  ctx.strokeStyle = '#6e1519'
+  ctx.lineWidth = 0.9
+  for (const side of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.quadraticCurveTo(side * 6, -4.5, side * 6.5, 0)
+    ctx.quadraticCurveTo(side * 6, 4.5, 0, 0)
+    ctx.fill()
+    ctx.stroke()
+  }
+  ctx.beginPath()
+  ctx.arc(0, 0, 1.6, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  ctx.restore()
 
-  // red scarf with a gold bell
+  // a soft red scarf with a gold bell (ends above the hips)
   ctx.fillStyle = '#a3242a'
   ctx.strokeStyle = '#5e1316'
   ctx.lineWidth = 1.2
   ctx.beginPath()
-  ctx.moveTo(30, 64)
-  ctx.quadraticCurveTo(50, 72, 70, 64)
-  ctx.lineTo(71, 70)
-  ctx.quadraticCurveTo(50, 78, 29, 70)
+  ctx.moveTo(31, 63)
+  ctx.quadraticCurveTo(50, 70, 69, 63)
+  ctx.lineTo(70, 68.5)
+  ctx.quadraticCurveTo(50, 76, 30, 68.5)
   ctx.closePath()
   ctx.fill()
   ctx.stroke()
   ctx.beginPath()
-  ctx.moveTo(60, 70)
-  ctx.lineTo(66, 70)
-  ctx.lineTo(68, 86)
-  ctx.lineTo(61, 86)
+  ctx.moveTo(60, 69)
+  ctx.lineTo(66, 68.5)
+  ctx.lineTo(67, 81)
+  ctx.lineTo(61, 81)
   ctx.closePath()
   ctx.fill()
   ctx.stroke()
   ctx.fillStyle = '#e2b04a'
   ctx.strokeStyle = '#8a6420'
   ctx.beginPath()
-  ctx.arc(50, 75, 3.6, 0, Math.PI * 2)
+  ctx.arc(50, 73, 3.4, 0, Math.PI * 2)
   ctx.fill()
   ctx.stroke()
+  ctx.fillStyle = '#8a6420'
+  ctx.beginPath()
+  ctx.arc(50, 74.2, 0.8, 0, Math.PI * 2)
+  ctx.fill()
 
   // two sparkles
   ctx.fillStyle = brand.theme.gold
