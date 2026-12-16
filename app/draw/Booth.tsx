@@ -36,6 +36,31 @@ function loadImg(src: string) {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+// Wait until the video shows real frames (at most 4 s)
+function videoReady(v: HTMLVideoElement): Promise<boolean> {
+  if (v.videoWidth) return Promise.resolve(true)
+  return new Promise((done) => {
+    const ok = () => {
+      if (!v.videoWidth) return
+      clean()
+      done(true)
+    }
+    const t = setTimeout(() => {
+      clean()
+      done(!!v.videoWidth)
+    }, 4000)
+    const clean = () => {
+      clearTimeout(t)
+      v.removeEventListener('loadedmetadata', ok)
+      v.removeEventListener('playing', ok)
+      v.removeEventListener('resize', ok)
+    }
+    v.addEventListener('loadedmetadata', ok)
+    v.addEventListener('playing', ok)
+    v.addEventListener('resize', ok)
+  })
+}
+
 export default function Booth({ card, onBack, onFace }: Props) {
   const booth = brand.booth!
   const win = booth.window
@@ -84,11 +109,12 @@ export default function Booth({ card, onBack, onFace }: Props) {
         if (stop) return s.getTracks().forEach((t) => t.stop())
         stream = s
         const v = videoRef.current
-        if (v) {
-          v.srcObject = s
-          await v.play().catch(() => undefined)
-        }
-        setCamState('ready')
+        if (!v) return
+        v.srcObject = s
+        await v.play().catch(() => undefined)
+        // ready only once frames arrive (some phones need a moment, or a tap, to start the video)
+        if (!(await videoReady(v)) && !stop) return setCamState('failed')
+        if (!stop) setCamState('ready')
       })
       .catch(() => !stop && setCamState('failed'))
     return () => {
@@ -141,7 +167,15 @@ export default function Booth({ card, onBack, onFace }: Props) {
 
   async function shoot() {
     const v = videoRef.current
-    if (!v || !v.videoWidth) return
+    if (!v) return
+    if (!v.videoWidth) {
+      await v.play().catch(() => undefined)
+      if (!(await videoReady(v))) {
+        setCamState('failed')
+        setNote('กล้องยังไม่พร้อม ลองกด “ถ่ายด้วยกล้องมือถือ” แทนนะ')
+        return
+      }
+    }
     setPhase('shooting')
     const taken: HTMLCanvasElement[] = []
     for (let i = 0; i < booth.shots; i++) {
@@ -337,7 +371,9 @@ export default function Booth({ card, onBack, onFace }: Props) {
               {camState !== 'ready' && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-w-on-primary/90">
                   <span className="text-4xl">{camState === 'starting' ? '📷' : '🙈'}</span>
-                  {camState === 'starting' ? 'กำลังเปิดกล้อง… กด “อนุญาต” ถ้ามีถามนะ' : 'เปิดกล้องในหน้านี้ไม่ได้ ใช้ปุ่มด้านล่างแทนได้เลย'}
+                  {camState === 'starting'
+                    ? 'กำลังเปิดกล้อง… กด “อนุญาต” ถ้ามีถามนะ'
+                    : 'เปิดกล้องในหน้านี้ไม่ได้ กด “ถ่ายด้วยกล้องมือถือ” ด้านล่างแทนได้เลย (ถ้าเปิดจาก LINE ลองกด ⋯ แล้วเปิดใน Safari หรือ Chrome ก็ได้)'}
                 </div>
               )}
               {camState === 'ready' && (
@@ -363,7 +399,11 @@ export default function Booth({ card, onBack, onFace }: Props) {
           </>
         )}
         <p className="mt-2.5 text-center text-xs text-w-ink/65">
-          {shooting ? 'ยิ้ม! เปลี่ยนท่าได้ทุกรูปนะ 😄' : 'ให้หน้าอยู่ในวงกลม แล้วกดเริ่ม จะนับ 3-2-1 แล้วถ่ายต่อกัน 4 รูป'}
+          {shooting
+            ? 'ยิ้ม! เปลี่ยนท่าได้ทุกรูปนะ 😄'
+            : camState === 'failed'
+              ? 'ถ่าย 1 รูปด้วยกล้องมือถือ แล้วระบบใส่กรอบคริสต์มาสให้'
+              : 'ให้หน้าอยู่ในวงกลม แล้วกดเริ่ม จะนับ 3-2-1 แล้วถ่ายต่อกัน 4 รูป'}
         </p>
 
         {camState === 'ready' && !shooting && (
@@ -374,11 +414,26 @@ export default function Booth({ card, onBack, onFace }: Props) {
             📸 เริ่มถ่าย {booth.shots} รูป
           </button>
         )}
-        {!shooting && (
-          <label className="mt-2 block cursor-pointer rounded-full border border-w-border bg-white/70 py-2.5 text-center text-sm font-medium">
-            🖼 เลือกรูปจากอัลบั้มแทน
-            <input type="file" accept="image/*" className="hidden" onChange={pick} />
+        {!shooting && camState === 'failed' && (
+          // the phone's own camera app: works where the page may not use the camera (LINE, IG, previews)
+          <label className="mt-3 block w-full cursor-pointer rounded-full bg-gradient-to-b from-w-btn-from to-w-btn-to py-4 text-center text-lg font-bold text-w-on-primary shadow-[0_10px_24px_-8px_rgb(var(--w-btn-from)/.8)] active:scale-[.98]">
+            📷 ถ่ายด้วยกล้องมือถือ
+            <input type="file" accept="image/*" capture="user" className="hidden" onChange={pick} />
           </label>
+        )}
+        {!shooting && (
+          <div className="mt-2 flex gap-2">
+            {camState !== 'failed' && (
+              <label className="flex-1 cursor-pointer rounded-full border border-w-border bg-white/70 py-2.5 text-center text-sm font-medium">
+                📷 กล้องมือถือ
+                <input type="file" accept="image/*" capture="user" className="hidden" onChange={pick} />
+              </label>
+            )}
+            <label className="flex-1 cursor-pointer rounded-full border border-w-border bg-white/70 py-2.5 text-center text-sm font-medium">
+              🖼 เลือกจากอัลบั้ม
+              <input type="file" accept="image/*" className="hidden" onChange={pick} />
+            </label>
+          </div>
         )}
       </div>
       {note && <p className="rounded-2xl bg-w-accent/10 px-3 py-2 text-center text-sm font-medium text-w-error">{note}</p>}
