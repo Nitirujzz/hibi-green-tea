@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { displayFont, thaiFont } from '@/lib/wall/fonts'
 import { brand, hexA, LAMB_LEGS } from '@/lib/wall/brand'
+import { LAMB_ART_DIR, LAMB_POSES } from '@/lib/wall/lamb-poses'
 import { wallSound } from '@/lib/wall/sound'
 import Booth from './Booth'
 import {
@@ -151,11 +152,10 @@ function paint(
   baseColor: string | null,
   strokes: Stroke[],
   photo: HTMLCanvasElement | null = null,
-  pose: LambPose = 'classic'
+  pose: LambPose = LAMB_POSES[0].id
 ) {
-  if (photo && brand.selfie.frame === 'lamb' && pose !== 'classic') return paintChibiLamb(ctx, size, photo, baseColor || '#ffffff', strokes, pose)
+  if (photo && brand.selfie.frame === 'lamb') return paintLambArt(ctx, size, photo, baseColor || '#ffffff', strokes, pose)
   if (photo && brand.selfie.frame === 'tama') return paintTamaSelfie(ctx, size, photo, baseColor || '#ffffff', strokes)
-  if (photo && brand.selfie.frame === 'lamb') return paintLambSelfie(ctx, size, photo, baseColor || '#ffffff', strokes)
   if (photo) return paintSelfie(ctx, size, photo, baseColor || brand.theme.gold, strokes)
   ctx.clearRect(0, 0, size, size)
   ctx.save()
@@ -526,266 +526,79 @@ function paintLambSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTM
   paintStrokeLayer(ctx, size, strokes)
 }
 
-// ---- Lamb poses: a round, fluffy chibi lamb with the guest's face, in eight Christmas poses ----
-type LambPose = 'classic' | 'wave' | 'heart' | 'bell' | 'gift' | 'cocoa' | 'love' | 'santa'
-const LAMB_POSES: { id: LambPose; label: string }[] = [
-  { id: 'wave', label: 'โบกมือ' },
-  { id: 'heart', label: 'กอดหัวใจ' },
-  { id: 'bell', label: 'กระดิ่ง' },
-  { id: 'gift', label: 'ของขวัญ' },
-  { id: 'cocoa', label: 'โกโก้' },
-  { id: 'love', label: 'ส่งรัก' },
-  { id: 'santa', label: 'ซานต้า' },
-  { id: 'classic', label: 'ผ้าพันคอ' },
-]
-const CHIBI_FACE = { cx: 50, cy: 47, r: 19 } as const
-const SKIN = '#f3d6c6' // ears, arms' tips and legs: a soft beige
-
-function chibiArm(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, wool: string, line: string) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.rotate(angle)
-  ctx.fillStyle = wool
-  ctx.strokeStyle = line
-  ctx.lineWidth = 1.4
-  ctx.beginPath()
-  ctx.ellipse(0, 0, 7.5, 4.8, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  ctx.restore()
-}
-function heartPath(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
-  ctx.beginPath()
-  ctx.moveTo(x, y + s * 0.9)
-  ctx.bezierCurveTo(x - s * 1.3, y + s * 0.1, x - s * 0.9, y - s * 0.95, x, y - s * 0.35)
-  ctx.bezierCurveTo(x + s * 0.9, y - s * 0.95, x + s * 1.3, y + s * 0.1, x, y + s * 0.9)
-  ctx.closePath()
-}
-function fillHeart(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string, line: string) {
-  heartPath(ctx, x, y, s)
-  ctx.fillStyle = fill
-  ctx.fill()
-  ctx.strokeStyle = line
-  ctx.lineWidth = 1.2
-  ctx.stroke()
-  ctx.fillStyle = 'rgba(255,255,255,.55)'
-  ctx.beginPath()
-  ctx.ellipse(x - s * 0.45, y - s * 0.2, s * 0.18, s * 0.12, -0.6, 0, Math.PI * 2)
-  ctx.fill()
+// ---- Lamb poses: Higgsfield-drawn lambs with a hole for the face and a wool mask to tint ----
+type LambPose = string
+const lambArt: Record<string, { art: HTMLImageElement; wool: HTMLImageElement }> = {}
+let lambArtLoading: Promise<void> | null = null
+function loadLambArt() {
+  lambArtLoading ??= Promise.all(
+    LAMB_POSES.map(
+      (p) =>
+        new Promise<void>((done) => {
+          const art = new Image()
+          const wool = new Image()
+          let left = 2
+          const one = () => {
+            if (--left === 0) {
+              lambArt[p.id] = { art, wool }
+              done()
+            }
+          }
+          art.onload = wool.onload = one
+          art.onerror = wool.onerror = () => done()
+          art.src = `${LAMB_ART_DIR}/${p.id}.webp`
+          wool.src = `${LAMB_ART_DIR}/${p.id}-wool.png`
+        }),
+    ),
+  ).then(() => undefined)
+  return lambArtLoading
 }
 
-function paintChibiLamb(ctx: CanvasRenderingContext2D, size: number, photo: HTMLCanvasElement, wool: string, strokes: Stroke[], pose: LambPose) {
-  const { cx, cy, r } = CHIBI_FACE
-  const dark = lightness(wool) < 0.4
-  const line = dark ? '#2b1d17' : '#4a3328'
+// Where a pose's art sits in the 0..100 drawing: as tall as fits, feet near the bottom
+function lambBox(p: (typeof LAMB_POSES)[number]) {
+  let h = 92
+  let w = (h * p.w) / p.h
+  if (w > 94) {
+    w = 94
+    h = (w * p.h) / p.w
+  }
+  const x = 50 - w / 2
+  const y = 97.5 - h
+  return { x, y, w, h, face: { x: x + p.face.x * w, y: y + p.face.y * h, w: p.face.w * w, h: p.face.h * h } }
+}
+
+function paintLambArt(ctx: CanvasRenderingContext2D, size: number, photo: HTMLCanvasElement, wool: string, strokes: Stroke[], pose: LambPose) {
+  const p = LAMB_POSES.find((q) => q.id === pose) ?? LAMB_POSES[0]
+  const art = lambArt[p.id]
+  if (!art) return paintLambSelfie(ctx, size, photo, wool, strokes)
+  const k = size / 100
+  const box = lambBox(p)
   ctx.clearRect(0, 0, size, size)
-  ctx.save()
-  ctx.scale(size / 100, size / 100)
-  ctx.lineJoin = 'round'
-  ctx.lineCap = 'round'
-
-  // stubby legs (the wall walks them, so the body ends above LAMB_LEGS.cut)
-  for (const x of LAMB_LEGS.xs) {
-    ctx.fillStyle = SKIN
-    ctx.strokeStyle = line
-    ctx.lineWidth = 1.4
-    ctx.beginPath()
-    ctx.roundRect(x - LAMB_LEGS.w / 2, LAMB_LEGS.top, LAMB_LEGS.w, LAMB_LEGS.bottom - 1 - LAMB_LEGS.top, LAMB_LEGS.w / 2)
-    ctx.fill()
-    ctx.stroke()
-  }
-  // arms that sit behind the body
-  if (pose === 'wave') chibiArm(ctx, 85, 35, -1.25, wool, line)
-  if (pose === 'santa') {
-    chibiArm(ctx, 18, 38, 1.0, wool, line)
-    chibiArm(ctx, 82, 38, -1.0, wool, line)
-  }
-  // one big round cloud of wool
-  paintCloud(ctx, [[50, 52, 24], ...woolPuffs(50, 53, 29, 23.5, 18, 8)], wool, line, 1.2)
-
-  // the face: the guest's photo in a round window
+  // the face first, so it shows through the hole in the art
+  const f = box.face
   ctx.save()
   ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.ellipse((f.x + f.w / 2) * k, (f.y + f.h / 2) * k, (f.w / 2 + 1.2) * k, (f.h / 2 + 1.2) * k, 0, 0, Math.PI * 2)
   ctx.clip()
-  ctx.drawImage(photo, cx - r, cy - r, r * 2, r * 2)
-  const edge = ctx.createRadialGradient(cx, cy, r * 0.75, cx, cy, r)
-  edge.addColorStop(0, 'rgba(0,0,0,0)')
-  edge.addColorStop(1, 'rgba(0,0,0,.18)')
-  ctx.fillStyle = edge
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
-  // rosy cheeks
-  ctx.fillStyle = 'rgba(255,120,140,.32)'
-  for (const side of [-1, 1]) {
-    ctx.beginPath()
-    ctx.ellipse(cx + side * 11.5, cy + 7, 4, 2.6, 0, 0, Math.PI * 2)
-    ctx.fill()
-  }
+  const side = Math.max(f.w, f.h) + 2.4 // the square photo covers the oval
+  ctx.drawImage(photo, (f.x + f.w / 2 - side / 2) * k, (f.y + f.h / 2 - side / 2) * k, side * k, side * k)
   ctx.restore()
-  ctx.lineWidth = 1.5
-  ctx.strokeStyle = line
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.stroke()
-  // a fluffy fringe over the forehead
-  paintCloud(ctx, [[cx - 10, cy - r + 1.5, 5.4], [cx - 3.5, cy - r - 0.5, 6], [cx + 3.5, cy - r - 0.5, 6], [cx + 10, cy - r + 1.5, 5.4]], wool, line, 0.9)
-  // floppy ears beside the face
-  for (const side of [-1, 1]) {
+  // the lamb
+  ctx.drawImage(art.art, box.x * k, box.y * k, box.w * k, box.h * k)
+  // tint the wool: the chosen colour, only where the wool mask is, multiplied over the art
+  if (lightness(wool) < 0.97) {
+    const tint = document.createElement('canvas')
+    tint.width = tint.height = size
+    const t = tint.getContext('2d')!
+    t.drawImage(art.wool, box.x * k, box.y * k, box.w * k, box.h * k)
+    t.globalCompositeOperation = 'source-in'
+    t.fillStyle = wool
+    t.fillRect(0, 0, size, size)
     ctx.save()
-    ctx.translate(cx + side * 21.5, cy + 0.5)
-    ctx.rotate(side * 1.3)
-    ctx.fillStyle = SKIN
-    ctx.strokeStyle = line
-    ctx.lineWidth = 1.4
-    ctx.beginPath()
-    ctx.ellipse(0, 0, 8.5, 4.4, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = '#f2a7b3'
-    ctx.beginPath()
-    ctx.ellipse(side * 1.2, 0, 4.8, 2, 0, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(tint, 0, 0)
     ctx.restore()
   }
-
-  // what the lamb holds or wears
-  const gold = '#e9b949'
-  const goldLine = '#8a6420'
-  const red = '#c8323a'
-  const redLine = '#6e1519'
-  if (pose === 'wave') {
-    chibiArm(ctx, 22, 70, 0.5, wool, line)
-    ctx.strokeStyle = line
-    ctx.lineWidth = 1.1
-    for (const [a, b] of [[88, 26], [93, 33]] as const) {
-      ctx.beginPath()
-      ctx.moveTo(a, b)
-      ctx.quadraticCurveTo(a + 3, b + 2, a + 3.5, b + 5)
-      ctx.stroke()
-    }
-  } else if (pose === 'heart') {
-    fillHeart(ctx, 50, 71, 12, '#f36f8f', '#8e2440')
-    chibiArm(ctx, 36, 72, 0.9, wool, line)
-    chibiArm(ctx, 64, 72, -0.9, wool, line)
-  } else if (pose === 'bell') {
-    ctx.fillStyle = gold
-    ctx.strokeStyle = goldLine
-    ctx.lineWidth = 1.2
-    ctx.beginPath()
-    ctx.moveTo(43, 79)
-    ctx.quadraticCurveTo(42, 64, 50, 63)
-    ctx.quadraticCurveTo(58, 64, 57, 79)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(50, 80.5, 2.2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    // a red bow on top
-    ctx.fillStyle = red
-    ctx.strokeStyle = redLine
-    for (const side of [-1, 1]) {
-      ctx.beginPath()
-      ctx.moveTo(50, 63)
-      ctx.quadraticCurveTo(50 + side * 6, 58, 50 + side * 6.5, 63)
-      ctx.quadraticCurveTo(50 + side * 6, 67, 50, 63)
-      ctx.fill()
-      ctx.stroke()
-    }
-    chibiArm(ctx, 39, 72, 0.9, wool, line)
-    chibiArm(ctx, 61, 72, -0.9, wool, line)
-  } else if (pose === 'gift') {
-    ctx.fillStyle = red
-    ctx.strokeStyle = redLine
-    ctx.lineWidth = 1.2
-    ctx.beginPath()
-    ctx.roundRect(39, 65, 22, 16, 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = gold
-    ctx.fillRect(47.8, 65, 4.4, 16)
-    ctx.fillRect(39, 70.5, 22, 4)
-    ctx.strokeStyle = goldLine
-    for (const side of [-1, 1]) {
-      ctx.beginPath()
-      ctx.moveTo(50, 65)
-      ctx.quadraticCurveTo(50 + side * 7, 58, 50 + side * 4, 64)
-      ctx.closePath()
-      ctx.fill()
-      ctx.stroke()
-    }
-    chibiArm(ctx, 37, 74, 0.8, wool, line)
-    chibiArm(ctx, 63, 74, -0.8, wool, line)
-  } else if (pose === 'cocoa') {
-    // a mug of cocoa with steam
-    ctx.fillStyle = '#7fc8d8'
-    ctx.strokeStyle = '#2f6672'
-    ctx.lineWidth = 1.2
-    ctx.beginPath()
-    ctx.roundRect(60, 64, 14, 15, [1, 1, 3, 3])
-    ctx.fill()
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(75, 71, 3.4, -Math.PI / 2, Math.PI / 2)
-    ctx.stroke()
-    ctx.fillStyle = '#8a5a3c'
-    ctx.beginPath()
-    ctx.ellipse(67, 64.5, 6.5, 1.6, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'
-    ctx.lineWidth = 1.1
-    for (const x of [64, 69]) {
-      ctx.beginPath()
-      ctx.moveTo(x, 61)
-      ctx.bezierCurveTo(x - 2, 58, x + 2, 56, x, 53)
-      ctx.stroke()
-    }
-    chibiArm(ctx, 58, 73, -0.5, wool, line)
-    chibiArm(ctx, 30, 72, 0.6, wool, line)
-  } else if (pose === 'love') {
-    chibiArm(ctx, 17, 60, 0.3, wool, line)
-    chibiArm(ctx, 83, 60, -0.3, wool, line)
-    for (const [x, y, k] of [[10, 22, 4.6], [90, 20, 5.2], [6, 40, 3.4], [94, 40, 3.6], [80, 8, 3]] as const) fillHeart(ctx, x, y, k, '#ef5b6e', '#8e2440')
-  } else if (pose === 'santa') {
-    // a Santa hat over the wool
-    ctx.fillStyle = red
-    ctx.strokeStyle = redLine
-    ctx.lineWidth = 1.3
-    ctx.beginPath()
-    ctx.moveTo(30, 26)
-    ctx.quadraticCurveTo(38, 4, 60, 6)
-    ctx.quadraticCurveTo(72, 8, 76, 18)
-    ctx.quadraticCurveTo(70, 14, 68, 24)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = '#ffffff'
-    ctx.strokeStyle = '#b9b0a8'
-    ctx.beginPath()
-    ctx.arc(76, 19, 4.2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.roundRect(27, 23, 44, 7.5, 3.75)
-    ctx.fill()
-    ctx.stroke()
-    chibiArm(ctx, 30, 74, 0.7, wool, line)
-    chibiArm(ctx, 70, 74, -0.7, wool, line)
-  }
-
-  // two sparkles
-  ctx.fillStyle = brand.theme.gold
-  for (const [x, y, k] of pose === 'love' ? ([] as const) : ([[9, 24, 3], [92, 52, 2.3]] as const)) {
-    ctx.beginPath()
-    ctx.moveTo(x, y - k)
-    ctx.quadraticCurveTo(x, y, x + k, y)
-    ctx.quadraticCurveTo(x, y, x, y + k)
-    ctx.quadraticCurveTo(x, y, x - k, y)
-    ctx.quadraticCurveTo(x, y, x, y - k)
-    ctx.fill()
-  }
-  ctx.restore()
   paintStrokeLayer(ctx, size, strokes)
 }
 
@@ -1043,7 +856,7 @@ export default function DrawPage() {
   const [step, setStep] = useState<Step>('shape')
   const [shape, setShape] = useState<WallShape | null>(WALL_SHAPES[0]) // null = draw your own
   const [colorId, setColorId] = useState(WALL_COLORS[0].id)
-  const [pose, setPose] = useState<LambPose>('wave')
+  const [pose, setPose] = useState<LambPose>(LAMB_POSES[0].id)
   const [brush, setBrush] = useState<BrushId>('pen')
   const [pen, setPen] = useState(PEN_COLORS[0])
   const [penSize, setPenSize] = useState(PEN_SIZES[0])
@@ -1097,8 +910,12 @@ export default function DrawPage() {
 
   // small previews of every lamb pose, with the guest's face and wool colour
   const [poseThumbs, setPoseThumbs] = useState<Partial<Record<LambPose, string>>>({})
+  const [lambArtReady, setLambArtReady] = useState(false)
   useEffect(() => {
-    if (!selfiePhoto || brand.selfie.frame !== 'lamb') return
+    if (brand.selfie.frame === 'lamb') loadLambArt().then(() => setLambArtReady(true))
+  }, [])
+  useEffect(() => {
+    if (!selfiePhoto || brand.selfie.frame !== 'lamb' || !lambArtReady) return
     const c = document.createElement('canvas')
     c.width = c.height = 112
     const g = c.getContext('2d')!
@@ -1108,14 +925,15 @@ export default function DrawPage() {
       out[p.id] = c.toDataURL('image/png')
     }
     setPoseThumbs(out)
-  }, [selfiePhoto, baseColor])
+  }, [selfiePhoto, baseColor, lambArtReady])
 
   const redraw = useCallback(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const all = drawingRef.current ? [...strokes, drawingRef.current] : strokes
     paint(canvas.getContext('2d')!, CANVAS_SIZE, shape, baseColor, all, selfiePhoto, pose)
-  }, [strokes, shape, baseColor, selfiePhoto, pose])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strokes, shape, baseColor, selfiePhoto, pose, lambArtReady])
 
   // front camera for the selfie bauble; stopped when leaving the camera screen
   useEffect(() => {
@@ -1180,12 +998,12 @@ export default function DrawPage() {
 
   // ---- adjust the photo: drag to move, pinch / wheel / slider to zoom ----
   const photoWindowR =
-    brand.selfie.frame === 'tama' ? TAMA_FACE.r : brand.selfie.frame === 'lamb' ? (pose === 'classic' ? LAMB_FACE.r : CHIBI_FACE.r) : SELFIE_BAUBLE.r // in 0..100 canvas units
+    brand.selfie.frame === 'tama' ? TAMA_FACE.r : brand.selfie.frame === 'lamb' ? lambBox(LAMB_POSES.find((q) => q.id === pose) ?? LAMB_POSES[0]).face.w / 2 : SELFIE_BAUBLE.r // in 0..100 canvas units
 
   useEffect(() => {
     if (step !== 'adjust' || !adjustRef.current) return
     paint(adjustRef.current.getContext('2d')!, CANVAS_SIZE, null, baseColor, strokes, photo, pose)
-  }, [step, photo, baseColor, strokes])
+  }, [step, photo, baseColor, strokes, pose, lambArtReady])
 
   const moveCrop = useCallback(
     (dxCss: number, dyCss: number, zoomBy: number, widthCss: number) => {
@@ -1579,7 +1397,8 @@ export default function DrawPage() {
             onBack={() => setStep('shape')}
             onFace={(shot, face) => {
               setPhotoSrc(shot)
-              setCrop(clampCrop(shot, { zoom: Math.min(shot.width, shot.height) / face.side, x: face.cx, y: face.cy }))
+              setCrop(clampCrop(shot, { // the lamb's face window is a wide oval: back off a little so the chin and forehead fit
+                zoom: (Math.min(shot.width, shot.height) / face.side) * (brand.selfie.frame === 'lamb' ? 0.78 : 1), x: face.cx, y: face.cy }))
               setError(null)
               setStep('adjust')
             }}

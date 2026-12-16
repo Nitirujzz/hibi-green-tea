@@ -16,9 +16,55 @@ import { brand, hexA } from './brand'
  * caption: the guest's short wish, always shown under the drawing (at most two lines).
  * name: shown only while the mouse is over the drawing.
  */
-/** Legs to cut out of the picture and walk, in 0..100 picture units (a lamb). */
-export type WallLegs = { xs: readonly number[]; cut: number; bottom: number; w: number }
-export type WallEngineItem = { id: string; image: string; caption?: string | null; name?: string | null; legs?: WallLegs | null }
+/** walk: a lamb; its legs are found in the picture and it walks on the wall. */
+export type WallEngineItem = { id: string; image: string; caption?: string | null; name?: string | null; walk?: boolean }
+
+/**
+ * Find the legs at the bottom of a picture: thin opaque columns under a wide body.
+ * Returns the hip line and each leg's x range, in 0..100 picture units, or null.
+ */
+function findLegs(img: HTMLImageElement): { hip: number; runs: [number, number][] } | null {
+  const N = 100
+  const c = document.createElement('canvas')
+  c.width = c.height = N
+  const g = c.getContext('2d', { willReadFrequently: true })
+  if (!g) return null
+  g.drawImage(img, 0, 0, N, N)
+  let data: Uint8ClampedArray
+  try {
+    data = g.getImageData(0, 0, N, N).data
+  } catch {
+    return null // the picture is not readable here
+  }
+  const runsAt = (y: number) => {
+    const out: [number, number][] = []
+    let start = -1
+    for (let x = 0; x <= N; x++) {
+      const on = x < N && data[(y * N + x) * 4 + 3] > 128
+      if (on && start < 0) start = x
+      if (!on && start >= 0) {
+        out.push([start, x - 1])
+        start = -1
+      }
+    }
+    return out
+  }
+  let feet = -1
+  for (let y = N - 1; y >= 0 && feet < 0; y--) if (runsAt(y).length) feet = y
+  if (feet < 0) return null
+  // walk up from the feet until a row is mostly one wide run: that is the body
+  let hip = -1
+  for (let y = feet; y > feet - 40 && y > 0; y--) {
+    const widest = Math.max(0, ...runsAt(y).map(([a, b]) => b - a + 1))
+    if (widest > 30) {
+      hip = y + 1
+      break
+    }
+  }
+  if (hip < 0 || feet - hip < 4) return null
+  const runs = runsAt(Math.round((hip + feet) / 2)).filter(([a, b]) => b - a + 1 <= 18)
+  return runs.length >= 2 && runs.length <= 6 ? { hip, runs } : null
+}
 export type Rect = { left: number; top: number; right: number; bottom: number }
 
 export type WallEngineOptions = {
@@ -270,28 +316,10 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
     cv.dataset.wallItem = item.id
     Object.assign(cv.style, { position: 'absolute', left: '-10%', top: '-10%', width: '120%', height: '120%', display: 'block' })
     el.appendChild(cv)
-    // A lamb's legs are cut out into their own canvases, behind the body, and swing in turn
-    const legs = item.legs && !calm ? item.legs : null
-    const legCanvases = legs
-      ? legs.xs.map((x, i) => {
-          const leg = document.createElement('canvas')
-          // the picture fills 1/12..11/12 of the canvas; swing each leg from its hip
-          const at = (u: number) => (1 / 12 + (u / 100) * (10 / 12)) * 100
-          Object.assign(leg.style, {
-            position: 'absolute',
-            left: '-10%',
-            top: '-10%',
-            width: '120%',
-            height: '120%',
-            display: 'block',
-            transformOrigin: `${at(x)}% ${at(legs.cut - 4)}%`,
-            animation: `wallLegSwing .62s ease-in-out ${i % 2 ? '-.31s' : '0s'} infinite`,
-          })
-          el.insertBefore(leg, cv)
-          return leg
-        })
-      : []
-    if (legs) ensureLegStyle()
+    // A lamb's legs are found in the picture, cut out into their own canvases behind the
+    // body, and swung in turn while the body waddles (see the transform loop)
+    const walk = !!item.walk && !calm
+    const tagRef: { el: HTMLElement | null } = { el: null }
     img.onload = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1)
       const px = Math.round(size * 1.2 * dpr)
@@ -304,21 +332,48 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         if (clip) {
           c.beginPath()
           clip(c)
-          c.clip()
+          c.clip('evenodd')
         }
         c.shadowColor = 'rgba(0,0,0,.35)'
         c.shadowBlur = 10 * dpr
         c.shadowOffsetY = 6 * dpr
         c.drawImage(img, pad, pad, span, span)
       }
-      const u = (v: number) => pad + (v / 100) * span
-      if (!legs) return paint(cv)
-      // the body: everything above the hips
-      paint(cv, (c) => c.rect(0, 0, px, u(legs.cut)))
-      // each leg: its column from a little above the hips down to the hoof (and its shadow)
-      legs.xs.forEach((x, i) =>
-        paint(legCanvases[i], (c) => c.rect(u(x - legs.w / 2 - 1.5), u(legs.cut - 6), u(legs.w + 3) - pad, px - u(legs.cut - 6))),
-      )
+      if (!walk) return paint(cv)
+      paint(cv)
+      // read the legs from a CORS copy of the picture (the shown one may be cross-origin)
+      const probe = new Image()
+      probe.crossOrigin = 'anonymous'
+      probe.onload = () => {
+        const legs = findLegs(probe)
+        if (!legs) return
+        b.walks = true
+        if (tagRef.el) tagRef.el.style.top = '101%' // under the hooves
+        ensureLegStyle()
+        const u = (v: number) => pad + (v / 100) * span
+        const at = (v: number) => (1 / 12 + (v / 100) * (10 / 12)) * 100
+        // the body: everything except the leg columns below the hips
+        paint(cv, (c) => {
+          c.rect(0, 0, px, px)
+          for (const [x0, x1] of legs.runs) c.rect(u(x0 - 1), u(legs.hip), u(x1 + 1) - u(x0 - 1), px - u(legs.hip))
+        })
+        legs.runs.forEach(([x0, x1], i) => {
+          const leg = document.createElement('canvas')
+          Object.assign(leg.style, {
+            position: 'absolute',
+            left: '-10%',
+            top: '-10%',
+            width: '120%',
+            height: '120%',
+            display: 'block',
+            transformOrigin: `${at((x0 + x1) / 2)}% ${at(legs.hip - 2)}%`,
+            animation: `wallLegSwing .62s ease-in-out ${i % 2 ? '-.31s' : '0s'} infinite`,
+          })
+          el.insertBefore(leg, cv)
+          paint(leg, (c) => c.rect(u(x0 - 1), u(legs.hip - 5), u(x1 + 1) - u(x0 - 1), px - u(legs.hip - 5)))
+        })
+      }
+      probe.src = item.image
     }
     img.src = item.image
     // Guest text is set with textContent, so it always stays plain text.
@@ -330,7 +385,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       Object.assign(tag.style, {
         position: 'absolute',
         left: '50%',
-        top: legs ? '101%' : '95%', // under a lamb's hooves
+        top: '95%',
         transform: 'translateX(-50%)',
         width: 'max-content',
         maxWidth: `${Math.round(size * 1.25)}px`,
@@ -350,6 +405,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
         pointerEvents: 'none',
       })
       el.appendChild(tag)
+      tagRef.el = tag
     }
     if (item.name) {
       // the name: a gold label above the drawing, shown while the mouse is over it
@@ -426,7 +482,7 @@ export function createWallEngine(root: HTMLElement, opts: WallEngineOptions): Wa
       lastTap: 0,
       launch: 0,
       popped: false,
-      walks: !!item.legs && !calm,
+      walks: false, // set once its legs are found
     }
     bodies.set(item.id, b)
     return b
