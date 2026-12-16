@@ -4,6 +4,11 @@
 // fractions of the art. Made by tools/lamb-poses/proc.py from the generated pictures.
 export const LAMB_ART_DIR = '/brands/kogc/lambs'
 
+/** The file for a pose: its art, or (wool) its wool mask. */
+export function lambArtSrc(id: string, wool: boolean): string {
+  return `${LAMB_ART_DIR}/${id}${wool ? '-wool.png' : '.webp'}`
+}
+
 export type LambPoseArt = { id: string; label: string; w: number; h: number; face: { x: number; y: number; w: number; h: number } }
 
 export const LAMB_POSES: LambPoseArt[] = [

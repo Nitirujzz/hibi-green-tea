@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { displayFont, thaiFont } from '@/lib/wall/fonts'
 import { brand, hexA, LAMB_LEGS } from '@/lib/wall/brand'
-import { LAMB_ART_DIR, LAMB_POSES } from '@/lib/wall/lamb-poses'
+import { LAMB_POSES, lambArtSrc } from '@/lib/wall/lamb-poses'
 import { wallSound } from '@/lib/wall/sound'
 import Booth from './Booth'
 import {
@@ -546,8 +546,8 @@ function loadLambArt() {
           }
           art.onload = wool.onload = one
           art.onerror = wool.onerror = () => done()
-          art.src = `${LAMB_ART_DIR}/${p.id}.webp`
-          wool.src = `${LAMB_ART_DIR}/${p.id}-wool.png`
+          art.src = lambArtSrc(p.id, false)
+          wool.src = lambArtSrc(p.id, true)
         }),
     ),
   ).then(() => undefined)

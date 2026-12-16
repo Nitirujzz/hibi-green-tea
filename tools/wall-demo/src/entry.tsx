@@ -68,7 +68,7 @@ function Demo() {
     <div className="demo">
       <style dangerouslySetInnerHTML={{ __html: brandCssVars(brand) }} />
       <header className="bar">
-        <span className="brand">Tamada Wish Wall <em>ทดลอง</em></span>
+        <span className="brand">{brand.shortName} Wish Wall <em>ทดลอง</em></span>
         <nav>
           {tabs.map(([v, label]) => (
             <button key={v} className={shown === v ? 'on' : ''} onClick={() => pick(v)}>

@@ -9,6 +9,6 @@ npm i --no-save esbuild@0.24.0
 DRAW_URL="https://claude.ai/artifact/X15mYexbZQwhR6hc7SwdTZ#phone" node tools/wall-demo/build.mjs
 ```
 
-Output: `tools/wall-demo/out/index.html` (published as the "Tamada Wish Wall ทดลอง" artifact).
+Output: `tools/wall-demo/out/<brand>/index.html`. Set `BRAND=kogc` for the church demo ("Christmas Meadow of Blessings ทดลอง"); the default is Tamada ("Tamada Wish Wall ทดลอง").
 Data lives only in the page and is gone on reload. Selfies go up by themselves here; on the
 real site staff approve them first.
