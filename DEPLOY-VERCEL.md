@@ -151,6 +151,18 @@ on conflict (id) do nothing;
 
 ข้อมูลแยกจาก Hibi ทั้งหมด: Tamada ใช้ตาราง `tamada_wall_drawings` และที่เก็บรูป `tamada-wall` (สร้างใน Supabase ไว้แล้ว โครงเหมือนของ Hibi ทุกคอลัมน์) หน้าพนักงานของแต่ละเว็บเห็นเฉพาะรูปของแบรนด์ตัวเอง
 
+**Kingdom of God Church Bangkok (ธีม "Christmas Meadow of Blessings")**
+
+ทำแบบเดียวกับ Tamada ต่างกันแค่:
+- ตั้งชื่อโปรเจกต์ เช่น `kogc-wish-wall`
+- `NEXT_PUBLIC_WALL_BRAND` = `kogc`
+- `WALL_ADMIN_KEY` และ `CRON_SECRET` ใช้ค่าใหม่ ไม่ซ้ำกับเว็บอื่น
+- `NEXT_PUBLIC_WALL_DRAW_URL` = เช่น `https://kogc-wish-wall.vercel.app/draw`
+
+ใช้ตาราง `kogc_wall_drawings` และที่เก็บรูป `kogc-wall` (สร้างใน Supabase ไว้แล้ว) แบรนด์นี้มีตู้ถ่ายรูป: ถ่าย 4 ช็อตในกรอบคริสต์มาส ได้รูปนิ่ง (JPG) และ GIF ให้บันทึก แล้วหน้าจะไปอยู่ในลูกแกะที่เลือกสีขนได้ ภาพหน้าคนขึ้นจอเองหลัง 10 วินาทีและพนักงานกดซ่อนได้ ถ้าอยากให้พนักงานอนุมัติก่อนทุกรูป ตั้ง `WALL_PHOTO_MODERATION` = `approve`
+
+งานนี้มีแขกราว 250 คน ถ้าแขกส่วนใหญ่ใช้ Wi-Fi ของโบสถ์ (IP เดียวกัน) ให้ตั้ง `WALL_IP_LIMIT_PER_MIN` = `60` จะได้ไม่โดนบล็อกตอนคนส่งพร้อมกัน
+
 **เพิ่มแบรนด์ใหม่**
 1. เพิ่มค่าตั้งของแบรนด์ใน `src/lib/wall/brand.ts` (ชื่อ ข้อความ สี รูปทรง ตาราง ที่เก็บรูป) และใส่ชื่อในตัวแปร `BRANDS`
 2. ใส่รูปใน `public/brands/<id>/` (พื้นหลังจอ พื้นหลังมือถือ พื้นหลัง Story โลโก้ มาสคอต)

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { displayFont, thaiFont } from '@/lib/wall/fonts'
 import { brand, hexA } from '@/lib/wall/brand'
 import { wallSound } from '@/lib/wall/sound'
+import Booth from './Booth'
 import {
   BRUSHES,
   FREE_COLOR_ID,
@@ -22,7 +23,7 @@ import {
 } from '@/lib/wall/shapes'
 
 type Stroke = { brush: BrushId; color: string; size: number; points: [number, number][] }
-type Step = 'shape' | 'camera' | 'adjust' | 'draw' | 'sent'
+type Step = 'shape' | 'camera' | 'booth' | 'adjust' | 'draw' | 'sent'
 type SendResult = {
   drawing: { id: string; imageUrl: string }
   status: 'scheduled' | 'pending'
@@ -152,6 +153,7 @@ function paint(
   photo: HTMLCanvasElement | null = null
 ) {
   if (photo && brand.selfie.frame === 'tama') return paintTamaSelfie(ctx, size, photo, baseColor || '#ffffff', strokes)
+  if (photo && brand.selfie.frame === 'lamb') return paintLambSelfie(ctx, size, photo, baseColor || '#ffffff', strokes)
   if (photo) return paintSelfie(ctx, size, photo, baseColor || brand.theme.gold, strokes)
   ctx.clearRect(0, 0, size, size)
   ctx.save()
@@ -328,6 +330,143 @@ function paintTamaSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTM
   }
   ctx.fillStyle = brand.theme.gold
   for (const [x, y, k] of [[9, 30, 3.2], [92, 36, 2.4]] as const) {
+    ctx.beginPath()
+    ctx.moveTo(x, y - k)
+    ctx.quadraticCurveTo(x, y, x + k, y)
+    ctx.quadraticCurveTo(x, y, x, y + k)
+    ctx.quadraticCurveTo(x, y, x - k, y)
+    ctx.quadraticCurveTo(x, y, x, y - k)
+    ctx.fill()
+  }
+  ctx.restore()
+
+  paintStrokeLayer(ctx, size, strokes)
+}
+
+// The guest's face as a fluffy lamb: wool body and head in the chosen color, ears, legs,
+// a red scarf with a gold bell, and the photo in a round window as its face
+const LAMB_FACE = { cx: 50, cy: 42, r: 21 } as const
+function woolPuffs(cx: number, cy: number, rx: number, ry: number, n: number, r: number): [number, number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (Math.PI * 2 * i) / n
+    return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, r]
+  })
+}
+function paintCloud(ctx: CanvasRenderingContext2D, puffs: [number, number, number][], fill: string, line: string, lineWidth: number) {
+  ctx.lineWidth = lineWidth * 2
+  ctx.strokeStyle = line
+  for (const [x, y, r] of puffs) {
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.fillStyle = fill
+  for (const [x, y, r] of puffs) {
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+function paintLambSelfie(ctx: CanvasRenderingContext2D, size: number, photo: HTMLCanvasElement, wool: string, strokes: Stroke[]) {
+  const { cx, cy, r } = LAMB_FACE
+  const dark = lightness(wool) < 0.4
+  const line = dark ? '#2b1d17' : '#4a3328'
+  const hoof = dark ? '#1f1510' : '#5b3f31'
+  ctx.clearRect(0, 0, size, size)
+  ctx.save()
+  ctx.scale(size / 100, size / 100)
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+
+  // legs
+  for (const x of [33, 43, 57, 67]) {
+    ctx.fillStyle = hoof
+    ctx.strokeStyle = line
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    ctx.roundRect(x - 3.4, 80, 6.8, 15, 3)
+    ctx.fill()
+    ctx.stroke()
+  }
+  // wool body
+  const body: [number, number, number][] = [[50, 74, 15], ...woolPuffs(50, 74, 24, 11, 12, 8)]
+  paintCloud(ctx, body, wool, line, 1.1)
+
+  // ears, behind the head
+  for (const side of [-1, 1]) {
+    ctx.save()
+    ctx.translate(cx + side * 27, cy - 3)
+    ctx.rotate(side * 0.5)
+    ctx.fillStyle = wool
+    ctx.strokeStyle = line
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.ellipse(0, 0, 9, 5, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = '#f6b3bd'
+    ctx.beginPath()
+    ctx.ellipse(side * 1.5, 0, 5.5, 2.6, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+  // wool around the face (a ring of puffs, thicker on top)
+  const head: [number, number, number][] = [
+    ...woolPuffs(cx, cy, r + 2.5, r + 2.5, 14, 6.2),
+    ...woolPuffs(cx, cy - 8, 13, 8, 7, 6.5).filter(([, y]) => y < cy - 6),
+  ]
+  paintCloud(ctx, head, wool, line, 1.1)
+
+  // the face: the guest's photo in a round window
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.drawImage(photo, cx - r, cy - r, r * 2, r * 2)
+  const edge = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r)
+  edge.addColorStop(0, 'rgba(0,0,0,0)')
+  edge.addColorStop(1, 'rgba(0,0,0,.2)')
+  ctx.fillStyle = edge
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  ctx.restore()
+  ctx.lineWidth = 1.6
+  ctx.strokeStyle = line
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
+  // a little wool fringe over the top of the face
+  paintCloud(ctx, [[cx - 8, cy - r + 1, 5], [cx, cy - r - 0.5, 5.6], [cx + 8, cy - r + 1, 5]], wool, line, 0.9)
+
+  // red scarf with a gold bell
+  ctx.fillStyle = '#a3242a'
+  ctx.strokeStyle = '#5e1316'
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.moveTo(30, 64)
+  ctx.quadraticCurveTo(50, 72, 70, 64)
+  ctx.lineTo(71, 70)
+  ctx.quadraticCurveTo(50, 78, 29, 70)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(60, 70)
+  ctx.lineTo(66, 70)
+  ctx.lineTo(68, 86)
+  ctx.lineTo(61, 86)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = '#e2b04a'
+  ctx.strokeStyle = '#8a6420'
+  ctx.beginPath()
+  ctx.arc(50, 75, 3.6, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+
+  // two sparkles
+  ctx.fillStyle = brand.theme.gold
+  for (const [x, y, k] of [[10, 22, 3.2], [91, 30, 2.4]] as const) {
     ctx.beginPath()
     ctx.moveTo(x, y - k)
     ctx.quadraticCurveTo(x, y, x + k, y)
@@ -553,7 +692,12 @@ async function makeStoryImage(drawing: HTMLCanvasElement, name: string, message:
   gold.addColorStop(0, light ? th.accent : th.titleMid)
   gold.addColorStop(1, light ? th.primary : th.titleTo)
   ctx.fillStyle = gold
-  ctx.font = `${brand.titleItalic ? 'italic ' : ''}700 74px ${display}`
+  let titlePx = 74
+  ctx.font = `${brand.titleItalic ? 'italic ' : ''}700 ${titlePx}px ${display}`
+  while (titlePx > 40 && ctx.measureText(brand.title.join(' ')).width > W - 140) {
+    titlePx -= 2
+    ctx.font = `${brand.titleItalic ? 'italic ' : ''}700 ${titlePx}px ${display}`
+  }
   ctx.fillText(brand.title.join(' '), W / 2, 1305)
 
   let y = 1390
@@ -710,7 +854,8 @@ export default function DrawPage() {
   }, [step, redraw])
 
   // ---- adjust the photo: drag to move, pinch / wheel / slider to zoom ----
-  const photoWindowR = brand.selfie.frame === 'tama' ? TAMA_FACE.r : SELFIE_BAUBLE.r // in 0..100 canvas units
+  const photoWindowR =
+    brand.selfie.frame === 'tama' ? TAMA_FACE.r : brand.selfie.frame === 'lamb' ? LAMB_FACE.r : SELFIE_BAUBLE.r // in 0..100 canvas units
 
   useEffect(() => {
     if (step !== 'adjust' || !adjustRef.current) return
@@ -806,7 +951,7 @@ export default function DrawPage() {
     setStrokes([])
     setBrush('pen')
     setError(null)
-    setStep('camera')
+    setStep(brand.booth ? 'booth' : 'camera')
   }
 
   function startCooldown(seconds: number) {
@@ -965,14 +1110,28 @@ export default function DrawPage() {
         <header className="mx-auto mb-4 rounded-[26px] bg-w-card/85 px-6 py-3 text-center shadow-[0_8px_24px_-14px_rgb(var(--w-wall-deep)/.5)] backdrop-blur-sm">
           {brand.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={brand.logo.src} alt={brand.name} className="mx-auto h-9 w-auto" />
+            <img
+              src={brand.logo.src}
+              alt={brand.name}
+              className={`mx-auto w-auto ${brand.logo.width / brand.logo.height < 3 ? 'h-14' : 'h-9'}`}
+            />
           ) : (
             <p className="font-[family-name:var(--font-wall-display)] text-[11px] font-semibold uppercase tracking-[0.4em] text-w-gold-text">
               {brand.kicker}
             </p>
           )}
           <h1 className={`mt-1 font-[family-name:var(--font-wall-display)] text-[29px] font-bold leading-none whitespace-nowrap ${brand.titleItalic ? 'italic' : ''}`}>
-            <span className="text-w-accent">{brand.title[0]}</span> <span className="text-w-primary">{brand.title[1]}</span>
+            {brand.title.join(' ').length > 20 ? (
+              // a long title: the first word on its own smaller line
+              <>
+                <span className="block text-[20px] text-w-accent">{brand.title[0]}</span>
+                <span className="mt-0.5 block text-[26px] text-w-primary">{brand.title[1]}</span>
+              </>
+            ) : (
+              <>
+                <span className="text-w-accent">{brand.title[0]}</span> <span className="text-w-primary">{brand.title[1]}</span>
+              </>
+            )}
           </h1>
           <p className="mt-2 text-sm text-w-ink/75">{brand.subtitle}</p>
         </header>
@@ -985,7 +1144,7 @@ export default function DrawPage() {
                 className="relative flex items-center gap-4 overflow-hidden rounded-[28px] border-2 border-w-gold2 bg-gradient-to-br from-w-primary to-w-canvas px-5 py-4 text-left text-w-on-primary shadow-[0_12px_30px_-12px_rgb(var(--w-canvas)/.9)] transition active:scale-[.98]"
               >
                 <span className="absolute right-3 top-2 rounded-full bg-w-accent px-2 py-0.5 text-[10px] font-bold tracking-wide">ใหม่!</span>
-                {brand.selfie.frame === 'tama' && brand.mascot ? (
+                {brand.selfie.frame !== 'bauble' && brand.mascot ? (
                   <span className="relative flex h-16 w-16 shrink-0 items-center justify-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={brand.mascot.wave} alt="" className="h-16 w-16 object-contain drop-shadow" />
@@ -1089,10 +1248,23 @@ export default function DrawPage() {
           </section>
         )}
 
+        {step === 'booth' && brand.booth && (
+          <Booth
+            card={card}
+            onBack={() => setStep('shape')}
+            onFace={(shot, face) => {
+              setPhotoSrc(shot)
+              setCrop(clampCrop(shot, { zoom: Math.min(shot.width, shot.height) / face.side, x: face.cx, y: face.cy }))
+              setError(null)
+              setStep('adjust')
+            }}
+          />
+        )}
+
         {step === 'adjust' && photoSrc && (
           <section className="flex flex-1 flex-col gap-3">
             <div className="flex items-center justify-between">
-              <button onClick={() => setStep('camera')} className="rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
+              <button onClick={() => setStep(brand.booth ? 'booth' : 'camera')} className="rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
                 ‹ ถ่ายใหม่
               </button>
               <span className="rounded-full bg-w-primary px-3 py-1.5 text-sm font-medium text-w-on-primary">ปรับรูปให้พอดี</span>
@@ -1170,7 +1342,7 @@ export default function DrawPage() {
               </button>
               {selfie && (
                 <div className="flex gap-1.5">
-                  <button onClick={() => setStep('camera')} className="whitespace-nowrap rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
+                  <button onClick={() => setStep(brand.booth ? 'booth' : 'camera')} className="whitespace-nowrap rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
                     📸 ถ่ายใหม่
                   </button>
                   <button onClick={() => setStep('adjust')} className="whitespace-nowrap rounded-full bg-w-card/80 px-3 py-1.5 text-sm font-medium text-w-primary shadow-sm">
@@ -1342,7 +1514,9 @@ export default function DrawPage() {
                     <li>ผู้เก็บข้อมูล: {brand.controller}</li>
                     <li>ข้อมูลที่เก็บ: ภาพที่คุณถ่ายพร้อมสิ่งที่วาด ชื่อเล่น และคำอวยพร (ถ้ากรอก)</li>
                     <li>วัตถุประสงค์: แสดงบนจอกิจกรรม {brand.title.join(' ')} {brand.place} และให้คุณบันทึกรูปไว้แชร์เอง ไม่นำไปใช้โฆษณาหรือส่งต่อให้ผู้อื่น</li>
-                    <li>พนักงานจะตรวจภาพก่อนขึ้นจอ ภาพที่ขึ้นจอแล้วเปิดดูได้ผ่านลิงก์ของหน้าจอ Wish Wall ด้วย</li>
+                    <li>
+                      {brand.selfie.staffReview ? 'พนักงานจะตรวจภาพก่อนขึ้นจอ' : 'ภาพขึ้นจอภายในไม่กี่วินาที และพนักงานซ่อนภาพได้ทุกเมื่อ'} ภาพที่ขึ้นจอแล้วเปิดดูได้ผ่านลิงก์ของหน้าจอ Wish Wall ด้วย
+                    </li>
                     <li>ระยะเวลาเก็บ: ลบอัตโนมัติภายใน {SELFIE_RETENTION_DAYS} วัน</li>
                     <li>สิทธิ์ของคุณ: ถอนความยินยอม หรือขอให้ลบภาพได้ทุกเมื่อ แจ้งพนักงาน{brand.place}ได้เลย</li>
                     <li>ถ้าในรูปมีผู้อื่นหรือเด็ก กรุณาขออนุญาตเจ้าของภาพหรือผู้ปกครองก่อนส่ง</li>

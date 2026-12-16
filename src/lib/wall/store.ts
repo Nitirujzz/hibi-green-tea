@@ -68,8 +68,12 @@ export const moderation = {
   deviceCooldownSeconds: clampInt(process.env.WALL_COOLDOWN_SECONDS, 10, 0, 3600),
   /** At most N drawings per minute from one IP (a shop Wi-Fi shares one IP, so keep it generous). */
   ipPerMinute: clampInt(process.env.WALL_IP_LIMIT_PER_MIN, 20, 1, 1000),
-  /** Selfies wait for staff approval unless this is "delay". */
-  photoMode: (process.env.WALL_PHOTO_MODERATION === 'delay' ? 'delay' : 'approve') as 'approve' | 'delay',
+  /** Selfies wait for staff approval when "approve"; the default follows the brand (selfie.staffReview). */
+  photoMode: (process.env.WALL_PHOTO_MODERATION === 'delay' || process.env.WALL_PHOTO_MODERATION === 'approve'
+    ? process.env.WALL_PHOTO_MODERATION
+    : brand.selfie.staffReview
+      ? 'approve'
+      : 'delay') as 'approve' | 'delay',
   /** Selfies are deleted this many days after they were sent. */
   photoRetentionDays: clampInt(process.env.WALL_PHOTO_RETENTION_DAYS, 30, 1, 365),
 }

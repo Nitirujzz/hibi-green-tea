@@ -61,20 +61,49 @@ export type Brand = {
   /**
    * Selfie mode. frame "bauble": the photo in a Christmas bauble (the color is its rim and cap).
    * frame "tama": the photo is the face of the Tama ghost mascot (the color is its body).
+   * frame "lamb": the photo is the face of a fluffy lamb (the color is its wool).
    */
   selfie: {
     enabled: boolean
     rimColorId: string
-    frame: 'bauble' | 'tama'
+    frame: 'bauble' | 'tama' | 'lamb'
+    /** Selfies wait for staff approval before the wall (WALL_PHOTO_MODERATION on the server can override). */
+    staffReview: boolean
     title: string // card title
     short: string // badge while decorating (fits one line)
     desc: string // card line under the title
     hint: string // under the canvas while decorating
     colorLabel: string // label of the color row
   }
+  /**
+   * Photo booth: the guest shoots `shots` photos in a row inside a Christmas frame and saves
+   * a framed photo and an animated GIF; then their face goes into the selfie mascot.
+   * window: where the photo sits in the frame image, as fractions of its width and height.
+   */
+  booth?: {
+    frame: string
+    size: [number, number]
+    window: { x: number; y: number; w: number; h: number }
+    shots: number
+    fileName: string
+  }
   theme: BrandTheme
   fonts: 'hibi' | 'tamada'
 }
+
+// A circle as an SVG subpath, drawn counter-clockwise so overlapping pieces join into one shape
+function circle(x: number, y: number, r: number) {
+  return `M${x - r} ${y} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`
+}
+// A fluffy lamb: wool body, round head, ears and four legs
+const LAMB_PATH = [
+  ...[[30, 62, 13], [44, 56, 14], [58, 56, 14], [72, 62, 13], [36, 74, 13], [52, 76, 14], [68, 74, 13], [50, 64, 18]].map(([x, y, r]) => circle(x, y, r)),
+  circle(50, 32, 18),
+  ...[[38, 16, 7], [50, 12, 8], [62, 16, 7]].map(([x, y, r]) => circle(x, y, r)),
+  circle(28, 30, 7),
+  circle(72, 30, 7),
+  ...[30, 42, 56, 68].map((x) => `M${x} 80 v16 h6 v-16 Z`),
+].join(' ')
 
 const HIBI: Brand = {
   id: 'hibi',
@@ -135,6 +164,7 @@ const HIBI: Brand = {
     desc: 'ถ่ายเซลฟี่ แล้ววาดหมวกซานต้า หนวด เขากวางทับได้เลย',
     hint: 'ลองวาดหมวกซานต้า 🎅 หนวด หรือเขากวางทับรูปดูสิ',
     colorLabel: 'สีขอบ',
+    staffReview: true,
   },
   theme: {
     page: '#f7f1e3',
@@ -247,6 +277,7 @@ const TAMADA: Brand = {
     desc: 'ถ่ายเซลฟี่ แปลงร่างเป็นน้องทามะ เลือกสีตัว แล้วแต่งได้ตามใจ',
     hint: 'เลือกสีตัวน้องทามะ แล้ววาดหมวกซานต้า 🎅 โบว์ หรือแก้มแดงดูสิ',
     colorLabel: 'สีตัว',
+    staffReview: true,
   },
   theme: {
     page: '#f9f6ef',
@@ -274,7 +305,122 @@ const TAMADA: Brand = {
   fonts: 'tamada',
 }
 
-const BRANDS: Record<string, Brand> = { hibi: HIBI, tamada: TAMADA }
+// Kingdom of God Church Bangkok (คริสตจักร คิงดอม ออฟ ก็อด กรุงเทพ): "Meadow of Blessings".
+// Crimson and charcoal from the logo, a twilight meadow with the star, and a lamb mascot.
+const KOGC: Brand = {
+  id: 'kogc',
+  name: 'Kingdom of God Church Bangkok',
+  shortName: 'KOGC',
+  controller: 'คริสตจักร คิงดอม ออฟ ก็อด กรุงเทพ (Kingdom of God Church Bangkok)',
+  place: 'ในงาน',
+  kicker: '✦ KINGDOM OF GOD CHURCH BANGKOK ✦',
+  logo: { src: '/brands/kogc/logo.webp', width: 1200, height: 583 },
+  title: ['Christmas', 'Meadow of Blessings'],
+  titleItalic: false,
+  subtitle: 'ทุ่งหญ้าแห่งการอวยพร · ถ่ายรูป ส่งคำอวยพร ขึ้นจอในงาน 🐑',
+  hashtag: '#KOGCChristmas',
+  table: 'kogc_wall_drawings',
+  bucket: 'kogc-wall',
+  images: {
+    wall: '/brands/kogc/bg-wall.webp',
+    wallLandscape: '/brands/kogc/bg-wall-landscape.webp',
+    phone: '/brands/kogc/bg-phone.webp',
+    story: '/brands/kogc/bg-story.webp',
+    storyHasCard: false,
+  },
+  mascot: {
+    wave: '/brands/kogc/lamb-wave.webp',
+    cheer: '/brands/kogc/lamb-cheer.webp',
+    peek: '/brands/kogc/lamb-peek.webp',
+    heart: '/brands/kogc/lamb-heart.webp',
+  },
+  stickerOutline: '#fffaf0',
+  shapes: [
+    { id: 'lamb', label: 'ลูกแกะ', path: LAMB_PATH },
+    {
+      id: 'heart',
+      label: 'หัวใจ',
+      path: 'M50 90 C20 70 6 52 6 34 C6 18 18 8 31 8 C40 8 46 13 50 20 C54 13 60 8 69 8 C82 8 94 18 94 34 C94 52 80 70 50 90 Z',
+    },
+    { id: 'star', label: 'ดาว', path: 'M50 4 L61 37 L96 37 L68 58 L79 92 L50 71 L21 92 L32 58 L4 37 L39 37 Z' },
+    {
+      id: 'bell',
+      label: 'ระฆัง',
+      path:
+        'M50 6 C54 6 56 9 56 12 C72 16 80 30 80 50 L80 68 L90 80 L10 80 L20 68 L20 50 C20 30 28 16 44 12 C44 9 46 6 50 6 Z ' +
+        'M40 84 H60 C60 92 55 96 50 96 C45 96 40 92 40 84 Z',
+    },
+    {
+      id: 'tree',
+      label: 'ต้นคริสต์มาส',
+      path: 'M50 4 L70 30 L62 30 L80 56 L70 56 L92 84 L56 84 L56 97 L44 97 L44 84 L8 84 L30 56 L20 56 L38 30 L30 30 Z',
+    },
+    {
+      id: 'gift',
+      label: 'ของขวัญ',
+      path:
+        'M12 42 H88 V94 H12 Z M8 28 H92 V44 H8 Z ' +
+        'M50 28 C40 8 20 10 25 22 C28 28 40 28 50 28 Z M50 28 C60 8 80 10 75 22 C72 28 60 28 50 28 Z',
+    },
+    { id: 'candle', label: 'เทียน', path: 'M38 36 H62 V96 H38 Z M50 4 C58 16 60 24 56 30 C54 33 46 33 44 30 C40 24 42 16 50 4 Z' },
+    { id: 'cross', label: 'กางเขน', path: 'M42 4 H58 V30 H84 V46 H58 V96 H42 V46 H16 V30 H42 Z' },
+  ],
+  colors: [
+    { id: 'snow', hex: '#fbf8f1', label: 'ขาว' },
+    { id: 'cream', hex: '#f3e2bf', label: 'ครีม' },
+    { id: 'butter', hex: '#ffe58f', label: 'เหลือง' },
+    { id: 'blush', hex: '#f8c6cf', label: 'ชมพู' },
+    { id: 'sky', hex: '#c8e2f4', label: 'ฟ้า' },
+    { id: 'mint', hex: '#cde9c4', label: 'เขียวมินต์' },
+    { id: 'crimson', hex: '#a3242a', label: 'แดง' },
+    { id: 'cocoa', hex: '#6b4a3a', label: 'น้ำตาล' },
+  ],
+  penColors: ['#ffffff', '#fbf3df', '#ffe58f', '#a3242a', '#f59ab0', '#e2b04a', '#4f8a3c', '#9fd0ef', '#3a2a24'],
+  selfie: {
+    enabled: true,
+    rimColorId: 'snow',
+    frame: 'lamb',
+    title: 'ถ่ายรูปคริสต์มาส แล้วเป็นลูกแกะ',
+    short: 'ลูกแกะของฉัน',
+    desc: 'ถ่าย 4 รูปกับเฟรมคริสต์มาส ได้ทั้งรูปและ GIF แล้วหน้าคุณจะไปอยู่ในลูกแกะบนจอ',
+    hint: 'เลือกสีขนลูกแกะ แล้ววาดหมวกซานต้า 🎅 ดาว หรือหัวใจเพิ่มได้',
+    colorLabel: 'สีขน',
+    staffReview: false,
+  },
+  booth: {
+    frame: '/brands/kogc/frame.webp',
+    size: [1080, 1350],
+    window: { x: 0.1, y: 0.15, w: 0.8, h: 0.65 },
+    shots: 4,
+    fileName: 'KOGC-Christmas',
+  },
+  theme: {
+    page: '#fbf7ee',
+    ink: '#3a2a24',
+    primary: '#8b1c1f',
+    onPrimary: '#fff8ef',
+    card: '#fffdf8',
+    border: '#ead9c4',
+    chip: '#f4ebdd',
+    accent: '#f0716b',
+    error: '#b3261e',
+    gold: '#ffd97a',
+    gold2: '#e2c27a',
+    gold3: '#c9a24a',
+    goldText: '#a8792a',
+    canvas: '#1f4c6b',
+    btnFrom: '#a8262b',
+    btnTo: '#7a1518',
+    wallBg: '#16325a',
+    wallDeep: '#0b1a33',
+    titleFrom: '#fffaf0',
+    titleMid: '#ffe3a1',
+    titleTo: '#e8b04a',
+  },
+  fonts: 'tamada',
+}
+
+const BRANDS: Record<string, Brand> = { hibi: HIBI, tamada: TAMADA, kogc: KOGC }
 
 /** The brand this site runs as (NEXT_PUBLIC_WALL_BRAND, set at build time). */
 export const brand: Brand = BRANDS[(process.env.NEXT_PUBLIC_WALL_BRAND || 'hibi').toLowerCase()] ?? HIBI
