@@ -64,3 +64,5 @@
 - `create_idea` **เลือกคอลัมน์ไม่ได้** (Idea ใหม่ไม่มี group) → แจ้งเจ้าของให้ลากเข้าคอลัมน์เอง · แนบได้แค่รูป/เอกสาร (วิดีโอใส่เป็นลิงก์ใน text)
 - แท็กที่ใช้: 🤖 AI Generate `6accbff711bee99e6c9a0d48` · ความรู้เรื่องชา `6ad79a175d596c451c9a9730` · Draft รอ Owner `6ad79a0e58d9946a79b849fa` · Hibi–Capy `6ad79a5a86ab4b10200c75c8`
 - รูปแบบ Idea ของทีม: ชื่อ “รหัส | สถานะ | ผู้รับผิดชอบ | หัวข้อ” · เนื้อหา: สถานะ → ช่องทาง → ไฟล์ → สคริปต์/ข้อความบนภาพ → Caption Draft → ข้อควรระวัง → ไฟล์ต้นทาง
+
+- (ธ.ค. 2026) Buffer MCP เปลี่ยนให้ assets อ้างด้วย `upload_asset` id แต่ `upload_asset` ตอบ "ต้อง reconnect connector" — **ส่ง `{image:{url, metadata:{altText}}}` (raw.githubusercontent commit-pinned) ใน create_post ยังใช้ได้** · IG carousel = `metadata.instagram.type:"post"` + หลายภาพ · FB = `type:"post"`
