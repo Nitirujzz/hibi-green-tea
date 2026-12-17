@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คู่มือตีมัทฉะ ฟองละเอียด</title>
+<meta name="claude:search" content="คู่มือสำหรับบาริสต้า สอนตีมัทฉะด้วยแปรงไม้ไผ่ให้ได้ฟองละเอียดแบบญี่ปุ่น มีภาพถ้วยชาที่แปรงเคลื่อนเป็นรูปตัว M ให้ดูท่า ปัจจัย 7 ข้อ ขั้นตอน ข้อผิดพลาดที่พบบ่อย ตารางแก้ปัญหา และเช็กลิสต์ก่อนเสิร์ฟ โทนเขียวเข้ม ทอง และครีม แบบโรงชาญี่ปุ่น">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e8,#141f19);--ink:light-dark(#1d2b23,#ece6da);--mut:light-dark(#5b6a5f,#a9b3a8);--g:#203a2e;--g2:light-dark(#2f5a43,#7fb38f);--gold:#d4a35a;--red:#b3402f;--card:light-dark(#fffdf8,#1c2a22);--line:light-dark(#e3dccd,#2c3d33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Prompt,system-ui,sans-serif;overflow-x:clip}
+.jp{font-family:"Shippori Mincho",serif}
+.w{max-width:1180px;margin:auto;padding:0 20px}
+h1,h2,h3{line-height:1.1;margin:0}
+h2{font-size:clamp(26px,4vw,38px);font-weight:700;margin-bottom:6px}
+h2 .jp{display:block;font-size:15px;color:var(--gold);font-weight:600;margin-bottom:6px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.lead{color:var(--mut);max-width:62ch;margin:0 0 26px}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 20px;max-width:1180px;margin:auto;font-size:14.5px}
+.scroll a{flex:none;color:var(--mut);text-decoration:none;white-space:nowrap}.scroll a:hover{color:var(--g2)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}}
+html{scroll-padding-top:60px}
+
+/* hero */
+.hero{background:var(--g);color:#f6f1e8}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;padding-top:44px;padding-bottom:44px}
+.hero h1{font-size:clamp(34px,5.4vw,54px);font-weight:700}
+.hero .k{font-size:clamp(22px,3.2vw,30px);color:var(--gold);margin:10px 0 16px;letter-spacing:.08em}
+.hero p{color:#d9dfd4;max-width:48ch}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:22px}
+.nums div{border:1px solid #ffffff2a;border-radius:14px;padding:12px 10px;text-align:center}
+.nums b{display:block;font-size:clamp(20px,2.4vw,26px);color:#fff;white-space:nowrap}
+.nums span{font-size:13px;color:#c6cfc3}
+.bowl{width:100%;max-width:460px;justify-self:center}
+.cap{font-size:13.5px;color:#c6cfc3;text-align:center;margin-top:6px}
+@media(max-width:760px){.hero .w{grid-template-columns:minmax(0,1fr)}.bowl{max-width:340px}}
+
+/* goal */
+.goal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.goal div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.goal svg{width:100%;height:90px;display:block;margin-bottom:8px}
+.goal h3{font-size:19px;margin-bottom:4px}.goal p{margin:0;color:var(--mut);font-size:15px}
+.ok{color:var(--g2)}.ng{color:var(--red)}
+@media(max-width:700px){.goal{grid-template-columns:minmax(0,1fr)}}
+
+/* factors */
+.fac{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;display:grid;grid-template-columns:58px minmax(0,1fr);gap:4px 14px}
+.f .kj{grid-row:span 3;width:58px;height:58px;border-radius:50%;background:var(--g);color:#f6f1e8;display:grid;place-items:center;font-size:26px}
+.f h3{font-size:18.5px;align-self:end}.f .rule{font-weight:600;color:var(--g2);font-size:15.5px}
+.f p{margin:0;color:var(--mut);font-size:14.5px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;counter-reset:s}
+.st{position:relative;padding:16px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.st b{display:block;font-size:13px;color:var(--gold);font-weight:600}
+.st h3{font-size:17px;margin:4px 0 6px}.st p{margin:0;font-size:14px;color:var(--mut)}
+.st .t{display:inline-block;margin-top:8px;font-size:13px;background:var(--g);color:#f6f1e8;border-radius:99px;padding:2px 10px}
+.bar{display:flex;height:12px;border-radius:99px;overflow:hidden;margin:18px 0 6px}
+.bar i{display:block}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);flex-wrap:wrap;gap:6px}
+@media(max-width:980px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.steps{grid-template-columns:minmax(0,1fr)}}
+
+/* no1 */
+.no1{background:var(--red);color:#fff7f0}
+.no1 .w{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.no1 h2{font-size:clamp(28px,4.4vw,44px)}.no1 h2 .jp{color:#ffd9c9}
+.no1 p{color:#ffe8de}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs div{background:#ffffff14;border-radius:16px;padding:12px;text-align:center}
+.vs svg{width:100%;height:150px}
+.vs b{display:block;font-size:16px}
+@media(max-width:760px){.no1 .w{grid-template-columns:minmax(0,1fr)}}
+
+/* mistakes */
+.mis{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.m{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.m .x{grid-row:span 2;width:44px;height:44px;border-radius:50%;border:2px solid var(--red);color:var(--red);display:grid;place-items:center;font-weight:700;font-size:20px}
+.m h3{font-size:17px}.m p{margin:0;font-size:14.5px;color:var(--mut)}.m p b{color:var(--g2);font-weight:600}
+
+/* table */
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--g);color:#f6f1e8;font-weight:600}
+td:first-child{font-weight:600}
+
+/* checklist */
+.ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;list-style:none;padding:0;margin:0}
+.ck label{display:flex;gap:12px;align-items:center;padding:12px 14px;min-height:52px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:#2f5a43;flex:none}
+.ck input:checked+span{color:var(--mut);text-decoration:line-through}
+#reset{margin-top:14px;font:inherit;font-size:15px;padding:10px 18px;min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+footer{background:var(--g);color:#d9dfd4;padding:30px 0;font-size:14px}
+footer .w{display:flex;gap:16px;align-items:center}
+footer img{width:72px;height:72px;object-fit:contain;flex:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.anim{animation:none!important}}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font-weight:500}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="hero"><div class="w">
+ <div>
+  <h1>ตีมัทฉะให้ฟองละเอียด<br>แบบฉบับญี่ปุ่น</h1>
+  <div class="k jp">泡を点てる · 肌理細かく</div>
+  <p>คู่มือบาริสต้า Hibi: ฟองสวยไม่ได้มาจากแรงแขน แต่มาจาก <b style="color:#fff">ผงที่ร่อนแล้ว น้ำที่อุณหภูมิพอดี และข้อมือที่ตีเป็นตัว M</b> แล้วเก็บผิวให้เนียนก่อนถอนแปรง</p>
+  <div class="nums"><div><b>2 g</b><span>ผงร่อนแล้ว</span></div><div><b>60–70 ml</b><span>น้ำ</span></div><div><b>70–80°C</b><span>อุณหภูมิ</span></div><div><b>15–20 วิ</b><span>ตี + เก็บผิว</span></div></div>
+ </div>
+ <div>
+  <svg class="bowl" viewBox="0 0 400 400" role="img" aria-label="มองถ้วยชาจากด้านบน แปรงเคลื่อนไปมาเป็นรูปตัว M หน้าไปหลัง">
+   <defs><radialGradient id="tea" cx=".45" cy=".42" r=".6"><stop offset="0" stop-color="#c9df7a"/><stop offset=".7" stop-color="#9cc04f"/><stop offset="1" stop-color="#6f9636"/></radialGradient>
+   <pattern id="foam" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="5" r="2.2" fill="#e6f1b8" opacity=".55"/><circle cx="11" cy="11" r="1.6" fill="#f2f8d2" opacity=".6"/><circle cx="10" cy="3" r="1" fill="#fff" opacity=".5"/></pattern></defs>
+   <circle cx="200" cy="200" r="190" fill="#2a2420"/><circle cx="200" cy="200" r="176" fill="#3b322b"/>
+   <circle cx="200" cy="200" r="150" fill="url(#tea)"/><circle cx="200" cy="200" r="150" fill="url(#foam)"/>
+   <path id="mp" d="M110 150 L150 260 L200 150 L250 260 L290 150" fill="none" stroke="#d4a35a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 9" opacity=".95"/>
+   <g class="anim" style="offset-path:path('M110 150 L150 260 L200 150 L250 260 L290 150 L250 260 L200 150 L150 260 Z');animation:mv 1.6s linear infinite">
+    <circle r="26" fill="#e9dcc0" stroke="#b9a37a" stroke-width="3"/><circle r="12" fill="none" stroke="#b9a37a" stroke-width="2"/>
+   </g>
+   <text x="200" y="372" text-anchor="middle" fill="#d4a35a" font-size="20" font-family="Prompt">ข้อมือ หน้า ↔ หลัง เป็นตัว M</text>
+  </svg>
+  <div class="cap">มองจากด้านบน: แปรงวิ่งเป็นซิกแซก ไม่วนเป็นวงกลม</div>
+ </div>
+</div></header>
+
+<nav><div class="scroll"><a href="#goal">ฟองสวยคืออะไร</a><a href="#factors">7 ปัจจัย</a><a href="#steps">ขั้นตอน</a><a href="#no1">พลาดที่สุด</a><a href="#mistakes">ข้อผิดพลาดอื่น</a><a href="#fix">แก้ปัญหา</a><a href="#check">เช็กลิสต์</a></div></nav>
+
+<main>
+<section id="goal"><div class="w">
+ <h2><span class="jp">良い泡とは</span>ฟองสวยคือฟองแบบไหน</h2>
+ <p class="lead">ญี่ปุ่นเรียกฟองที่ดีว่า <span class="jp">肌理細かい泡</span> (คิเมะ โคมะไค) แปลว่า “เนื้อละเอียด” ดูได้ 3 อย่างนี้</p>
+ <div class="goal">
+  <div><svg viewBox="0 0 300 90"><rect width="300" height="90" rx="14" fill="#a9c95c"/><g fill="#f4fadb" opacity=".9"></g></svg><h3 class="ok">ฟองเล็กเท่ากัน</h3><p>เหมือนเนื้อครีม มองไม่เห็นฟองเม็ดใหญ่ผุดขึ้นมา</p></div>
+  <div><svg viewBox="0 0 300 90"><rect width="300" height="90" rx="14" fill="#a9c95c"/><ellipse cx="150" cy="45" rx="140" ry="36" fill="#d8eb9c" opacity=".7"/></svg><h3 class="ok">คลุมทั้งผิว</h3><p>ฟองปิดเต็มถ้วย ไม่มีหลุมน้ำชาตรงกลาง ไม่เหลือแค่ขอบ</p></div>
+  <div><svg viewBox="0 0 300 90"><rect width="300" height="90" rx="14" fill="#a9c95c"/><path d="M20 30 Q150 -6 280 30" stroke="#fff" stroke-width="5" fill="none" opacity=".7" stroke-linecap="round"/></svg><h3 class="ok">ผิวเงา นุ่ม อยู่ได้นาน</h3><p>เทลงนมหรือน้ำแข็งแล้วฟองยังไม่ยุบทันที</p></div>
+ </div>
+</div></section>
+
+<section id="factors"><div class="w">
+ <h2><span class="jp">七つの要素</span>7 ปัจจัยที่กำหนดฟอง</h2>
+ <p class="lead">ฟองพังเพราะข้อใดข้อหนึ่งก็พอ ตรวจให้ครบทุกแก้ว</p>
+ <div class="fac" id="fac"></div>
+</div></section>
+
+<section id="steps"><div class="w">
+ <h2><span class="jp">点て方</span>ขั้นตอนตี 6 จังหวะ</h2>
+ <p class="lead">เตรียมของให้พร้อมก่อนเติมน้ำ พอน้ำลงถ้วยแล้วต้องตีทันที</p>
+ <div class="steps" id="st"></div>
+ <div class="bar" aria-hidden="true"><i style="width:22%;background:#9cc04f"></i><i style="width:56%;background:#2f5a43"></i><i style="width:22%;background:#d4a35a"></i></div>
+ <div class="legend"><span>เกลี่ยผง ~3 วิ</span><span>ตีเร็วเป็นตัว M ~10–15 วิ</span><span>เก็บผิว ~3–5 วิ</span></div>
+</div></section>
+</main>
+
+<section class="no1" id="no1"><div class="w">
+ <div>
+  <h2><span class="jp">一番多い失敗</span>พลาดที่สุด: ตีวนเป็นวงกลม ด้วยแรงแขน</h2>
+  <p>คนส่วนใหญ่ “คน” มัทฉะเหมือนคนกาแฟ แปรงวนรอบถ้วยแล้วขยับทั้งแขน น้ำชาจะหมุนตามแปรงทั้งก้อน อากาศเข้าไม่ได้ ได้ฟองใหญ่ไม่กี่เม็ดที่แตกเร็ว</p>
+  <p><b>แก้:</b> ล็อกข้อศอกนิ่ง ใช้ข้อมือสะบัด หน้า↔หลัง เป็นตัว M หรือ W เร็วและสั้น ซี่แปรงตั้งตรง ลอยเหนือก้นถ้วยนิดเดียว ไม่กดขูดก้น</p>
+ </div>
+ <div class="vs">
+  <div><svg viewBox="0 0 160 150"><circle cx="80" cy="75" r="62" fill="#ffffff22"/><path d="M80 25 A50 50 0 1 1 30 75" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M30 75 l-8 -12 M30 75 l12 -8" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg><b>✕ วนเป็นวงกลม</b><span>ฟองใหญ่ แตกเร็ว</span></div>
+  <div><svg viewBox="0 0 160 150"><circle cx="80" cy="75" r="62" fill="#ffffff22"/><path d="M34 50 L56 104 L80 50 L104 104 L126 50" fill="none" stroke="#ffe1a8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>✓ ตัว M หน้า↔หลัง</b><span>ฟองละเอียดเต็มถ้วย</span></div>
+ </div>
+</div></section>
+
+<section id="mistakes"><div class="w">
+ <h2><span class="jp">よくある失敗</span>ข้อผิดพลาดที่เจอบ่อย</h2>
+ <p class="lead">เรียงจากที่ทำให้ฟองพังบ่อยที่สุดในหน้าร้าน</p>
+ <div class="mis" id="mis"></div>
+</div></section>
+
+<section id="fix"><div class="w">
+ <h2><span class="jp">泡の診断</span>ดูฟองแล้วรู้ว่าพลาดตรงไหน</h2>
+ <p class="lead">ฟองบอกได้ว่าผิดขั้นไหน ดูอาการแล้วแก้ที่ต้นเหตุ</p>
+ <table class="stack"><thead><tr><th>อาการ</th><th>สาเหตุที่พบบ่อย</th><th>แก้</th></tr></thead><tbody id="tb"></tbody></table>
+</div></section>
+
+<section id="check"><div class="w">
+ <h2><span class="jp">提供前の確認</span>เช็กลิสต์ก่อนเสิร์ฟ</h2>
+ <p class="lead">ติ๊กได้ระหว่างฝึก ข้อมูลเก็บไว้ในเครื่องนี้เท่านั้น</p>
+ <ul class="ck" id="ck"></ul>
+ <button id="reset" type="button">ล้างเช็กลิสต์</button>
+</div></section>
+
+<footer><div class="w"><img src="hibi.webp" alt="Hibi"><div>ค่าตัวเลขในคู่มือนี้คือค่ามาตรฐานของการตีมัทฉะแบบอุสึฉะ (usucha) ใช้สำหรับฝึกท่า ปริมาณผงและน้ำของแต่ละเมนู ให้ยึดสูตรของร้านเป็นหลัก · Hibi Matcha Cafe</div></div></footer>
+
+<script>{
+const F=[
+['篩','ร่อนผง (furui)','ร่อนผ่านตะแกรงทุกครั้ง','ผงมัทฉะจับตัวเป็นก้อนเพราะไฟฟ้าสถิตและความชื้น ก้อนเล็ก ๆ ทำให้ฟองแตกและเหลือจุดผงขม'],
+['湯','อุณหภูมิน้ำ','70–80°C ห้ามน้ำเดือด','ร้อนเกินฟองหยาบ ยุบเร็ว และขมฝาด เย็นเกินผงละลายยาก ฟองขึ้นช้า'],
+['量','อัตราส่วน','~2 g ต่อน้ำ 60–70 ml','น้ำมากเกินฟองบางเหมือนน้ำ ผงมากเกินข้นจนตียาก'],
+['筅','แปรงไม้ไผ่ (chasen)','แช่น้ำอุ่นก่อนใช้','ซี่ที่นุ่มยืดหยุ่นตีอากาศได้ดีและไม่หัก ซี่แปรงยิ่งถี่ ฟองยิ่งละเอียด'],
+['碗','ถ้วย (chawan)','อุ่นถ้วยแล้วเทน้ำทิ้ง ก้นกว้าง','ถ้วยเย็นดึงอุณหภูมิน้ำลง ก้นกว้างทำให้แปรงวิ่งเป็นตัว M ได้เต็มจังหวะ'],
+['首','ข้อมือ (tekubi)','ข้อมือสะบัด ไม่ใช่แขน','แขนนิ่ง ข้อมือขยับหน้า↔หลังเร็ว ๆ แปรงตั้งตรง ลอยเหนือก้นถ้วยเล็กน้อย'],
+['刻','จังหวะเวลา','ตีเร็ว 15–20 วิ แล้วเสิร์ฟทันที','ตีช้าไปฟองไม่ขึ้น ตีนานหรือวางทิ้งไว้ ฟองค่อย ๆ ยุบ'],
+];
+document.getElementById('fac').innerHTML=F.map(([k,h,r,p])=>`<div class="f"><div class="kj jp">${k}</div><h3>${h}</h3><div class="rule">${r}</div><p>${p}</p></div>`).join('');
+const S=[
+['เตรียม','แช่แปรง อุ่นถ้วย','แช่ซี่แปรงในน้ำอุ่นในถ้วย แล้วเทน้ำทิ้ง เช็ดถ้วยให้แห้ง','~1 นาที'],
+['ร่อน','ร่อนผงลงถ้วย','ชั่งผงแล้วร่อนผ่านตะแกรงลงถ้วยโดยตรง','2 g'],
+['เติมน้ำ','เทน้ำ 70–80°C','เทน้ำเลี่ยงไม่ให้ราดใส่กองผงตรง ๆ','60–70 ml'],
+['เกลี่ย','เกลี่ยผงให้ละลาย','ลากแปรงช้า ๆ ที่ก้นถ้วย ให้ผงละลายหมดก่อนเร่ง','~3 วิ'],
+['ตี','ข้อมือเป็นตัว M','เร่งเร็ว หน้า↔หลัง แปรงลอยเหนือก้นถ้วย จนฟองขึ้นเต็มผิว','10–15 วิ'],
+['เก็บผิว','ยกแปรงขึ้นผิวฟอง','ตีเบา ๆ ที่ผิวเพื่อแตกฟองใหญ่ แล้วถอนแปรงตรงกลางถ้วย','3–5 วิ'],
+];
+document.getElementById('st').innerHTML=S.map(([b,h,p,t],i)=>`<div class="st"><b>${i+1} · ${b}</b><h3>${h}</h3><p>${p}</p><span class="t">${t}</span></div>`).join('');
+const M=[
+['ไม่ร่อนผง','ก้อนผงเล็ก ๆ ทำให้ฟองแตกและมีจุดเขียวเข้มขม','ร่อนทุกแก้ว ถึงจะรีบก็ตาม'],
+['ใช้น้ำร้อนจัดจากหม้อต้มตรง ๆ','ฟองหยาบ ยุบเร็ว รสขมฝาด','พักน้ำหรือใช้กาตั้งอุณหภูมิ 70–80°C'],
+['กดแปรงขูดก้นถ้วย','ซี่แปรงหัก ถ้วยเป็นรอย และฟองไม่ขึ้น','ให้ปลายซี่แค่แตะหรือลอยเหนือก้น'],
+['แปรงแห้ง ไม่ได้แช่','ซี่แข็ง หักง่าย ตีอากาศได้ไม่ดี','แช่น้ำอุ่นก่อนเริ่มทุกกะ และระหว่างวัน'],
+['ไม่เก็บผิวก่อนถอนแปรง','ฟองใหญ่ค้างบนผิว ดูไม่เนียน','จบด้วยตีเบาที่ผิว 3–5 วิ'],
+['ถอนแปรงด้านข้างเร็ว ๆ','ผิวฟองฉีกเป็นหลุมตรงขอบ','ค่อย ๆ ยกแปรงออกตรงกลางถ้วย'],
+['ตีเสร็จแล้ววางทิ้งไว้','ฟองยุบก่อนถึงมือลูกค้า','ตีเป็นขั้นสุดท้าย แล้วเทเสิร์ฟทันที'],
+];
+document.getElementById('mis').innerHTML=M.map(([h,p,f],i)=>`<div class="m"><div class="x">${i+2}</div><h3>${h}</h3><p>${p} · <b>แก้:</b> ${f}</p></div>`).join('');
+const T=[
+['ฟองใหญ่ หยาบ','ตีช้า ตีวนวงกลม หรือไม่เก็บผิว','เร่งข้อมือเป็นตัว M แล้วเก็บผิวเบา ๆ'],
+['ฟองไม่ขึ้นเลย','น้ำมากเกิน น้ำเย็นเกิน หรือแปรงกดก้นถ้วย','เช็กอัตราส่วนและอุณหภูมิ ยกแปรงขึ้นเล็กน้อย'],
+['มีจุดผงลอย','ไม่ได้ร่อน หรือไม่เกลี่ยก่อนเร่ง','ร่อนผง และเกลี่ยที่ก้นถ้วย ~3 วิ ก่อนตีเร็ว'],
+['ฟองยุบเร็ว','น้ำร้อนจัด หรือวางทิ้งไว้','ลดอุณหภูมิน้ำ ตีเป็นขั้นสุดท้ายแล้วเสิร์ฟทันที'],
+['ฟองแค่ขอบ กลางเป็นหลุม','ถอนแปรงด้านข้าง หรือตีไม่ทั่วถ้วย','ตีให้ทั่วถ้วย และถอนแปรงตรงกลาง'],
+['รสขม ฝาด','น้ำร้อนเกิน หรือผงเปิดไว้นานจนเก่า','น้ำ 70–80°C เก็บผงในโถปิดสนิท ที่เย็นและมืด'],
+];
+document.getElementById('tb').innerHTML=T.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const C=['แช่แปรงและอุ่นถ้วยแล้ว','ร่อนผงแล้ว ไม่มีก้อน','น้ำ 70–80°C','ตีด้วยข้อมือเป็นตัว M','ฟองเล็กเท่ากัน คลุมทั้งผิว','ไม่มีฟองใหญ่ หรือหลุมกลางถ้วย','ถอนแปรงตรงกลาง','เสิร์ฟทันทีหลังตี'];
+const K='hibi-whisk-ck';let saved={};try{saved=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+const ck=document.getElementById('ck');
+ck.innerHTML=C.map((c,i)=>`<li><label><input type="checkbox" id="ck${i}" ${saved['ck'+i]?'checked':''}><span>${c}</span></label></li>`).join('');
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(saved))}catch(e){}};
+ck.addEventListener('change',e=>{saved[e.target.id]=e.target.checked;save()});
+document.getElementById('reset').addEventListener('click',()=>{saved={};save();ck.querySelectorAll('input').forEach(i=>i.checked=false)});
+const fg=document.querySelector('.goal svg g');let b='';for(let i=0;i<70;i++){const x=16+(i%14)*20+(i*7)%6,y=14+Math.floor(i/14)*15+(i*5)%4,r=4.5+(i*3)%3*.6;b+=`<circle cx="${x}" cy="${y}" r="${r}"/>`}fg.innerHTML=b;
+}</script>
+<style>@keyframes mv{from{offset-distance:0%}to{offset-distance:100%}}</style>
+</body></html>
