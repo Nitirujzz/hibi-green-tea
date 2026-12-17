@@ -3,3 +3,9 @@
 หน้าเว็บคู่มือสำหรับบาริสต้า (`index.html` + `hibi.webp`) — ฟองสวยคืออะไร · 7 ปัจจัย · ขั้นตอน 6 จังหวะ · ข้อผิดพลาดอันดับ 1 (ตีวนวงกลมด้วยแขน) · ข้อผิดพลาดอื่น · ตารางวินิจฉัยฟอง · เช็กลิสต์ก่อนเสิร์ฟ
 
 ตัวเลขเป็นค่ามาตรฐาน usucha จาก knowledge/01-brand-facts.md (2 g · 60–70 ml · 70–80°C · 15–20 วิ) — ปริมาณจริงของแต่ละเมนูยึดสูตรร้าน
+
+## IG carousel 8 สไลด์ (hyper-realistic, Higgsfield gpt_image_2_5, 4:5)
+- `art/` ภาพจริงไม่มีตัวหนังสือ: cover · macro · sift · pour · soak · whisk · compare · lift (jobs 5cca5858, 42ffa73e, 4b6a4fd6, a43e0729, 7c3b273f, d37f49a1, 3bf51eb4, de60dd54)
+- `src/carousel.js` ใส่ข้อความไทย (Prompt) + คันจิ (Shippori Mincho subset ใน /root/.fonts) → `out/whisk_01..08.jpg` 1080×1350
+- ลำดับ: ปก → ร่อน → แช่แปรง/อุ่นถ้วย → น้ำ 70–80°C → ข้อมือตัว M → พลาดที่สุด (วนวงกลม vs ตัว M) → เก็บผิว/ถอนตรงกลาง → ตารางวินิจฉัยฟอง
+- เป็นภาพ AI → ติดแท็ก 🤖 AI Generate ใน Buffer
