@@ -94,3 +94,11 @@ loudnorm=I=-15:TP=-2:LRA=6
 - เร่งช่วงพูดด้วย `atempo` (1.1–1.12) แทนการตัดคำ — เสียงไม่เพี้ยน, คลิปกระชับขึ้น
 - sticker เต็มเฟรม: ใช้ `fade=t=in:alpha=1` แทน scale-pop (scale-pop บน PNG 1080×1920 ทำให้ตำแหน่งเพี้ยน/ถูกตัด)
 - ต้นฉบับมือถือที่ peak ชน 0 dB: loudnorm แบบเดียวได้แค่ ~−16 LUFS → ใช้ `volume` (+2 dB เผื่อ) + `alimiter` แล้ววัดซ้ำ
+
+### Cinematic animation จากสตอรีบอร์ดภาพนิ่ง (Dr. Doom reel, ธ.ค. 2026)
+- Seedance 2.5 `omni_reference` + `start_image` = job id ของเฟรมนิ่ง 4:5 → สั่ง 9:16 1080p 5 วิ ได้เลย โมเดลเติมขอบให้เอง ตัวละครคงที่
+- prompt ต่อท้าย "Audio: <เสียงตรงฉาก>. No music, no speech." → ได้ SFX native ทุกช็อต (ดังราว −26 ถึง −32 LUFS → +7 dB ตอนรวม)
+- ชั้นเสียง: native SFX + Epidemic (braam เปิด, หัวเราะ, record scratch ตัดจากฝันสู่ความจริง, gasp, power-up) + ดนตรี 2 ท่อน (เอพิก → พิซซิกาโตตลก) สลับที่จุด scratch = มุกชัดขึ้นมาก
+- ข้อความ: PNG โปร่งใส 1080×1920 (Playwright `omitBackground`) + `-loop 1 -t <end>` + `fade alpha` + `overlay enable=between`
+- render ~28 วิ ใช้เวลา ~3 นาที → รันเป็น background
+- ไฟล์ Epidemic ห้าม commit ลง repo public (ใส่ .gitignore)
