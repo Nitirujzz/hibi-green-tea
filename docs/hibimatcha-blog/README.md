@@ -4,6 +4,10 @@
 - เนื้อหา: artifact "คู่มือตีมัทฉะ ฟองละเอียด" (Claude, 17 ธ.ค. 2026) เรียบเรียงใหม่ให้เป็นบทความสำหรับลูกค้า
 - ภาพ: 8 ภาพจาก Higgsfield (gpt_image_2_5, 17 ธ.ค. 2026 17:27–17:28 UTC) แปลงเป็น `.webp`
 
+บทความที่ 2 **ชงมัทฉะแล้วขม? 5 ความผิดพลาดที่ทำให้มัทฉะขม** ทำจาก
+- เนื้อหา: Claude Doc "สคริป · 5 ความผิดพลาดที่ทำให้มัทฉะขม" (27 ต.ค. 2026) ใช้ 5 ข้อ วิธีแก้ และทิปจากตาราง Carousel
+- ภาพ: ข้อ 1–3 ใช้ภาพชุดเดียวกับบทความแรก ส่วนภาพปก ตาชั่ง และการเก็บผง สร้างใหม่ใน Higgsfield (gpt_image_2_5, 18 ธ.ค. 2026) ให้โทนเข้าชุดกัน
+
 หน้าเว็บใช้ `/assets/site.css` header และ footer เดียวกับหน้า `/matcha-class/`
 
 ## ไฟล์ในโฟลเดอร์นี้ (โครงเดียวกับ `public_html`)
@@ -11,7 +15,8 @@
 ```
 blog/index.html                          → https://hibimatcha.com/blog/
 blog/matcha-whisking-guide/index.html    → https://hibimatcha.com/blog/matcha-whisking-guide/
-assets/blog/matcha-whisking/*.webp, og.jpg
+blog/bitter-matcha-mistakes/index.html   → https://hibimatcha.com/blog/bitter-matcha-mistakes/
+assets/blog/matcha-whisking/*  และ  assets/blog/bitter-matcha/*
 sitemap-additions.xml                    ← เอาไปต่อใน sitemap.xml เดิม
 ```
 
