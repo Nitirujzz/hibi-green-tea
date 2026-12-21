@@ -141,7 +141,9 @@ export default function StaffPage() {
             <p className="mt-0.5 text-xs text-w-ink/70">
               {data.mode === 'approve'
                 ? 'โหมดอนุมัติก่อน: ภาพจะขึ้นจอเมื่อกด “ขึ้นจอเลย”'
-                : `โหมดหน่วงเวลา: ภาพรอ ${data.holdSeconds} วินาทีก่อนขึ้นจอ กด “ซ่อน” ได้ระหว่างนั้น`}
+                : data.holdSeconds > 0
+                  ? `โหมดหน่วงเวลา: ภาพรอ ${data.holdSeconds} วินาทีก่อนขึ้นจอ กด “ซ่อน” ได้ระหว่างนั้น`
+                  : 'โหมดอัตโนมัติ: ภาพขึ้นจอทันทีโดยไม่ต้องอนุมัติ กด “ซ่อน” ในแท็บ “บนจอ” ได้ทุกเมื่อ'}
               {data.photoMode === 'approve' && data.mode !== 'approve' && ' · 📸 ภาพที่มีหน้าคนต้องกดอนุมัติก่อน'}
               {` · ภาพหน้าคนถูกลบอัตโนมัติหลัง ${data.photoRetentionDays} วัน`}
               {data.storage === 'memory' && ' · ⚠️ ยังไม่ได้เชื่อม Supabase (ข้อมูลอยู่ในหน่วยความจำ)'}

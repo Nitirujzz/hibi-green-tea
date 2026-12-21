@@ -75,6 +75,8 @@ export type Brand = {
     hint: string // under the canvas while decorating
     colorLabel: string // label of the color row
   }
+  /** Seconds a new drawing waits before the wall (0 = at once); WALL_HOLD_SECONDS on the server can override. */
+  holdSeconds: number
   /**
    * Photo booth: the guest shoots `shots` photos in a row inside a Christmas frame and saves
    * a framed photo and an animated GIF; then their face goes into the selfie mascot.
@@ -174,8 +176,9 @@ const HIBI: Brand = {
     desc: 'ถ่ายเซลฟี่ แล้ววาดหมวกซานต้า หนวด เขากวางทับได้เลย',
     hint: 'ลองวาดหมวกซานต้า 🎅 หนวด หรือเขากวางทับรูปดูสิ',
     colorLabel: 'สีขอบ',
-    staffReview: true,
+    staffReview: false,
   },
+  holdSeconds: 0,
   theme: {
     page: '#f7f1e3',
     ink: '#1f3a2b',
@@ -289,6 +292,7 @@ const TAMADA: Brand = {
     colorLabel: 'สีตัว',
     staffReview: true,
   },
+  holdSeconds: 10,
   theme: {
     page: '#f9f6ef',
     ink: '#3f291b',
@@ -397,6 +401,7 @@ const KOGC: Brand = {
     colorLabel: 'สีขน',
     staffReview: false,
   },
+  holdSeconds: 10,
   booth: {
     frame: '/brands/kogc/frame.webp',
     size: [1080, 1350],
