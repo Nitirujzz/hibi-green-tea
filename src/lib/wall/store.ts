@@ -6,12 +6,13 @@
 // Without them, drawings are kept in memory so the activity can be tried locally.
 //
 // Moderation (WALL_MODERATION):
-//   "delay"   (default) a drawing waits WALL_HOLD_SECONDS (default 10) before it
-//             appears on the wall; staff can hide it during that time or later.
+//   "delay"   (default) a drawing waits WALL_HOLD_SECONDS (default: the brand's holdSeconds,
+//             0 for Hibi so drawings go up at once) before it appears on the wall;
+//             staff can hide it during that time or later.
 //   "approve" a drawing waits until staff approve it.
 //
-// Selfies (drawings with the guest's photo) always wait for staff approval unless
-// WALL_PHOTO_MODERATION=delay, and are deleted after WALL_PHOTO_RETENTION_DAYS (default 30)
+// Selfies (drawings with the guest's photo) wait for staff approval when the brand's
+// selfie.staffReview is on or WALL_PHOTO_MODERATION=approve (Hibi: no approval), and are deleted after WALL_PHOTO_RETENTION_DAYS (default 30)
 // by deleteExpiredPhotos(). The guest's PDPA consent time and text version are stored with them.
 
 import { brand } from './brand'
@@ -63,7 +64,7 @@ export const usingSupabase = Boolean(SUPABASE_URL && SERVICE_KEY)
 
 export const moderation = {
   mode: (process.env.WALL_MODERATION === 'approve' ? 'approve' : 'delay') as 'approve' | 'delay',
-  holdSeconds: clampInt(process.env.WALL_HOLD_SECONDS, 10, 0, 600),
+  holdSeconds: clampInt(process.env.WALL_HOLD_SECONDS, brand.holdSeconds, 0, 600),
   /** One drawing per device every N seconds. */
   deviceCooldownSeconds: clampInt(process.env.WALL_COOLDOWN_SECONDS, 10, 0, 3600),
   /** At most N drawings per minute from one IP (a shop Wi-Fi shares one IP, so keep it generous). */
